@@ -26,11 +26,34 @@ const getOverlayPositionClass = (
   }
 }
 
+interface BannerSlide {
+  mediaType?: 'image' | 'video'
+  image?: string
+  videoUrl?: string
+  title?: string
+  description?: string
+  buttonText?: string
+  buttonLink?: string
+  overlayPosition?: Parameters<typeof getOverlayPositionClass>[0]
+  overlayTheme?: 'light' | 'dark'
+  titleColor?: string
+  descriptionColor?: string
+  buttonTextColor?: string
+}
+
+interface VideoResult {
+  index: number
+  url: string
+  failed: boolean
+}
+
+const emptySlides: BannerSlide[] = []
+
 export const BannerCarouselPreview: React.FC<{ component: TemplateComponent }> = ({ component }) => {
   const {
     title,
     subtitle,
-    slides = [],
+    slides: configuredSlides = emptySlides,
     autoPlay = true,
     interval = 5000,
     showIndicators = true,
@@ -45,6 +68,7 @@ export const BannerCarouselPreview: React.FC<{ component: TemplateComponent }> =
     buttonColorMode = 'default',
     customButtonColor = ''
   } = component.props
+  const slides: BannerSlide[] = configuredSlides
 
   const containerClass = `${widthOption === 'standard' ? 'max-w-screen-2xl mx-auto' : 'w-full'} ${
     backgroundColorOption === 'transparent' ? '' : 'bg-color-surface'
@@ -52,27 +76,24 @@ export const BannerCarouselPreview: React.FC<{ component: TemplateComponent }> =
 
   const [currentIndex, setCurrentIndex] = useState(0)
   const [allImagesLoaded, setAllImagesLoaded] = useState(false)
-  const intervalRef = useRef<NodeJS.Timeout | null>(null)
+  const [videoResult, setVideoResult] = useState<VideoResult | null>(null)
+  const activeVideoRef = useRef<HTMLVideoElement>(null)
   const slideCount = slides.length
-
-  // 重置并启动自动播放（手动切页时调用以重置计时，避免连续翻页）
-  const startAutoplay = () => {
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current)
-      intervalRef.current = null
-    }
-    if (!autoPlay || slideCount <= 1) return
-    intervalRef.current = setInterval(() => {
-      setCurrentIndex((prev) => (prev + 1) % slideCount)
-    }, interval || 5000)
-  }
+  const activeIndex = currentIndex < slideCount ? currentIndex : 0
+  const currentSlide = slides[activeIndex]
+  const currentVideoUrl = currentSlide?.mediaType === 'video' ? currentSlide.videoUrl?.trim() : undefined
+  const activeVideoResult = videoResult?.index === activeIndex && videoResult.url === currentVideoUrl
+    ? videoResult
+    : null
 
   const goTo = (index: number) => {
-    setCurrentIndex(((index % slideCount) + slideCount) % slideCount)
-    startAutoplay()
+    const nextIndex = (index + slideCount) % slideCount
+    if (nextIndex === activeIndex) return
+    setVideoResult(null)
+    setCurrentIndex(nextIndex)
   }
-  const goPrev = () => goTo(currentIndex - 1)
-  const goNext = () => goTo(currentIndex + 1)
+  const goPrev = () => goTo(activeIndex - 1)
+  const goNext = () => goTo(activeIndex + 1)
 
   useEffect(() => {
     setCurrentIndex(0)
@@ -81,7 +102,7 @@ export const BannerCarouselPreview: React.FC<{ component: TemplateComponent }> =
   // 图片预加载
   useEffect(() => {
     setAllImagesLoaded(false)
-    const imageUrls = slides.map((s: any) => s.image).filter(Boolean) as string[]
+    const imageUrls = slides.flatMap((slide) => slide.mediaType !== 'video' && slide.image ? [slide.image] : [])
     if (imageUrls.length === 0) {
       setAllImagesLoaded(true)
       return
@@ -101,16 +122,36 @@ export const BannerCarouselPreview: React.FC<{ component: TemplateComponent }> =
     return () => { cancelled = true }
   }, [slides])
 
-  // 自动播放
+  // 每次进入视频页时尝试静音播放。若浏览器拦截，仍可用原生控件手动播放。
   useEffect(() => {
-    startAutoplay()
-    return () => {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current)
-        intervalRef.current = null
+    setVideoResult(null)
+    const video = activeVideoRef.current
+    if (!currentVideoUrl || !video) return
+    let active = true
+    video.muted = true
+    video.play().catch(() => {
+      if (active && activeVideoRef.current === video && video.paused) {
+        setVideoResult({ index: activeIndex, url: currentVideoUrl, failed: Boolean(video.error) })
       }
+    })
+
+    return () => {
+      active = false
+      video.pause()
     }
-  }, [autoPlay, interval, slideCount])
+  }, [activeIndex, currentVideoUrl])
+
+  // 仅在当前页可以切换时开始一次完整的轮播计时。
+  useEffect(() => {
+    if (!autoPlay || slideCount <= 1 || (currentVideoUrl && !activeVideoResult)) return
+    const timer = setTimeout(() => {
+      const video = activeVideoRef.current
+      if (video && !video.error && ((!video.paused && !video.ended) || video.seeking)) return
+      setVideoResult(null)
+      setCurrentIndex((activeIndex + 1) % slideCount)
+    }, interval || 5000)
+    return () => clearTimeout(timer)
+  }, [activeIndex, activeVideoResult, autoPlay, currentVideoUrl, interval, slideCount])
 
   // 占位态
   if (slideCount === 0) {
@@ -121,7 +162,7 @@ export const BannerCarouselPreview: React.FC<{ component: TemplateComponent }> =
             <div className="text-center text-white">
               <div className="text-5xl mb-4">🖼️</div>
               <h3 className="text-2xl font-bold mb-2">横幅轮播图</h3>
-              <p className="text-lg opacity-90">自动播放的图片轮播组件</p>
+              <p className="text-lg opacity-90">支持图片和视频的轮播组件</p>
             </div>
           </div>
         </div>
@@ -132,8 +173,7 @@ export const BannerCarouselPreview: React.FC<{ component: TemplateComponent }> =
   const useAutoHeight = imageHeightMode === 'auto'
 
   // 控件亮暗色：跟随当前幻灯片的 overlayTheme（亮=深色控件，暗=浅色控件）
-  const currentSlide = slides[currentIndex] || slides[0] || {}
-  const overlayTheme = currentSlide.overlayTheme === 'dark' ? 'dark' : 'light'
+  const overlayTheme = currentSlide?.overlayTheme === 'dark' ? 'dark' : 'light'
   const arrowCls =
     overlayTheme === 'dark'
       ? 'bg-black/40 text-white hover:bg-white hover:text-[var(--color-text-primary)]'
@@ -152,122 +192,165 @@ export const BannerCarouselPreview: React.FC<{ component: TemplateComponent }> =
           <div
             className={`flex w-full ${useAutoHeight ? '' : 'h-full'} transition-transform duration-500 ease-in-out will-change-transform`}
             style={{
-              transform: `translateX(-${currentIndex * 100}%)`,
-              opacity: allImagesLoaded ? 1 : 0,
+              transform: `translateX(-${activeIndex * 100}%)`,
+              opacity: currentSlide?.mediaType === 'video' || allImagesLoaded ? 1 : 0,
               transition: 'transform 500ms ease-in-out, opacity 300ms ease-in-out'
             }}
           >
-            {slides.map((slide: any, index: number) => (
-              <div
-                key={slide.image ? `${slide.image}-${index}` : index}
-                className={`relative w-full flex-shrink-0 ${useAutoHeight ? '' : 'h-full'}`}
-              >
-                {/* 背景图片 */}
-                {useAutoHeight && slide.image ? (
-                  <>
-                    <img
-                      src={slide.image}
-                      alt={slide.title || 'banner'}
-                      className="w-full h-auto block"
-                      onError={(e) => {
-                        const target = e.target as HTMLImageElement
-                        target.style.display = 'none'
-                      }}
-                    />
-                    <div className="absolute inset-0 bg-black/25" />
-                  </>
-                ) : (
-                  <div className="absolute inset-0">
-                    {slide.image ? (
+            {slides.map((slide, index) => {
+              const isActive = index === activeIndex
+              const isVideo = slide.mediaType === 'video'
+              const videoUrl = isVideo ? slide.videoUrl?.trim() : undefined
+              const finishVideo = (event: React.SyntheticEvent<HTMLVideoElement>) => {
+                if (videoUrl && event.currentTarget.paused && !event.currentTarget.error) {
+                  setVideoResult({ index, url: videoUrl, failed: false })
+                }
+              }
+
+              return (
+                <div
+                  key={isVideo ? `video-${index}-${videoUrl}` : `image-${index}-${slide.image}`}
+                  aria-hidden={!isActive}
+                  className={`relative w-full flex-shrink-0 ${useAutoHeight ? '' : 'h-full'}`}
+                >
+                  {isVideo ? (
+                    <div className={`relative w-full bg-black ${useAutoHeight ? 'aspect-video' : 'h-full'}`}>
+                      {isActive && videoUrl && (
+                        <video
+                          ref={activeVideoRef}
+                          className="absolute inset-0 block h-full w-full object-contain"
+                          src={videoUrl}
+                          aria-label={slide.title || '横幅视频'}
+                          controls
+                          muted
+                          playsInline
+                          preload="none"
+                          onPlay={() => setVideoResult(null)}
+                          onSeeking={() => setVideoResult(null)}
+                          onSeeked={finishVideo}
+                          onPause={finishVideo}
+                          onEnded={() => setVideoResult({ index, url: videoUrl, failed: false })}
+                          onError={() => setVideoResult({ index, url: videoUrl, failed: true })}
+                        />
+                      )}
+                      {isActive && (!videoUrl || activeVideoResult?.failed) && (
+                        <p className="pointer-events-none absolute inset-x-0 top-4 text-center text-sm text-white" role="status">
+                          {videoUrl ? '视频无法播放' : '请选择视频'}
+                        </p>
+                      )}
+                    </div>
+                  ) : useAutoHeight && slide.image ? (
+                    <>
                       <img
                         src={slide.image}
                         alt={slide.title || 'banner'}
-                        className="w-full h-full object-cover"
+                        className="w-full h-auto block"
                         onError={(e) => {
                           const target = e.target as HTMLImageElement
                           target.style.display = 'none'
                         }}
                       />
-                    ) : (
-                      <div className="w-full h-full bg-gradient-to-br from-primary/70 to-secondary/70 flex items-center justify-center">
-                        <div className="text-5xl opacity-50">???</div>
-                      </div>
-                    )}
-                    <div className="absolute inset-0 bg-black/25" />
-                  </div>
-                )}
+                      <div className="absolute inset-0 bg-black/25" />
+                    </>
+                  ) : (
+                    <div className="absolute inset-0">
+                      {slide.image ? (
+                        <img
+                          src={slide.image}
+                          alt={slide.title || 'banner'}
+                          className="w-full h-full object-cover"
+                          onError={(e) => {
+                            const target = e.target as HTMLImageElement
+                            target.style.display = 'none'
+                          }}
+                        />
+                      ) : (
+                        <div className="w-full h-full bg-gradient-to-br from-primary/70 to-secondary/70 flex items-center justify-center">
+                          <div className="text-5xl opacity-50">???</div>
+                        </div>
+                      )}
+                      <div className="absolute inset-0 bg-black/25" />
+                    </div>
+                  )}
 
-                {/* 文字叠加 */}
-                <div className={`absolute ${getOverlayPositionClass(slide.overlayPosition)} z-10 banner-slide-content-container px-4 md:px-6`}>
-                  <div className="w-full sm:max-w-3xl bg-color-surface/70 backdrop-blur-sm rounded-xl p-4 md:p-6 lg:p-8 banner-slide-content">
-                    {slide.title && (
-                      <h2
-                        className="text-xl md:text-2xl lg:text-3xl font-bold text-text-primary mb-3 md:mb-4 leading-tight banner-slide-title"
-                        style={
-                          slide.titleColor
-                            ? { color: slide.titleColor }
-                            : titleColorMode === 'custom' && customTitleColor
-                            ? { color: customTitleColor }
-                            : undefined
-                        }
-                      >
-                        {slide.title}
-                      </h2>
-                    )}
-                    {slide.description && (
-                      <p
-                        className="text-sm md:text-base lg:text-lg text-text-secondary mb-4 md:mb-6 opacity-90 banner-slide-description"
-                        style={
-                          slide.descriptionColor
-                            ? { color: slide.descriptionColor }
-                            : subtitleColorMode === 'custom' && customSubtitleColor
-                            ? { color: customSubtitleColor }
-                            : undefined
-                        }
-                      >
-                        {slide.description}
-                      </p>
-                    )}
-                    {slide.buttonText && (
-                      <a
-                        href={slide.buttonLink || '#'}
-                        className="inline-flex items-center gap-2 px-1 py-2 text-primary font-medium group/banner-btn transition-colors duration-300 hover:text-secondary banner-slide-button"
-                        style={
-                          slide.buttonTextColor
-                            ? { color: slide.buttonTextColor }
-                            : buttonColorMode === 'custom' && customButtonColor
-                            ? { color: customButtonColor }
-                            : undefined
-                        }
-                      >
-                        <span>{slide.buttonText}</span>
-                        <svg
-                          className="w-4 h-4 flex-shrink-0 transition-transform duration-300 group-hover/banner-btn:translate-x-1.5"
-                          fill="none"
-                          stroke="currentColor"
-                          viewBox="0 0 24 24"
-                        >
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
-                        </svg>
-                      </a>
-                    )}
-                  </div>
+                  {(slide.title || slide.description || slide.buttonText) && (
+                    <div className={`pointer-events-none absolute inset-x-0 top-0 z-10 ${isVideo ? 'bottom-20 overflow-hidden' : 'bottom-0'}`}>
+                      <div className={`absolute ${getOverlayPositionClass(slide.overlayPosition)} banner-slide-content-container px-4 md:px-6`}>
+                        <div className="w-full sm:max-w-3xl bg-color-surface/70 backdrop-blur-sm rounded-xl p-4 md:p-6 lg:p-8 banner-slide-content">
+                          {slide.title && (
+                            <h2
+                              className="text-xl md:text-2xl lg:text-3xl font-bold text-text-primary mb-3 md:mb-4 leading-tight banner-slide-title"
+                              style={
+                                slide.titleColor
+                                  ? { color: slide.titleColor }
+                                  : titleColorMode === 'custom' && customTitleColor
+                                  ? { color: customTitleColor }
+                                  : undefined
+                              }
+                            >
+                              {slide.title}
+                            </h2>
+                          )}
+                          {slide.description && (
+                            <p
+                              className="text-sm md:text-base lg:text-lg text-text-secondary mb-4 md:mb-6 opacity-90 banner-slide-description"
+                              style={
+                                slide.descriptionColor
+                                  ? { color: slide.descriptionColor }
+                                  : subtitleColorMode === 'custom' && customSubtitleColor
+                                  ? { color: customSubtitleColor }
+                                  : undefined
+                              }
+                            >
+                              {slide.description}
+                            </p>
+                          )}
+                          {slide.buttonText && (
+                            <a
+                              href={slide.buttonLink || '#'}
+                            tabIndex={isActive ? undefined : -1}
+                              className="pointer-events-auto inline-flex items-center gap-2 px-1 py-2 text-primary font-medium group/banner-btn transition-colors duration-300 hover:text-secondary banner-slide-button"
+                              style={
+                                slide.buttonTextColor
+                                  ? { color: slide.buttonTextColor }
+                                  : buttonColorMode === 'custom' && customButtonColor
+                                  ? { color: customButtonColor }
+                                  : undefined
+                              }
+                            >
+                              <span>{slide.buttonText}</span>
+                              <svg
+                                className="w-4 h-4 flex-shrink-0 transition-transform duration-300 group-hover/banner-btn:translate-x-1.5"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                              >
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
+                              </svg>
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
         </div>
 
           {showIndicators && slideCount > 1 && (
-            <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex space-x-2 z-20 banner-indicators">
-              {slides.map((_: any, index: number) => (
+            <div className={`absolute ${currentVideoUrl ? 'bottom-20' : 'bottom-4'} left-1/2 transform -translate-x-1/2 flex space-x-2 z-20 banner-indicators`}>
+              {slides.map((_, index) => (
                 <button
                   key={index}
+                  type="button"
                   onClick={() => goTo(index)}
                   className={`w-3 h-3 rounded-full transition-all duration-300 ${
-                    index === currentIndex ? `${dotActiveCls} w-6` : dotCls
+                    index === activeIndex ? `${dotActiveCls} w-6` : dotCls
                   }`}
                   aria-label={`切换到第${index + 1}张幻灯片`}
+                  aria-current={index === activeIndex ? 'true' : undefined}
                 />
               ))}
             </div>
@@ -276,6 +359,7 @@ export const BannerCarouselPreview: React.FC<{ component: TemplateComponent }> =
           {showArrows && slideCount > 1 && (
             <>
               <button
+                type="button"
                 onClick={goPrev}
                 className={`absolute left-3 md:left-4 top-1/2 transform -translate-y-1/2 ${arrowCls} p-2 rounded-full shadow-sm transition-colors z-20 banner-arrow banner-arrow-left`}
                 aria-label="上一张"
@@ -283,6 +367,7 @@ export const BannerCarouselPreview: React.FC<{ component: TemplateComponent }> =
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7" /></svg>
               </button>
               <button
+                type="button"
                 onClick={goNext}
                 className={`absolute right-3 md:right-4 top-1/2 transform -translate-y-1/2 ${arrowCls} p-2 rounded-full shadow-sm transition-colors z-20 banner-arrow banner-arrow-right`}
                 aria-label="下一张"

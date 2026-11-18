@@ -98,7 +98,7 @@ export const imageComponents: ComponentDefinition[] = [
   {
       type: 'banner-carousel',
       name: '横幅轮播图',
-      description: '自动播放的横幅图片轮播组件，支持文字叠加',
+      description: '支持图片、视频混排和文字叠加的横幅轮播组件',
       icon: '🖼️',
       category: '图片组件',
       defaultProps: {
@@ -159,7 +159,7 @@ export const imageComponents: ComponentDefinition[] = [
           { label: '自定义', value: 'custom' }
         ] },
         { key: 'customButtonColor', label: '自定义按钮文字颜色', type: 'text', value: '' },
-        { key: 'autoPlay', label: '自动播放', type: 'text', value: true },
+        { key: 'autoPlay', label: '自动轮播', type: 'text', value: true },
         { key: 'interval', label: '轮播间隔(毫秒)', type: 'text', value: 5000 },
         { key: 'showIndicators', label: '显示指示器', type: 'text', value: true },
         { key: 'showArrows', label: '显示箭头', type: 'text', value: true },
@@ -167,7 +167,7 @@ export const imageComponents: ComponentDefinition[] = [
           { label: '全宽', value: 'full' },
           { label: '标准宽度', value: 'standard' }
         ] },
-        { key: 'imageHeightMode', label: '图片高度模式', type: 'text', value: 'fixed', options: [
+        { key: 'imageHeightMode', label: '媒体高度模式', type: 'text', value: 'fixed', options: [
           { label: '固定高度', value: 'fixed' },
           { label: '自动高度', value: 'auto' }
         ] },

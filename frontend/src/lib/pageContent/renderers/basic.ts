@@ -118,6 +118,10 @@ export const renderBannerCarousel = (component: any): string => {
   const output = (list || [])
     .map((banner: any) => {
       const image = banner.image || banner.src || ''
+      const videoUrl = banner.videoUrl?.trim()
+      const media = banner.mediaType === 'video'
+        ? videoUrl && `<video src="${escapeHtml(videoUrl)}" controls muted playsinline preload="none"></video>`
+        : image && `<img src="${escapeHtml(image)}" alt="${escapeHtml(banner.alt || '')}" />`
       const resolvedTitleColor =
         banner.titleColor ||
         (titleColorMode === 'custom' && customTitleColor ? customTitleColor : '')
@@ -127,7 +131,7 @@ export const renderBannerCarousel = (component: any): string => {
       const titleStyle = resolvedTitleColor ? ` style="color:${escapeHtml(resolvedTitleColor)}"` : ''
       const descStyle = resolvedDescColor ? ` style="color:${escapeHtml(resolvedDescColor)}"` : ''
       return `<div class="banner-slide">
-      ${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(banner.alt || '')}" />` : ''}
+      ${media || ''}
       ${banner.title ? `<h3${titleStyle}>${escapeHtml(banner.title)}</h3>` : ''}
       ${banner.description ? `<p${descStyle}>${escapeHtml(banner.description)}</p>` : ''}
     </div>`
