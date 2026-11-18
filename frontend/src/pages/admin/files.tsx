@@ -8,6 +8,7 @@ import {
   Video,
   FileText,
   Download,
+  Pencil,
   Trash2,
   Search,
   Filter,
@@ -66,12 +67,8 @@ export default function FilesPage() {
   const [uploadProgress, setUploadProgress] = useState(0)
   const [renamingFileId, setRenamingFileId] = useState<string | null>(null)
   const [newFileName, setNewFileName] = useState('')
-  const [selectedFiles, setSelectedFiles] = useState<string[]>([])
+  const [selectedFileUrls, setSelectedFileUrls] = useState<string[]>([])
   const [isDragging, setIsDragging] = useState(false)
-  const [copyingFileId, setCopyingFileId] = useState<string | null>(null)
-  const [newCopyFileName, setNewCopyFileName] = useState('')
-  const [movingFileId, setMovingFileId] = useState<string | null>(null)
-  const [newMoveFileName, setNewMoveFileName] = useState('')
   const [currentPage, setCurrentPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
   const [totalFiles, setTotalFiles] = useState(0)
@@ -176,7 +173,7 @@ export default function FilesPage() {
 
       if (filesResponse.success) {
         // 转换后端API数据格式
-        const formattedFiles = filesResponse.data.map((file: any) => ({
+        const formattedFiles: FileItem[] = filesResponse.data.map((file: any) => ({
           id: file.name,
           name: file.name,
           type: getFileTypeFromMimeType(file.type),
@@ -187,6 +184,7 @@ export default function FilesPage() {
           folder: folderPath
         }))
         setFiles(formattedFiles)
+        setSelectedFileUrls(prev => prev.filter(url => formattedFiles.some(file => file.url === url)))
 
         // 更新分页信息 - 使用类型断言
         const responseWithMeta = filesResponse as any
@@ -204,6 +202,7 @@ export default function FilesPage() {
     } catch (error) {
       console.error('获取文件和文件夹列表失败:', error)
       // 如果失败，使用示例数据
+      clearSelection()
       setFiles([
         {
           id: '1',
@@ -297,20 +296,21 @@ export default function FilesPage() {
         <div className="flex items-center justify-between">
           <button
             onClick={() => onFolderSelect(folder.id, folder.path)}
-            className={`flex-1 text-left px-3 py-2 rounded-lg text-sm transition-colors flex items-center ${
+            title={folder.path === 'root' ? folder.name : folder.path}
+            className={`min-w-0 flex-1 text-left px-3 py-2 rounded-lg text-sm transition-colors flex items-center ${
               currentFolder === folder.id
                 ? 'bg-tech-accent text-white'
                 : 'text-gray-700 dark:text-gray-300 hover:bg-gray-200'
             }`}
           >
-            <span>{folder.name}</span>
+            <span className="truncate">{folder.name}</span>
           </button>
           <button
             onClick={(e) => {
               e.stopPropagation()
               setShowFolderActions(showFolderActions === folder.id ? null : folder.id)
             }}
-            className="p-1 text-gray-500 hover:text-gray-700 dark:hover:text-gray-300"
+            className="shrink-0 p-1 text-gray-500 hover:text-gray-700 dark:hover:text-gray-300"
           >
             <MoreHorizontal className="w-4 h-4" />
           </button>
@@ -449,24 +449,13 @@ export default function FilesPage() {
   }
 
 
-  const handleDeleteFile = async (fileId: string) => {
+  const handleDeleteFile = async (file: FileItem) => {
     if (!confirm('确定要删除这个文件吗？此操作不可恢复。')) return
 
     try {
-      // 获取当前文件夹路径（直接使用 currentFolderPath 状态）
-      const folderPath = currentFolderPath !== 'root' ? currentFolderPath : 'root'
-
-      // 获取要删除的文件信息
-      const fileToDelete = files.find(file => file.id === fileId)
-      if (!fileToDelete) {
-        toast.error('文件未找到')
-        return
-      }
-
-      // 调用删除API，传递文件夹信息
-      await uploadApi.deleteFile(fileId, folderPath)
-
-      setFiles(prev => prev.filter(file => file.id !== fileId))
+      await uploadApi.deleteFile(file.id, file.folder)
+      setFiles(prev => prev.filter(item => item.url !== file.url))
+      setSelectedFileUrls(prev => prev.filter(url => url !== file.url))
       toast.success('文件删除成功')
     } catch (error) {
       console.error('文件删除失败:', error)
@@ -482,29 +471,6 @@ export default function FilesPage() {
   const cancelRename = () => {
     setRenamingFileId(null)
     setNewFileName('')
-  }
-
-  const startCopyFile = (file: FileItem) => {
-    setCopyingFileId(file.id)
-    // 在文件名前添加"副本_"前缀
-    const nameWithoutExt = file.name.substring(0, file.name.lastIndexOf('.'))
-    const ext = file.name.substring(file.name.lastIndexOf('.'))
-    setNewCopyFileName(nameWithoutExt ? `${nameWithoutExt}_副本${ext}` : `${file.name}_副本`)
-  }
-
-  const cancelCopy = () => {
-    setCopyingFileId(null)
-    setNewCopyFileName('')
-  }
-
-  const startMoveFile = (file: FileItem) => {
-    setMovingFileId(file.id)
-    setNewMoveFileName(file.name)
-  }
-
-  const cancelMove = () => {
-    setMovingFileId(null)
-    setNewMoveFileName('')
   }
 
   const startCreateFolder = (parentPath: string = 'root') => {
@@ -536,99 +502,38 @@ export default function FilesPage() {
     }
   }
 
-  const handleCopyFile = async (file: FileItem) => {
-    if (!newCopyFileName.trim()) {
-      toast.error('文件名不能为空')
-      return
-    }
-
-    if (newCopyFileName === file.name) {
-      toast.error('复制文件名不能与原文件名相同')
-      return
-    }
-
-    try {
-      // 获取当前文件夹路径（直接使用 currentFolderPath 状态）
-      const folderPath = currentFolderPath !== 'root' ? currentFolderPath : 'root'
-
-      // 调用复制API
-      const response = await uploadApi.copyFile(file.name, newCopyFileName, folderPath, folderPath)
-
-      if (response.success) {
-        // 刷新文件列表
-        fetchFilesAndFolders(folderPath || 'root')
-        toast.success('文件复制成功')
-        cancelCopy()
-      }
-    } catch (error) {
-      console.error('文件复制失败:', error)
-      toast.error('文件复制失败')
-    }
-  }
-
-  const handleMoveFile = async (file: FileItem) => {
-    if (!newMoveFileName.trim()) {
-      toast.error('文件名不能为空')
-      return
-    }
-
-    if (newMoveFileName === file.name) {
-      cancelMove()
-      return
-    }
-
-    try {
-      // 获取当前文件夹路径（直接使用 currentFolderPath 状态）
-      const folderPath = currentFolderPath !== 'root' ? currentFolderPath : 'root'
-
-      // 调用移动API
-      const response = await uploadApi.moveFile(file.name, newMoveFileName, folderPath, folderPath)
-
-      if (response.success) {
-        // 刷新文件列表
-        fetchFilesAndFolders(folderPath || 'root')
-        toast.success('文件移动成功')
-        cancelMove()
-      }
-    } catch (error) {
-      console.error('文件移动失败:', error)
-      toast.error('文件移动失败')
-    }
-  }
-
-  const toggleFileSelection = (fileId: string) => {
-    setSelectedFiles(prev =>
-      prev.includes(fileId)
-        ? prev.filter(id => id !== fileId)
-        : [...prev, fileId]
+  const toggleFileSelection = (fileUrl: string) => {
+    setSelectedFileUrls(prev =>
+      prev.includes(fileUrl)
+        ? prev.filter(url => url !== fileUrl)
+        : [...prev, fileUrl]
     )
   }
 
   const selectAllFiles = () => {
-    if (selectedFiles.length === filteredFiles.length && filteredFiles.length > 0) {
-      setSelectedFiles([])
+    if (allFilteredFilesSelected) {
+      clearSelection()
     } else {
-      setSelectedFiles(filteredFiles.map(file => file.id))
+      setSelectedFileUrls(filteredFiles.map(file => file.url))
     }
   }
 
   const clearSelection = () => {
-    setSelectedFiles([])
+    setSelectedFileUrls([])
   }
 
   const handleBatchDelete = async () => {
-    if (selectedFiles.length === 0) {
+    const selectedFileObjects = files.filter(file => selectedFileUrls.includes(file.url))
+    if (selectedFileObjects.length === 0) {
       toast.error('请先选择要删除的文件')
       return
     }
 
-    if (!confirm(`确定要删除选中的 ${selectedFiles.length} 个文件吗？此操作不可恢复。`)) {
+    if (!confirm(`确定要删除选中的 ${selectedFileObjects.length} 个文件吗？此操作不可恢复。`)) {
       return
     }
 
     try {
-      const selectedFileObjects = files.filter(file => selectedFiles.includes(file.id))
-
       // 获取当前文件夹路径（直接使用 currentFolderPath 状态）
       const folderPath = currentFolderPath !== 'root' ? currentFolderPath : 'root'
 
@@ -637,9 +542,10 @@ export default function FilesPage() {
       await uploadApi.batchDeleteFiles(filenames, undefined, folderPath)
 
       // 更新文件列表
-      setFiles(prev => prev.filter(file => !selectedFiles.includes(file.id)))
-      clearSelection()
-      toast.success(`成功删除 ${selectedFiles.length} 个文件`)
+      const deletedUrls = new Set(selectedFileObjects.map(file => file.url))
+      setFiles(prev => prev.filter(file => !deletedUrls.has(file.url)))
+      setSelectedFileUrls(prev => prev.filter(url => !deletedUrls.has(url)))
+      toast.success(`成功删除 ${selectedFileObjects.length} 个文件`)
     } catch (error) {
       console.error('批量删除文件失败:', error)
       toast.error('批量删除文件失败')
@@ -658,23 +564,20 @@ export default function FilesPage() {
     }
 
     try {
-      // 获取当前文件夹路径（直接使用 currentFolderPath 状态）
-      const folderPath = currentFolderPath !== 'root' ? currentFolderPath : 'root'
-
-      // 调用重命名API，传递文件夹信息
-      const response = await uploadApi.renameFile(file.name, newFileName, undefined, folderPath)
+      const response = await uploadApi.renameFile(file.name, newFileName, undefined, file.folder)
 
       if (response.success) {
         // 更新文件列表中的文件名
         setFiles(prev =>
           prev.map(f =>
-            f.id === file.id
+            f.url === file.url
               ? { ...f, name: newFileName, id: newFileName, url: response.data.url }
               : f
           )
         )
+        setSelectedFileUrls(prev => prev.map(url => url === file.url ? response.data.url : url))
         toast.success('文件重命名成功')
-        cancelRename()
+        setRenamingFileId(current => current === file.id ? null : current)
       }
     } catch (error) {
       console.error('文件重命名失败:', error)
@@ -687,6 +590,66 @@ export default function FilesPage() {
     const matchesType = !typeFilter || file.type === typeFilter
     return matchesSearch && matchesType
   })
+  const allFilteredFilesSelected = filteredFiles.length > 0 && filteredFiles.every(file => selectedFileUrls.includes(file.url))
+
+  const renderFileName = (file: FileItem) => (
+    <>
+      {renamingFileId === file.id ? (
+        <input
+          type="text"
+          aria-label="新文件名"
+          value={newFileName}
+          onChange={(e) => setNewFileName(e.target.value)}
+          onClick={(e) => e.stopPropagation()}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              handleRenameFile(file)
+            } else if (e.key === 'Escape') {
+              cancelRename()
+            }
+          }}
+          onBlur={cancelRename}
+          className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded focus:ring-2 focus:ring-tech-accent focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+          autoFocus
+        />
+      ) : (
+        <p title={file.name} className="truncate font-medium text-gray-900 dark:text-white">{file.name}</p>
+      )}
+      <p title={file.url} className="truncate text-xs text-[color:var(--color-text-secondary)]">{file.url}</p>
+    </>
+  )
+
+  const renderFileActions = (file: FileItem) => (
+    <div className="flex justify-end gap-1" onClick={(e) => e.stopPropagation()}>
+      <a
+        href={file.url}
+        download={file.name}
+        aria-label="下载"
+        title="下载"
+        className="rounded bg-[color:var(--semantic-panel-bg)] p-1.5 text-[color:var(--color-text-secondary)] shadow-sm hover:bg-sky-500/10 hover:text-[color:var(--color-text-primary)]"
+      >
+        <Download className="h-3.5 w-3.5" />
+      </a>
+      <button
+        type="button"
+        aria-label="重命名"
+        title="重命名"
+        onClick={() => startRenameFile(file)}
+        className="rounded bg-[color:var(--semantic-panel-bg)] p-1.5 text-blue-600 shadow-sm hover:bg-blue-500/10"
+      >
+        <Pencil className="h-3.5 w-3.5" />
+      </button>
+      <button
+        type="button"
+        aria-label="删除"
+        title="删除"
+        onClick={() => handleDeleteFile(file)}
+        className="rounded bg-[color:var(--semantic-panel-bg)] p-1.5 text-red-600 shadow-sm hover:bg-red-500/10"
+      >
+        <Trash2 className="h-3.5 w-3.5" />
+      </button>
+    </div>
+  )
 
   const formatFileSize = (bytes: number) => {
     if (bytes === 0) return '0 B'
@@ -904,9 +867,9 @@ export default function FilesPage() {
               </div>
             </div>
             {/* 主要内容区域 - 双面板布局 */}
-            <div className="flex gap-6">
+            <div className="flex flex-col gap-6 md:flex-row">
               {/* 左侧文件夹导航 */}
-              <div className="w-64 bg-white dark:bg-tech-light rounded-lg border border-gray-200 dark:border-gray-700 p-4 h-fit">
+              <div className="h-fit min-w-0 rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-tech-light md:w-64 md:shrink-0">
                 <h3 className="text-sm font-medium text-gray-900 dark:text-white mb-3">文件夹</h3>
                 <FolderTree
                   folders={folders}
@@ -916,7 +879,7 @@ export default function FilesPage() {
 
               {/* 右侧文件列表 */}
               <div
-                className={`flex-1 relative ${isDragging ? 'border-2 border-dashed border-tech-accent rounded-lg' : ''}`}
+                className={`relative min-w-0 flex-1 ${isDragging ? 'border-2 border-dashed border-tech-accent rounded-lg' : ''}`}
                 onDragEnter={(e) => {
                   e.preventDefault()
                   e.stopPropagation()
@@ -1001,6 +964,8 @@ export default function FilesPage() {
                     </div>
                     <div className="flex rounded-lg border border-gray-300 dark:border-gray-600">
                       <button
+                        aria-label="网格视图"
+                        aria-pressed={viewMode === 'grid'}
                         onClick={() => setViewMode('grid')}
                         className={`px-3 py-2 text-sm font-medium rounded-l-lg transition-colors ${
                           viewMode === 'grid'
@@ -1011,6 +976,8 @@ export default function FilesPage() {
                         <Grid className="w-4 h-4" />
                       </button>
                       <button
+                        aria-label="列表视图"
+                        aria-pressed={viewMode === 'list'}
                         onClick={() => setViewMode('list')}
                         className={`px-3 py-2 text-sm font-medium rounded-r-lg transition-colors ${
                           viewMode === 'list'
@@ -1045,16 +1012,16 @@ export default function FilesPage() {
                 )}
 
                 {/* 批量操作工具栏 */}
-                {selectedFiles.length > 0 && (
-                  <div className="bg-blue-50 dark:bg-blue-900/30 rounded-lg border border-blue-200 dark:border-blue-800 p-4">
+                {selectedFileUrls.length > 0 && (
+                  <div className="bg-blue-50 rounded-lg border border-blue-200 p-4">
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
                       <div className="flex items-center space-x-4">
-                        <span className="text-sm font-medium text-blue-800 dark:text-blue-200">
-                          已选择 {selectedFiles.length} 个文件
+                        <span className="text-sm font-medium text-blue-800">
+                          已选择 {selectedFileUrls.length} 个文件
                         </span>
                         <button
                           onClick={clearSelection}
-                          className="text-sm text-blue-600 dark:text-blue-300 hover:text-blue-800 dark:hover:text-blue-100"
+                          className="text-sm text-blue-600 hover:text-blue-800"
                         >
                           取消选择
                         </button>
@@ -1076,18 +1043,18 @@ export default function FilesPage() {
                 <div className="bg-white dark:bg-tech-light rounded-lg border border-gray-200 dark:border-gray-700">
                   {viewMode === 'grid' ? (
                     <div className="p-6">
-                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4">
+                      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,8.5rem),1fr))] gap-4">
                         {filteredFiles.map((file) => (
                           <motion.div
                             key={file.id}
                             initial={{ opacity: 0, scale: 0.9 }}
                             animate={{ opacity: 1, scale: 1 }}
-                            className="relative group bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4 hover:bg-gray-200 transition-colors cursor-pointer"
-                            onClick={() => toggleFileSelection(file.id)}
+                            className="relative group min-w-0 bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4 hover:bg-gray-200 transition-colors cursor-pointer"
+                            onClick={() => toggleFileSelection(file.url)}
                           >
                             <div className="absolute top-2 left-2">
                               <div className="w-5 h-5 rounded-full border-2 border-gray-400 dark:border-gray-500 flex items-center justify-center bg-white dark:bg-gray-800">
-                                {selectedFiles.includes(file.id) && (
+                                {selectedFileUrls.includes(file.url) && (
                                   <div className="w-3 h-3 rounded-full bg-tech-accent"></div>
                                 )}
                               </div>
@@ -1127,66 +1094,8 @@ export default function FilesPage() {
                                   {getFileIcon(file.type, file.mime_type)}
                                 </div>
                               )}
-                              <div className="text-center">
-                                {renamingFileId === file.id ? (
-                                  <div className="w-full">
-                                    <input
-                                      type="text"
-                                      value={newFileName}
-                                      onChange={(e) => setNewFileName(e.target.value)}
-                                      onKeyDown={(e) => {
-                                        if (e.key === 'Enter') {
-                                          handleRenameFile(file)
-                                        } else if (e.key === 'Escape') {
-                                          cancelRename()
-                                        }
-                                      }}
-                                      onBlur={() => cancelRename()}
-                                      className="w-full px-2 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded focus:ring-2 focus:ring-tech-accent focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
-                                      autoFocus
-                                    />
-                                  </div>
-                                ) : copyingFileId === file.id ? (
-                                  <div className="w-full">
-                                    <input
-                                      type="text"
-                                      value={newCopyFileName}
-                                      onChange={(e) => setNewCopyFileName(e.target.value)}
-                                      onKeyDown={(e) => {
-                                        if (e.key === 'Enter') {
-                                          handleCopyFile(file)
-                                        } else if (e.key === 'Escape') {
-                                          cancelCopy()
-                                        }
-                                      }}
-                                      onBlur={() => cancelCopy()}
-                                      className="w-full px-2 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded focus:ring-2 focus:ring-tech-accent focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
-                                      autoFocus
-                                    />
-                                  </div>
-                                ) : movingFileId === file.id ? (
-                                  <div className="w-full">
-                                    <input
-                                      type="text"
-                                      value={newMoveFileName}
-                                      onChange={(e) => setNewMoveFileName(e.target.value)}
-                                      onKeyDown={(e) => {
-                                        if (e.key === 'Enter') {
-                                          handleMoveFile(file)
-                                        } else if (e.key === 'Escape') {
-                                          cancelMove()
-                                        }
-                                      }}
-                                      onBlur={() => cancelMove()}
-                                      className="w-full px-2 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded focus:ring-2 focus:ring-tech-accent focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
-                                      autoFocus
-                                    />
-                                  </div>
-                                ) : (
-                                  <p className="text-xs font-medium text-gray-900 dark:text-white truncate w-full">
-                                    {file.name}
-                                  </p>
-                                )}
+                              <div className="w-full min-w-0 text-center text-xs">
+                                {renderFileName(file)}
                                 <div className="text-xs text-gray-500 dark:text-gray-400 space-y-1">
                                   <p>{formatFileSize(file.size)}</p>
                                   <p>{formatDateTime(file.created_at)}</p>
@@ -1195,40 +1104,8 @@ export default function FilesPage() {
                               </div>
                             </div>
 
-                            {/* 悬浮操作 */}
-                            <div className={`absolute top-2 right-2 ${selectedFiles.includes(file.id) ? 'opacity-0' : 'opacity-0 group-hover:opacity-100'} transition-opacity`}>
-                              <div className="flex space-x-1">
-                                <button
-                                  onClick={() => window.open(file.url, '_blank')}
-                                  className="p-1 bg-white dark:bg-gray-800 rounded shadow-sm hover:bg-gray-200"
-                                >
-                                  <Download className="w-3 h-3 text-gray-600 dark:text-gray-400" />
-                                </button>
-                                <button
-                                  onClick={() => startCopyFile(file)}
-                                  className="p-1 bg-white dark:bg-gray-800 rounded shadow-sm hover:bg-gray-200"
-                                >
-                                  <File className="w-3 h-3 text-green-600" />
-                                </button>
-                                <button
-                                  onClick={() => startMoveFile(file)}
-                                  className="p-1 bg-white dark:bg-gray-800 rounded shadow-sm hover:bg-gray-200"
-                                >
-                                  <Folder className="w-3 h-3 text-yellow-600" />
-                                </button>
-                                <button
-                                  onClick={() => startRenameFile(file)}
-                                  className="p-1 bg-white dark:bg-gray-800 rounded shadow-sm hover:bg-gray-200"
-                                >
-                                  <FileText className="w-3 h-3 text-blue-600" />
-                                </button>
-                                <button
-                                  onClick={() => handleDeleteFile(file.id)}
-                                  className="p-1 bg-white dark:bg-gray-800 rounded shadow-sm hover:bg-gray-200"
-                                >
-                                  <Trash2 className="w-3 h-3 text-red-600" />
-                                </button>
-                              </div>
+                            <div className="absolute right-2 top-2 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-within:opacity-100">
+                              {renderFileActions(file)}
                             </div>
                           </motion.div>
                         ))}
@@ -1242,7 +1119,7 @@ export default function FilesPage() {
                             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                               <input
                                 type="checkbox"
-                                checked={selectedFiles.length > 0 && selectedFiles.length === filteredFiles.length}
+                                checked={allFilteredFilesSelected}
                                 onChange={selectAllFiles}
                                 className="rounded border-gray-300 dark:border-gray-600 text-tech-accent focus:ring-tech-accent"
                               />
@@ -1275,8 +1152,8 @@ export default function FilesPage() {
                               <td className="px-6 py-4 whitespace-nowrap">
                                 <input
                                   type="checkbox"
-                                  checked={selectedFiles.includes(file.id)}
-                                  onChange={() => toggleFileSelection(file.id)}
+                                  checked={selectedFileUrls.includes(file.url)}
+                                  onChange={() => toggleFileSelection(file.url)}
                                   className="rounded border-gray-300 dark:border-gray-600 text-tech-accent focus:ring-tech-accent"
                                 />
                               </td>
@@ -1285,60 +1162,8 @@ export default function FilesPage() {
                                   <div className={`flex-shrink-0 ${getFileTypeColor(file.type)}`}>
                                     {getFileIcon(file.type, file.mime_type)}
                                   </div>
-                                  <div className="ml-4">
-                                    {renamingFileId === file.id ? (
-                                      <input
-                                        type="text"
-                                        value={newFileName}
-                                        onChange={(e) => setNewFileName(e.target.value)}
-                                        onKeyDown={(e) => {
-                                          if (e.key === 'Enter') {
-                                            handleRenameFile(file)
-                                          } else if (e.key === 'Escape') {
-                                            cancelRename()
-                                          }
-                                        }}
-                                        onBlur={() => cancelRename()}
-                                        className="px-2 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded focus:ring-2 focus:ring-tech-accent focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
-                                        autoFocus
-                                      />
-                                    ) : copyingFileId === file.id ? (
-                                      <input
-                                        type="text"
-                                        value={newCopyFileName}
-                                        onChange={(e) => setNewCopyFileName(e.target.value)}
-                                        onKeyDown={(e) => {
-                                          if (e.key === 'Enter') {
-                                            handleCopyFile(file)
-                                          } else if (e.key === 'Escape') {
-                                            cancelCopy()
-                                          }
-                                        }}
-                                        onBlur={() => cancelCopy()}
-                                        className="px-2 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded focus:ring-2 focus:ring-tech-accent focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
-                                        autoFocus
-                                      />
-                                    ) : movingFileId === file.id ? (
-                                      <input
-                                        type="text"
-                                        value={newMoveFileName}
-                                        onChange={(e) => setNewMoveFileName(e.target.value)}
-                                        onKeyDown={(e) => {
-                                          if (e.key === 'Enter') {
-                                            handleMoveFile(file)
-                                          } else if (e.key === 'Escape') {
-                                            cancelMove()
-                                          }
-                                        }}
-                                        onBlur={() => cancelMove()}
-                                        className="px-2 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded focus:ring-2 focus:ring-tech-accent focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
-                                        autoFocus
-                                      />
-                                    ) : (
-                                      <div className="text-sm font-medium text-gray-900 dark:text-white">
-                                        {file.name}
-                                      </div>
-                                    )}
+                                  <div className="ml-4 min-w-0 max-w-[min(16rem,50vw)] text-sm">
+                                    {renderFileName(file)}
                                   </div>
                                 </div>
                               </td>
@@ -1354,26 +1179,7 @@ export default function FilesPage() {
                                 {formatDateTime(file.created_at)}
                               </td>
                               <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                                <div className="flex items-center justify-end space-x-2">
-                                  <button
-                                    onClick={() => window.open(file.url, '_blank')}
-                                    className="text-tech-accent hover:text-tech-secondary"
-                                  >
-                                    <Download className="w-4 h-4" />
-                                  </button>
-                                  <button
-                                    onClick={() => startRenameFile(file)}
-                                    className="text-blue-600 hover:text-blue-900"
-                                  >
-                                    <FileText className="w-4 h-4" />
-                                  </button>
-                                  <button
-                                    onClick={() => handleDeleteFile(file.id)}
-                                    className="text-red-600 hover:text-red-900"
-                                  >
-                                    <Trash2 className="w-4 h-4" />
-                                  </button>
-                                </div>
+                                {renderFileActions(file)}
                               </td>
                             </motion.tr>
                           ))}

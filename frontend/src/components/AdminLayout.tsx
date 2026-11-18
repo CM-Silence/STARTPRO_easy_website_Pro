@@ -32,6 +32,7 @@ import { useSettings } from '@/contexts/SettingsContext'
 import type { User as UserType } from '@/types'
 import UserProfileModal from '@/components/UserProfileModal'
 import ChangePasswordModal from '@/components/ChangePasswordModal'
+import styles from './AdminLayout.module.css'
 
 interface AdminLayoutProps {
   children: ReactNode
@@ -221,7 +222,6 @@ export default function AdminLayout({
     setShowPasswordModal(true)
   }
 
-  // 检查菜单是否激活
   const { settings } = useSettings()
   const currentThemeId = settings?.site_theme
   const activeTheme = useMemo(() => getThemeById(currentThemeId || defaultTheme.id), [currentThemeId])
@@ -232,12 +232,11 @@ export default function AdminLayout({
   )
   const isThemeDefaultBg = backgroundPreference === 'theme-default'
   const backgroundEffect = isThemeDefaultBg ? undefined : resolvedBackground
-  const isMenuActive = (href: string) => {
-    if (href === '/admin/dashboard') {
-      return router.pathname === '/admin/dashboard'
-    }
-    return router.pathname.startsWith(href)
-  }
+  const visibleMenuItems = menuItems.filter((item) => !item.adminOnly || user?.role === 'admin')
+  const activeMenuHref = visibleMenuItems.reduce((activeHref, { href }) => {
+    const matchesRoute = router.pathname === href || router.pathname.startsWith(`${href}/`)
+    return matchesRoute && href.length > activeHref.length ? href : activeHref
+  }, '')
 
   const logoSrc = settings?.site_logo || ''
   const siteName = settings?.site_name || ''
@@ -283,56 +282,71 @@ export default function AdminLayout({
             isThemeDefaultBg ? 'bg-semantic-mutedBg' : 'bg-transparent'
           }`}
         >
-        {/* 侧边栏*/}
-        <div className="fixed inset-y-0 left-0 z-50 w-64 bg-transparent transform transition-transform duration-300 lg:translate-x-0">
-          {/* Logo区域 */}
-          <div className="flex items-center justify-between h-16 px-6">
-              <Link href="/admin/dashboard" className="flex items-center space-x-3">
-                <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-gradient-to-r from-theme-primary to-theme-accent text-white shadow-md">
-                  {logoSrc ? <img src={logoSrc} alt="Logo" className="h-6 w-auto object-contain" /> : null}
-                </div>
-                {siteName ? <span className="text-lg font-semibold text-theme-text">{siteName}</span> : null}
-              </Link>
-            
-            <button
+        <aside
+          id="admin-sidebar"
+          className={`${styles.sidebar} fixed inset-y-0 left-0 z-[1210] flex w-64 max-w-full flex-col border-r shadow-lg transition-[transform,visibility] duration-200 motion-reduce:transition-none lg:visible lg:z-50 lg:translate-x-0 lg:shadow-none ${
+            isSidebarOpen ? 'visible translate-x-0' : 'invisible -translate-x-full'
+          }`}
+        >
+          <div className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-[color:var(--semantic-panel-border)] px-4">
+            <Link
+              href="/admin/dashboard"
+              aria-label={siteName || '后台首页'}
               onClick={() => setIsSidebarOpen(false)}
-              className="lg:hidden p-2 rounded-md text-theme-textSecondary hover:text-theme-text"
+              className="flex min-w-0 items-center gap-3 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--color-accent)]"
+            >
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-r from-primary to-accent shadow-md">
+                {logoSrc ? <img src={logoSrc} alt="" className="max-h-6 max-w-6 object-contain" /> : null}
+              </div>
+              {siteName ? <span className="truncate text-base font-semibold text-[color:var(--color-text-primary)]">{siteName}</span> : null}
+            </Link>
+
+            <button
+              type="button"
+              aria-label="关闭侧栏"
+              onClick={() => setIsSidebarOpen(false)}
+              className="shrink-0 rounded-lg p-2 text-[color:var(--color-text-secondary)] transition-colors hover:bg-sky-500/10 hover:text-[color:var(--color-text-primary)] lg:hidden"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
 
-          {/* 导航菜单 */}
-          <nav className="flex-1 px-4 py-6 space-y-2">
-            {menuItems
-              .filter((item) => !item.adminOnly || user?.role === 'admin')
-              .map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setIsSidebarOpen(false)}
-                className={`flex items-center space-x-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors duration-200 ${
-                  isMenuActive(item.href)
-                    ? 'bg-semantic-hero-accent/20 text-theme-text border border-semantic-hero-accent/50 shadow-semantic'
-                    : 'text-theme-textSecondary hover:text-theme-text hover:bg-semantic-mutedBg/80'
-                }`}
-              >
-                {item.icon}
-                <span>{item.label}</span>
-              </Link>
-            ))}
+          <nav aria-label="后台导航" className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain px-3 py-4">
+            {visibleMenuItems.map((item) => {
+              const isActive = item.href === activeMenuHref
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={isActive ? (item.href === router.pathname ? 'page' : 'location') : undefined}
+                  onClick={() => setIsSidebarOpen(false)}
+                  className={`${styles.navLink} flex min-h-10 items-center gap-3 rounded-lg border px-3 py-2 text-sm font-medium transition duration-150 motion-reduce:transition-none`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`${styles.navIcon} shrink-0 transition-colors motion-reduce:transition-none`}
+                  >
+                    {item.icon}
+                  </span>
+                  <span>{item.label}</span>
+                </Link>
+              )
+            })}
           </nav>
-        </div>
+        </aside>
 
-        {/* 涓诲唴瀹瑰尯鍩?*/}
         <div className="lg:pl-64">
           {/* 顶部导航栏*/}
           <header className="bg-transparent h-16 shadow-sm relative z-999">
             <div className="flex items-center justify-between h-full px-6">
               {/* 移动端菜单按钮*/}
               <button
+                type="button"
+                aria-label="打开侧栏"
+                aria-controls="admin-sidebar"
+                aria-expanded={isSidebarOpen}
                 onClick={() => setIsSidebarOpen(true)}
-                className="lg:hidden p-2 rounded-md text-theme-textSecondary hover:text-theme-text transition-colors"
+                className="rounded-lg p-2 text-[color:var(--color-text-secondary)] transition-colors hover:bg-sky-500/10 hover:text-[color:var(--color-text-primary)] lg:hidden"
               >
                 <Menu className="w-6 h-6" />
               </button>
@@ -421,7 +435,7 @@ export default function AdminLayout({
         {/* 移动端遮罩*/}
         {isSidebarOpen && (
           <div
-            className="fixed inset-0 z-40 bg-black bg-opacity-50 lg:hidden"
+            className="fixed inset-0 z-[1205] bg-black/50 lg:hidden"
             onClick={() => setIsSidebarOpen(false)}
           />
         )}

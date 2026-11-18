@@ -81,7 +81,8 @@ export const BannerCarouselPreview: React.FC<{ component: TemplateComponent }> =
   const slideCount = slides.length
   const activeIndex = currentIndex < slideCount ? currentIndex : 0
   const currentSlide = slides[activeIndex]
-  const currentVideoUrl = currentSlide?.mediaType === 'video' ? currentSlide.videoUrl?.trim() : undefined
+  const isVideoSlide = currentSlide?.mediaType === 'video'
+  const currentVideoUrl = isVideoSlide ? currentSlide.videoUrl?.trim() : undefined
   const activeVideoResult = videoResult?.index === activeIndex && videoResult.url === currentVideoUrl
     ? videoResult
     : null
@@ -193,7 +194,7 @@ export const BannerCarouselPreview: React.FC<{ component: TemplateComponent }> =
             className={`flex w-full ${useAutoHeight ? '' : 'h-full'} transition-transform duration-500 ease-in-out will-change-transform`}
             style={{
               transform: `translateX(-${activeIndex * 100}%)`,
-              opacity: currentSlide?.mediaType === 'video' || allImagesLoaded ? 1 : 0,
+              opacity: isVideoSlide || allImagesLoaded ? 1 : 0,
               transition: 'transform 500ms ease-in-out, opacity 300ms ease-in-out'
             }}
           >
@@ -340,12 +341,18 @@ export const BannerCarouselPreview: React.FC<{ component: TemplateComponent }> =
         </div>
 
           {showIndicators && slideCount > 1 && (
-            <div className={`absolute ${currentVideoUrl ? 'bottom-20' : 'bottom-4'} left-1/2 transform -translate-x-1/2 flex space-x-2 z-20 banner-indicators`}>
+            <div
+              aria-hidden={isVideoSlide}
+              className={`absolute bottom-4 left-1/2 transform -translate-x-1/2 flex space-x-2 z-20 banner-indicators transition-opacity duration-300 motion-reduce:transition-none ${
+                isVideoSlide ? 'pointer-events-none opacity-0' : 'opacity-100'
+              }`}
+            >
               {slides.map((_, index) => (
                 <button
                   key={index}
                   type="button"
                   onClick={() => goTo(index)}
+                  disabled={isVideoSlide}
                   className={`w-3 h-3 rounded-full transition-all duration-300 ${
                     index === activeIndex ? `${dotActiveCls} w-6` : dotCls
                   }`}

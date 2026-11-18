@@ -301,13 +301,14 @@ export default function SystemDefaultAssets({ onFolderChange }: SystemDefaultAss
         <div className="flex items-center">
           <button
             onClick={() => onFolderSelect(folder.id, folder.path)}
-            className={`flex-1 text-left px-3 py-2 rounded-lg text-sm transition-colors flex items-center ${
+            title={folder.path === 'root' ? folder.name : folder.path}
+            className={`min-w-0 flex-1 text-left px-3 py-2 rounded-lg text-sm transition-colors flex items-center ${
               currentFolder === folder.id
                 ? 'bg-tech-accent text-white'
                 : 'text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
             }`}
           >
-            <span>{folder.name}</span>
+            <span className="truncate">{folder.name}</span>
           </button>
         </div>
         {folder.children && folder.children.length > 0 && (
@@ -444,9 +445,9 @@ export default function SystemDefaultAssets({ onFolderChange }: SystemDefaultAss
   return (
     <div className="space-y-6">
         {/* 主要内容区域 - 双面板布局 */}
-        <div className="flex gap-6">
+        <div className="flex flex-col gap-6 md:flex-row">
           {/* 左侧文件夹导航 */}
-          <div className="w-64 bg-white dark:bg-tech-light rounded-lg border border-gray-200 dark:border-gray-700 p-4 h-fit">
+          <div className="h-fit min-w-0 rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-tech-light md:w-64 md:shrink-0">
             <h3 className="text-sm font-medium text-gray-900 dark:text-white mb-3">文件夹</h3>
             <FolderTree
               folders={folders}
@@ -455,7 +456,7 @@ export default function SystemDefaultAssets({ onFolderChange }: SystemDefaultAss
           </div>
 
           {/* 右侧文件列表 */}
-          <div className="flex-1">
+          <div className="min-w-0 flex-1">
           {/* 搜索和筛选 */}
           <div className="bg-white dark:bg-tech-light rounded-lg border border-gray-200 dark:border-gray-700 p-6 mb-4">
             <div className="flex flex-col sm:flex-row gap-4">
@@ -550,7 +551,7 @@ export default function SystemDefaultAssets({ onFolderChange }: SystemDefaultAss
           <div className="bg-white dark:bg-tech-light rounded-lg border border-gray-200 dark:border-gray-700">
             {viewMode === 'grid' ? (
               <div className="p-6">
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4">
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,8.5rem),1fr))] gap-4">
                   {filteredFiles.map((file) => (
                     <div
                       key={file.id}
@@ -597,10 +598,11 @@ export default function SystemDefaultAssets({ onFolderChange }: SystemDefaultAss
                             {getFileIcon(file.type, file.mime_type)}
                           </div>
                         )}
-                        <div className="text-center">
-                          <p className="text-xs font-medium text-gray-900 dark:text-white truncate w-full">
+                        <div className="w-full min-w-0 text-center">
+                          <p title={file.name} className="truncate text-xs font-medium text-gray-900 dark:text-white">
                             {file.name}
                           </p>
+                          <p title={file.url} className="truncate text-xs text-[color:var(--color-text-secondary)]">{file.url}</p>
                           <div className="text-xs text-gray-500 dark:text-gray-400 space-y-1">
                             <p>{formatFileSize(file.size)}</p>
                             <p>{formatDateTime(file.created_at)}</p>
@@ -610,14 +612,17 @@ export default function SystemDefaultAssets({ onFolderChange }: SystemDefaultAss
                       </div>
 
                       {/* 悬浮操作 - 只读模式 */}
-                      <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <div className="absolute right-2 top-2 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-within:opacity-100">
                         <div className="flex space-x-1">
-                          <button
-                            onClick={() => window.open(file.url, '_blank')}
+                          <a
+                            href={file.url}
+                            download={file.name}
+                            aria-label="下载"
+                            title="下载"
                             className="p-1 bg-white dark:bg-gray-800 rounded shadow-sm hover:bg-gray-50 dark:hover:bg-gray-700"
                           >
                             <Download className="w-3 h-3 text-gray-600 dark:text-gray-400" />
-                          </button>
+                          </a>
                           <div className="p-1 bg-white dark:bg-gray-800 rounded shadow-sm opacity-50 cursor-not-allowed">
                             <span className="text-xs text-gray-400">只读</span>
                           </div>
@@ -666,10 +671,11 @@ export default function SystemDefaultAssets({ onFolderChange }: SystemDefaultAss
                                 </div>
                               )}
                             </div>
-                            <div>
-                              <div className="text-sm font-medium text-gray-900 dark:text-white">
+                            <div className="min-w-0 max-w-[min(16rem,50vw)]">
+                              <p title={file.name} className="truncate text-sm font-medium text-gray-900 dark:text-white">
                                 {file.name}
-                              </div>
+                              </p>
+                              <p title={file.url} className="truncate text-xs text-[color:var(--color-text-secondary)]">{file.url}</p>
                             </div>
                           </div>
                         </td>
@@ -686,12 +692,15 @@ export default function SystemDefaultAssets({ onFolderChange }: SystemDefaultAss
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                           <div className="flex items-center justify-end space-x-2">
-                            <button
-                              onClick={() => window.open(file.url, '_blank')}
+                            <a
+                              href={file.url}
+                              download={file.name}
+                              aria-label="下载"
+                              title="下载"
                               className="text-tech-accent hover:text-tech-secondary"
                             >
                               <Download className="w-4 h-4" />
-                            </button>
+                            </a>
                             <span className="text-xs text-gray-400">只读</span>
                           </div>
                         </td>

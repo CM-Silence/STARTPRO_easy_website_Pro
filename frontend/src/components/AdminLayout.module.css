@@ -1,0 +1,43 @@
+.sidebar {
+  background-color: var(--semantic-panel-bg);
+  border-color: var(--semantic-panel-border);
+}
+
+.navLink {
+  border-color: transparent;
+  color: var(--color-text-secondary);
+}
+
+.navLink:focus-visible {
+  outline: 2px solid var(--semantic-hero-accent);
+  outline-offset: 2px;
+}
+
+.navLink[aria-current] {
+  background-color: rgba(var(--semantic-hero-accent-rgb), 0.15);
+  border-color: rgba(var(--semantic-hero-accent-rgb), 0.3);
+  box-shadow: inset 3px 0 0 var(--semantic-hero-accent);
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+.navLink[aria-current] .navIcon {
+  color: var(--semantic-hero-accent);
+}
+
+@media (hover: hover) {
+  .navLink:not([aria-current]):hover {
+    background-color: rgba(var(--semantic-hero-accent-rgb), 0.1);
+    border-color: rgba(var(--semantic-hero-accent-rgb), 0.2);
+    box-shadow: 0 2px 12px rgba(var(--semantic-hero-accent-rgb), 0.16);
+    color: var(--color-text-primary);
+  }
+
+  .navLink:hover .navIcon {
+    color: var(--semantic-hero-accent);
+  }
+
+  .navLink[aria-current]:hover {
+    background-color: rgba(var(--semantic-hero-accent-rgb), 0.2);
+  }
+}
