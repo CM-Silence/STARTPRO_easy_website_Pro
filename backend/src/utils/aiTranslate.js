@@ -31,33 +31,23 @@ const isNonTextValue = (s) => {
 }
 
 /** 结构安全合并 props：以源为准；文字字段用 AI 翻译值，非文字（黑名单或值特征）保留源值。 */
-function mergeProps(src, ai) {
-  const out = {}
-  for (const [k, sv] of Object.entries(src || {})) {
-    const av = ai && Object.prototype.hasOwnProperty.call(ai, k) ? ai[k] : undefined
-    if (NON_TEXT.has(k)) { out[k] = sv; continue }
-    if (Array.isArray(sv)) {
-      if (Array.isArray(av)) {
-        out[k] = av.map((aitem, i) => {
-          const srcItem = sv[i]
-          if (srcItem && typeof srcItem === 'object' && aitem && typeof aitem === 'object') {
-            return mergeProps(srcItem, aitem)
-          }
-          if (typeof srcItem === 'string' && typeof aitem === 'string' && !isNonTextValue(srcItem)) return aitem
-          return srcItem
-        })
-      } else {
-        out[k] = sv
-      }
-    } else if (sv && typeof sv === 'object') {
-      out[k] = av && typeof av === 'object' ? mergeProps(sv, av) : sv
-    } else if (typeof sv === 'string') {
-      out[k] = typeof av === 'string' && !isNonTextValue(sv) ? av : sv
-    } else {
-      out[k] = sv
-    }
+const useTranslatedText = (src, ai) => typeof ai === 'string' ? ai : src
+
+function mergeProps(src, ai, mergeText = useTranslatedText) {
+  return Object.fromEntries(Object.entries(src || {}).map(([key, value]) => {
+    if (NON_TEXT.has(key)) return [key, value]
+    const translated = ai && Object.hasOwn(ai, key) ? ai[key] : undefined
+    return [key, mergePropValue(value, translated, mergeText)]
+  }))
+}
+
+function mergePropValue(src, ai, mergeText) {
+  if (Array.isArray(src)) {
+    return src.map((value, index) => mergePropValue(value, Array.isArray(ai) ? ai[index] : undefined, mergeText))
   }
-  return out
+  if (src && typeof src === 'object') return mergeProps(src, ai, mergeText)
+  if (typeof src === 'string' && !isNonTextValue(src)) return mergeText(src, ai)
+  return src
 }
 
 const LANG_NAME = {
@@ -66,13 +56,6 @@ const LANG_NAME = {
 const targetName = (code) => LANG_NAME[code] || code
 
 const buildSrc = {
-  page: (src) => ({
-    title: src.title,
-    excerpt: src.excerpt || '',
-    meta_title: src.meta_title || '',
-    meta_description: src.meta_description || '',
-    components: src.components || []
-  }),
   doc: (src) => ({ title: src.title, summary: src.summary || '', content: src.content || '' }),
   news: (src) => ({ title: src.title, summary: src.summary || '' }),
   nav: (src) => ({ name: src.name || '', url: src.url || '' }),
@@ -144,12 +127,7 @@ async function resolvePrompt(data, lang, terms) {
   return prompt
 }
 
-/**
- * 翻译一个条目。
- * @param {{ type: 'page'|'doc'|'news'|'nav', source: object, targetLang: string }} args
- * @returns 规范化后的目标数据（含 lang）
- */
-async function translateItem({ type, source, targetLang }) {
+async function getTranslationContext(targetLang) {
   const profile = await getReadyProfile()
   if (!profile) throw new Error('AI 未配置或未启用，请先在「AI 接入」配置')
 
@@ -158,41 +136,80 @@ async function translateItem({ type, source, targetLang }) {
     'SELECT from_term, to_term FROM ai_glossary WHERE lang = ? AND is_enabled = 1',
     [targetLang]
   )
-  const terms = grows || []
-  const gloss = (node) => applyGlossaryDeep(node, terms)
+  return { profile, terms: grows || [] }
+}
 
-  const src = buildSrc[type](source)
-  const prompt = await resolvePrompt(src, targetLang, terms)
+async function requestTranslation(data, targetLang, { profile, terms }) {
+  const prompt = await resolvePrompt(data, targetLang, terms)
   const result = await callChatCompletion(profile, prompt)
-  const content = result?.choices?.[0]?.message?.content || ''
+  return result?.choices?.[0]
+}
+
+function parseTranslation(choice) {
+  const content = choice?.message?.content || ''
   const parsed = parseJsonSafe(content.trim())
   if (!parsed.ok) {
     throw new Error('AI 返回内容无法解析为 JSON，请重试或手动编辑')
   }
-  const ai = parsed.value || {}
+  return parsed.value || {}
+}
+
+async function translatePageContent(payload, targetLang) {
+  const context = await getTranslationContext(targetLang)
+  const { components = [], ...fields } = payload
+  const entries = [...Object.entries(fields), ...components.map((component) => ['components', component])]
+  const translated = components.length ? { components: [] } : {}
+  const incomplete = () => new Error('AI 返回的页面译文缺少文案或组件，请重试')
+  const mergeText = (source, translated) => {
+    if (!source.trim()) return source
+    if (typeof translated !== 'string' || !translated.trim()) throw incomplete()
+    return applyGlossaryDeep(translated, context.terms)
+  }
+
+  async function translateBatch(items) {
+    const batch = {}
+    for (const [key, value] of items) {
+      if (key === 'components') (batch.components ||= []).push(value)
+      else batch[key] = value
+    }
+    const choice = await requestTranslation(batch, targetLang, context)
+    if (choice?.finish_reason === 'length') {
+      if (items.length === 1) throw new Error('单个页面组件或字段的译文超过 AI 输出上限，请提高最大输出 Token 数')
+      const middle = Math.ceil(items.length / 2)
+      await translateBatch(items.slice(0, middle))
+      await translateBatch(items.slice(middle))
+      return
+    }
+
+    const ai = parseTranslation(choice)
+    const { components: batchComponents, ...batchFields } = batch
+    for (const [key, value] of Object.entries(batchFields)) translated[key] = mergeText(value, ai[key])
+
+    if (!batchComponents) return
+    if (!Array.isArray(ai.components) || ai.components.length !== batchComponents.length) throw incomplete()
+    batchComponents.forEach((component, index) => {
+      const result = ai.components[index]
+      if (!result || result.id !== component.id || result.type !== component.type ||
+          !result.props || typeof result.props !== 'object' || Array.isArray(result.props)) {
+        throw incomplete()
+      }
+      translated.components.push({ ...component, props: mergeProps(component.props, result.props, mergeText) })
+    })
+  }
+
+  await translateBatch(entries)
+  return translated
+}
+
+/** 翻译一个非页面条目，并返回含目标语言的规范化数据。 */
+async function translateItem({ type, source, targetLang }) {
+  const context = await getTranslationContext(targetLang)
+  const ai = parseTranslation(await requestTranslation(buildSrc[type](source), targetLang, context))
+  const { terms } = context
+  const gloss = (node) => applyGlossaryDeep(node, terms)
 
   const lang = targetLang
   switch (type) {
-    case 'page': {
-      const mergedComponents = (source.components || []).map((comp, i) => {
-        const aiComp = Array.isArray(ai.components) ? ai.components[i] : undefined
-        return {
-          id: comp.id,
-          type: comp.type,
-          props: mergeProps(comp.props || {}, aiComp?.props || {})
-        }
-      })
-      return gloss({
-        type,
-        lang,
-        slug: source.slug,
-        title: typeof ai.title === 'string' ? ai.title : source.title,
-        excerpt: typeof ai.excerpt === 'string' ? ai.excerpt : source.excerpt || '',
-        meta_title: typeof ai.meta_title === 'string' ? ai.meta_title : source.meta_title || '',
-        meta_description: typeof ai.meta_description === 'string' ? ai.meta_description : source.meta_description || '',
-        template_data: { ...(source.template_data || {}), components: mergedComponents }
-      })
-    }
     case 'doc':
       return gloss({
         type, lang, slug: source.slug,
@@ -215,4 +232,4 @@ async function translateItem({ type, source, targetLang }) {
   }
 }
 
-module.exports = { translateItem, mergeProps }
+module.exports = { translateItem, translatePageContent, mergeProps }

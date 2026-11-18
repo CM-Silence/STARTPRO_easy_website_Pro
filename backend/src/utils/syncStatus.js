@@ -99,4 +99,4 @@ async function computeMissing({ table, by, ids }) {
   return map
 }
 
-module.exports = { computeMissing, getTargetLangs }
+module.exports = { computeMissing, getTargetLangs, isFresh }

@@ -3,6 +3,8 @@ const db = require('../config/database')
 const { authenticateToken, requireAdmin, requireEditor, logActivity } = require('../middleware/auth')
 const { validateId } = require('../middleware/validation')
 const { translateItem } = require('../utils/aiTranslate')
+const { syncPage } = require('../utils/pageTranslation')
+const { resolveLang } = require('../utils/resolveLang')
 const { computeMissing, getTargetLangs } = require('../utils/syncStatus')
 
 const router = express.Router()
@@ -547,6 +549,9 @@ router.post('/sync', authenticateToken, requireEditor, logActivity('sync', 'ai')
     if (idList.length === 0 || langs.length === 0) {
       return res.status(400).json({ success: false, message: '请提供要同步的记录与目标语言' })
     }
+    if (type === 'page' && langs.some((lang) => resolveLang(lang) === 'zh')) {
+      return res.status(400).json({ success: false, message: '请选择有效的非中文目标语言' })
+    }
 
     const results = []
     for (const srcId of idList) {
@@ -563,11 +568,10 @@ router.post('/sync', authenticateToken, requireEditor, logActivity('sync', 'ai')
 })
 
 async function syncOne({ type, srcId, lang, userId }) {
+  if (type === 'page') return syncPage({ srcId, lang, userId })
+
   let source
-  if (type === 'page') {
-    const [rows] = await db.execute("SELECT * FROM pages WHERE id = ? AND lang = 'zh'", [srcId])
-    source = rows[0]
-  } else if (type === 'doc') {
+  if (type === 'doc') {
     const [rows] = await db.execute("SELECT * FROM docs WHERE id = ? AND lang = 'zh'", [srcId])
     source = rows[0]
   } else if (type === 'news') {
@@ -579,42 +583,10 @@ async function syncOne({ type, srcId, lang, userId }) {
   }
   if (!source) throw new Error(`未找到 lang=zh 的 ${type} 记录 id=${srcId}`)
 
-  const translated = type === 'page' ? null : await translateItem({ type, source, targetLang: lang })
+  const translated = await translateItem({ type, source, targetLang: lang })
 
   let targetId = null
-  if (type === 'page') {
-    // template_data 为 MySQL json 列，mysql2 可能已返回对象；兼容字符串与对象
-    const rawTd = source.template_data
-    const td =
-      rawTd && typeof rawTd === 'object'
-        ? rawTd
-        : (() => { try { return JSON.parse(rawTd) } catch { return { components: [] } } })()
-    const srcWithComponents = { ...source, components: (td && td.components) || [], template_data: td || {} }
-    const tr = await translateItem({ type, source: srcWithComponents, targetLang: lang })
-    const [exist] = await db.execute('SELECT id FROM pages WHERE lang = ? AND slug = ?', [lang, source.slug])
-    const payloadTr = {
-      title: tr.title, excerpt: source.excerpt || null, meta_title: tr.meta_title || null,
-      meta_description: tr.meta_description || null, published: source.published,
-      sort_order: source.sort_order || 0, featured_image: source.featured_image || null,
-      template_data: JSON.stringify(tr.template_data || {})
-    }
-    if (exist.length > 0) {
-      targetId = exist[0].id
-      await db.execute(
-        `UPDATE pages SET title=?, excerpt=?, meta_title=?, meta_description=?, template_data=?, updated_at=NOW() WHERE id=?`,
-        [payloadTr.title, payloadTr.excerpt, payloadTr.meta_title, payloadTr.meta_description, payloadTr.template_data, targetId]
-      )
-    } else {
-      const [r] = await db.execute(
-        `INSERT INTO pages (title, slug, lang, content, excerpt, featured_image, meta_title, meta_description, published, sort_order, template_data, created_by)
-         VALUES (?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [payloadTr.title, source.slug, lang, payloadTr.excerpt, payloadTr.featured_image,
-         payloadTr.meta_title, payloadTr.meta_description, payloadTr.published, payloadTr.sort_order,
-         payloadTr.template_data, userId]
-      )
-      targetId = r.insertId
-    }
-  } else if (type === 'doc') {
+  if (type === 'doc') {
     const [exist] = await db.execute('SELECT id FROM docs WHERE lang = ? AND slug = ?', [lang, source.slug])
     let contentFormat = source.content_format || 'markdown'
     let status = source.status || 'draft'

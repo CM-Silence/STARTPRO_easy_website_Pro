@@ -11,7 +11,7 @@ const {
 } = require('../middleware/validation')
 const { parseTemplateData, generateHtmlFromComponents } = require('../utils/pageContent')
 const { resolveLang } = require('../utils/resolveLang')
-const { computeMissing } = require('../utils/syncStatus')
+const { computeMissingPageTranslations } = require('../utils/pageTranslation')
 
 // Helpers
 const normalizeSlug = (title, slug) => {
@@ -140,9 +140,9 @@ router.get('/', validatePagination, async (req, res) => {
     // 中文列表：附带 AI 同步状态（是否已同步到所有语言、缺失哪些语言）
     if (lang === 'zh' && processedPages.length) {
       try {
-        const missing = await computeMissing({ table: 'pages', by: 'slug', ids: processedPages.map((p) => p.id) })
+        const missing = await computeMissingPageTranslations(processedPages)
         processedPages.forEach((p) => {
-          const miss = missing.get(String(p.id)) || []
+          const miss = missing.get(p.id) || []
           p.syncStatus = { missing: miss, synced: miss.length === 0 }
         })
       } catch (e) {
@@ -175,6 +175,16 @@ router.get('/', validatePagination, async (req, res) => {
 router.get('/:id/components', validateId, async (req, res) => {
   try {
     const { id } = req.params
+    const [pages] = await db.execute('SELECT template_data FROM pages WHERE id = ?', [id])
+    if (pages.length === 0) {
+      return res.status(404).json({ success: false, message: '页面不存在' })
+    }
+
+    const templateData = parseTemplateData(pages[0].template_data)
+    // AI 同步与页面渲染均使用 template_data，旧组件区块只用于没有模板组件的数据。
+    if (Array.isArray(templateData?.components)) {
+      return res.json({ success: true, data: templateData.components })
+    }
 
     const [components] = await db.execute(
       `
@@ -185,30 +195,6 @@ router.get('/:id/components', validateId, async (req, res) => {
     `,
       [id]
     )
-
-    if (components.length === 0) {
-      const [pages] = await db.execute(
-        `
-        SELECT template_data
-        FROM pages
-        WHERE id = ?
-      `,
-        [id]
-      )
-
-      if (pages.length === 0) {
-        return res.status(404).json({
-          success: false,
-          message: '页面不存在'
-        })
-      }
-
-      const templateData = parseTemplateData(pages[0].template_data)
-      return res.json({
-        success: true,
-        data: templateData ? templateData.components : []
-      })
-    }
 
     res.json({
       success: true,

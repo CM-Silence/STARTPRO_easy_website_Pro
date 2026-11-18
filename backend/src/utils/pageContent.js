@@ -268,6 +268,19 @@ const renderers = {
     const items = (p.logos || []).map((logo) => `<div class="logo-scroll__item">${logo ? `<img src="${escapeHtml(logo)}" alt="logo" />` : ''}</div>`).join('')
     return wrapSection('logo-scroll', `<div class="logo-scroll__track">${items}</div>`)
   },
+  'banner-carousel': (c) => {
+    const p = c.props || {}
+    const slides = Array.isArray(p.banners) && p.banners.length ? p.banners : p.slides
+    const items = (Array.isArray(slides) ? slides : []).map((slide) => {
+      const videoUrl = slide.videoUrl?.trim()
+      const image = slide.image || slide.src
+      const media = slide.mediaType === 'video'
+        ? videoUrl && `<video src="${escapeHtml(videoUrl)}" controls muted playsinline preload="none"></video>`
+        : image && `<img src="${escapeHtml(image)}" alt="${escapeHtml(slide.alt || '')}" />`
+      return `<div class="banner-slide">${media || ''}${renderHeading('h3', slide.title)}${renderParagraph(slide.description)}</div>`
+    }).join('')
+    return wrapSection('banner-carousel', items)
+  },
   'link-block': (c) => {
     const p = c.props || {}
     const items = (p.links || [])
