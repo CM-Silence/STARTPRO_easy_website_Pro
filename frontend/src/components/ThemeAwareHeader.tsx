@@ -1,514 +1,264 @@
 import Link from 'next/link'
 import { useRouter } from 'next/router'
-import { motion, AnimatePresence } from 'framer-motion'
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { ChevronDown, Menu, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import type { TFunction } from 'i18next'
-import { settingsApi, navigationApi } from '@/utils/api'
+import { navigationApi } from '@/utils/api'
 import { readCacheKey } from '@/utils/dataCache'
+import { useSettings } from '@/contexts/SettingsContext'
 import { useLocale } from '@/i18n/LocaleProvider'
-import { coveredNavigate } from '@/lib/transitionNavigation'
-import type { NavigationItem } from '@/types'
-import { getCurrentThemeId, getThemeById } from '@/styles/themes'
-import type { NavItem, ThemeAwareHeaderProps, NavStyles } from '@/types/navigation'
+import { documentLanguage } from '@/i18n/language'
+import type { ApiResponse, NavigationItem } from '@/types'
+import type { NavItem, ThemeAwareHeaderProps } from '@/types/navigation'
+import SiteLanguageMenu from './SiteLanguageMenu'
+import { useClientLayoutEffect, useMenuScroll } from './useMenuScroll'
+import styles from './ThemeAwareHeader.module.css'
 
-const makeDefaultNavigation = (t: TFunction): NavItem[] => [
-  { label: t('nav.home'), href: '/' },
-  {
-    label: t('nav.products'),
-    href: '/services',
-    children: [
-      { label: t('nav.consulting'), href: '/services/consulting' },
-      { label: t('nav.software'), href: '/services/development' },
-      { label: t('nav.integration'), href: '/services/integration' }
-    ]
-  },
-  { label: t('nav.solutions'), href: '/solutions' },
-  { label: t('nav.cases'), href: '/cases' },
-  { label: t('nav.about'), href: '/about' },
-  { label: t('nav.contact'), href: '/contact' }
-]
+const toNavItem = (item: NavigationItem): NavItem => ({
+  label: item.name,
+  href: item.url,
+  external: item.target === '_blank',
+  children: item.children?.map(toNavItem)
+})
 
-/** 深色主题 ID 列表 — 这些主题的浅色文字在白色毛玻璃上不可读 */
-const DARK_THEME_IDS = ['neo-futuristic', 'elegant-dark', 'starry-night', 'mystic-purple', 'minimal-pro']
+const toNavigation = (response?: ApiResponse<NavigationItem[]>) =>
+  response?.success && Array.isArray(response.data) ? response.data.map(toNavItem) : null
 
-/** 十六进制颜色转 RGB 数组 */
-const hexToRgb = (hex: string): number[] => {
-  const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex)
-  return result ? [
-    parseInt(result[1], 16),
-    parseInt(result[2], 16),
-    parseInt(result[3], 16)
-  ] : [0, 0, 0]
-}
-
-/** 从主题计算导航栏所需的完整样式 */
-const computeNavStyles = (themeId: string): NavStyles => {
-  const theme = getThemeById(themeId)
-  const isDark = DARK_THEME_IDS.includes(themeId)
-
-  const primary = theme.colors.primary
-  const accent = theme.colors.accent
-  const secondary = theme.colors.secondary || accent
-
-  // 深色主题下使用深色文字以确保在白色毛玻璃上可读
-  const textColor = isDark ? '#1F2937' : theme.colors.text.primary
-
-  const [accentR, accentG, accentB] = hexToRgb(accent)
-
-  return {
-    backgroundColor: 'rgba(255, 255, 255, 0.7)',
-    textColor,
-    borderColor: `rgba(148, 163, 184, 0.15)`,
-    hoverColor: accent,
-    activeColor: primary,
-    dropdownBgColor: 'rgba(255, 255, 255, 0.85)',
-    dropdownBorderColor: `rgba(148, 163, 184, 0.1)`,
-    shadowColor: `rgba(${accentR}, ${accentG}, ${accentB}, 0.1)`,
-    // 新增字段
-    gradientTextColors: [primary, accent, secondary, primary],
-    underlineGlowColor: `rgba(${accentR}, ${accentG}, ${accentB}, 0.4)`,
-    accentGradientLeftBar: `linear-gradient(180deg, ${primary}, ${accent})`,
-  }
-}
-
-/**
- * 主题感知炫酷导航栏组件
- * 整合 Legacy 项目的毛玻璃、渐变文字、发光下划线、下拉动画等效果
- */
 export default function ThemeAwareHeader({
   logo,
   siteName,
-  navigation
+  navigation,
+  className = ''
 }: ThemeAwareHeaderProps) {
   const { t } = useTranslation('common')
-  const [isOpen, setIsOpen] = useState(false)
-  const [langOpen, setLangOpen] = useState(false)
-  const [activeDropdown, setActiveDropdown] = useState<string | null>(null)
-  const [scrolled, setScrolled] = useState(false)
-  const defaultNavigation = useMemo(() => makeDefaultNavigation(t), [t])
-  const [dynamicNavigation, setDynamicNavigation] = useState<NavItem[]>(defaultNavigation)
-  const [dynamicSettings, setDynamicSettings] = useState<{ site_name?: string; site_logo?: string; company_name?: string }>({})
-  const [isLoading, setIsLoading] = useState(true)
-  const [currentThemeId, setCurrentThemeId] = useState('neo-futuristic')
-  const [headerStyles, setHeaderStyles] = useState<NavStyles>(() => computeNavStyles('neo-futuristic'))
-
+  const { locale, localize } = useLocale()
+  const { settings } = useSettings()
   const router = useRouter()
+  const [isOpen, setIsOpen] = useState(false)
+  const [compact, setCompact] = useState(false)
+  const [dropdown, setDropdown] = useState<{ label: string; hover?: boolean } | null>(null)
+  const [scrolled, setScrolled] = useState(false)
+  const navSpace = useRef<HTMLDivElement>(null)
+  const desktopMenu = useRef<HTMLElement>(null)
+  const desktopPopup = useRef<HTMLDivElement>(null)
+  const mobileMenu = useRef<HTMLElement>(null)
+  const menuButton = useRef<HTMLButtonElement>(null)
+  const [loaded, setLoaded] = useState<{ locale: string; items: NavItem[] | null }>()
+  // 等待真实导航时不渲染示例链接，避免 Next 预取错误地址或串用上一语言的菜单。
+  const items = loaded?.locale === locale ? loaded.items : []
+  const currentNavigation = navigation ?? items ?? [{ label: t('nav.home'), href: '/' }]
+  const hasNavigation = currentNavigation.length > 0
 
-  // --- 主题样式更新 ---
-  const updateThemeStyles = useCallback(() => {
-    const themeId = getCurrentThemeId()
-    setCurrentThemeId(themeId)
-    setHeaderStyles(computeNavStyles(themeId))
-  }, [])
-
-  // --- 初始化 & 事件监听 ---
   useEffect(() => {
-    updateThemeStyles()
-
-    const handleThemeChange = () => updateThemeStyles()
     const handleScroll = () => setScrolled(window.scrollY > 10)
-
-    window.addEventListener('themeChanged', handleThemeChange)
     window.addEventListener('scroll', handleScroll, { passive: true })
-
-    // 初始检查滚动位置
     handleScroll()
-
-    return () => {
-      window.removeEventListener('themeChanged', handleThemeChange)
-      window.removeEventListener('scroll', handleScroll)
-    }
-  }, [updateThemeStyles])
-
-  // --- 获取动态导航数据 ---
-  const { locale, suffix, localize, languages } = useLocale()
-
-  // 语言切换器数据源：与导航项同刻出现。导航在 SSR 页面首帧(HTML)即有，而语言是纯客户端数据；
-  // 这里在客户端挂载(hydrated)后同步读缓存中的已启用语言数组，让切换器尽可能早地有数据可用。
-  // 用 hydrated 保证服务端与客户端首帧显示一致（都先隐藏，避免水合不一致）。
-  const [hydrated, setHydrated] = useState(false)
-  useEffect(() => {
-    setHydrated(true)
+    return () => window.removeEventListener('scroll', handleScroll)
   }, [])
-  const switcherLanguages = (() => {
-    if (languages.length > 0) return languages
-    if (!hydrated) return []
-    try {
-      const body = readCacheKey<any>('languages')?.data
-      const list = body?.data
-      if (Array.isArray(list)) return list.filter((l: any) => l.is_enabled === 1)
-    } catch {
-      // 缓存读取异常时忽略
+
+  const closeMenu = useCallback(() => {
+    setIsOpen(false)
+    setDropdown(null)
+  }, [])
+  useMenuScroll(mobileMenu, isOpen, closeMenu, 'navigation')
+  useMenuScroll(desktopPopup, !isOpen && dropdown?.label, closeMenu, 'dropdown')
+
+  // 只观察可用宽度与整行菜单的自然宽度。译文、图标和字体加载也会触发重测。
+  useClientLayoutEffect(() => {
+    if (!hasNavigation) {
+      closeMenu()
+      setCompact(false)
+      return
     }
-    return []
-  })()
+    const slot = navSpace.current!
+    const nav = desktopMenu.current!
+    const button = menuButton.current!
+    let folded = false
+    const measure = () => {
+      // 折叠后按钮占用的空间也可用于展开，避免在临界宽度来回切换。
+      const controls = button.parentElement!
+      const buttonSpace = button.offsetWidth
+        ? controls.getBoundingClientRect().width - (button.previousElementSibling?.getBoundingClientRect().width ?? 0)
+        : 0
+      const next = nav.getBoundingClientRect().width > slot.getBoundingClientRect().width + buttonSpace
+      if (next === folded) return
+      folded = next
+      closeMenu()
+      setCompact(next)
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(slot)
+    observer.observe(nav)
+    return () => observer.disconnect()
+  }, [closeMenu, hasNavigation])
+
+  // Layout 已提供导航时，直接使用其 SSR / 缓存数据，避免再请求一份不同步的菜单。
   useEffect(() => {
-    const fetchDynamicData = async () => {
-      try {
-        const navResponse = await navigationApi.getAll(locale)
-        if (navResponse.success && navResponse.data) {
-          const navItems = navResponse.data.map((item: NavigationItem) => ({
-            label: item.name,
-            href: item.url,
-            external: item.target === '_blank',
-            children: item.children?.map(child => ({
-              label: child.name,
-              href: child.url,
-              external: child.target === '_blank'
-            }))
-          }))
-          setDynamicNavigation(navItems)
-        } else {
-          setDynamicNavigation(defaultNavigation)
-        }
+    if (navigation !== undefined) return
+    let mounted = true
+    navigationApi.getAll(locale).catch(() => undefined).then(response => {
+      if (!mounted) return
+      // 空数组是有效配置。只有加载失败才回退到同语言缓存，最后保留首页入口。
+      const items = toNavigation(response)
+        ?? toNavigation(readCacheKey<ApiResponse<NavigationItem[]>>(`navigation:${locale}`)?.data)
+      setLoaded({ locale, items })
+    })
+    return () => { mounted = false }
+  }, [locale, navigation])
 
-        try {
-          const settingsResponse = await settingsApi.get(locale)
-          if (settingsResponse.success && settingsResponse.data) {
-            setDynamicSettings(settingsResponse.data)
-          }
-        } catch {
-          // 静默回退
-        }
-      } catch {
-        setDynamicNavigation(defaultNavigation)
-      } finally {
-        setIsLoading(false)
-      }
-    }
+  const currentSiteName = siteName || settings?.company_name || settings?.site_name || ''
+  const currentLogo = logo || settings?.site_logo || ''
 
-    fetchDynamicData()
-  }, [locale, defaultNavigation])
-
-  // --- 语言切换器：已启用语言由 LocaleProvider 提供（缓存驱动，自动隐藏已禁用语言） ---
-
-  // --- 辅助函数 ---
-  const isActiveLink = (href: string) => {
-    if (href === '/') return router.pathname === '/'
-    return router.pathname.startsWith(href)
+  // Next 的 pathname 可能是 /pages/[slug]，需要用实际链接确定当前项和父栏目。
+  const pathOf = (href: string) => href.split(/[?#]/)[0].replace(/\/+$/, '') || '/'
+  const path = pathOf(router.asPath)
+  const isCurrent = (item: NavItem) => {
+    if (!item.href?.startsWith('/') || item.href.startsWith('//')) return false
+    const href = pathOf(localize(item.href))
+    return path === href || (href === pathOf(localize('/')) && path === pathOf(localize('/pages/home')))
   }
-
-  const toggleMenu = () => {
-    setIsOpen(!isOpen)
-    setActiveDropdown(null)
+  const toggle = (label: string) => {
+    setDropdown(current => current?.label === label && !current.hover ? null : { label })
   }
-
-  const toggleDropdown = (label: string) => {
-    setActiveDropdown(activeDropdown === label ? null : label)
-  }
-
-  const switchLocale = (target: { code: string; suffix: string }) => {
-    setLangOpen(false)
-    const hasQuery = router.asPath.includes('?')
-    const query = hasQuery ? router.asPath.slice(router.asPath.indexOf('?')) : ''
-    const raw = hasQuery ? router.asPath.split('?')[0] : router.asPath
-    const inner = suffix && raw.startsWith(`/${suffix}`) ? raw.slice(suffix.length + 1) : raw
-    const next = target.suffix ? `/${target.suffix}${inner}` : inner
-    const to = (next || '/') + query
-    // 对齐项目转场：先让幕布盖满再导航；幕布不可用时直接跳转
-    if (!coveredNavigate(to)) router.push(to)
-  }
-
-  // --- 数据合并 ---
-  const currentNavigation = navigation || dynamicNavigation
-  const currentSiteName = siteName || dynamicSettings.company_name || dynamicSettings.site_name || ''
-  const currentLogo = logo || dynamicSettings.site_logo || ''
-
-  // --- 构建 CSS 变量 ---
-  const gradientColors = headerStyles.gradientTextColors || [headerStyles.activeColor, headerStyles.hoverColor, headerStyles.activeColor]
-  const gradientTextValue = `linear-gradient(90deg, ${gradientColors.join(', ')})`
-
-  const rootCssVars = {
-    '--gradient-text': gradientTextValue,
-    '--underline-glow': headerStyles.underlineGlowColor || `rgba(59, 130, 246, 0.4)`,
-    '--accent-gradient-bar': headerStyles.accentGradientLeftBar || `linear-gradient(180deg, #3b82f6, #8b5cf6)`,
-    // 导航文字用普通 color 渲染，不用 background-clip: text（该属性在部分设备的 Chrome 上渲染失效会导致文字消失）
-    '--nav-link-color': headerStyles.textColor,
-    '--nav-link-hover-color': headerStyles.hoverColor,
-  } as React.CSSProperties
+  const isCategory = (item: NavItem) => item.children?.length && (!item.href || item.href === '#')
+  const linkProps = (item: NavItem) => ({
+    href: localize(item.href),
+    target: item.external ? '_blank' : undefined,
+    rel: item.external ? 'noopener noreferrer' : undefined,
+    'aria-current': isCurrent(item) ? 'page' as const : undefined,
+    onClick: closeMenu
+  })
+  const links = (children: NavItem[]) => children.map(child => (
+    <Link key={child.label} {...linkProps(child)} className={styles.menuItem}>
+      {child.label}
+    </Link>
+  ))
 
   return (
-    <motion.header
-      initial={{ opacity: 0, y: -20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5 }}
-      style={{
-        ...rootCssVars,
-        color: headerStyles.textColor,
+    <header
+      lang={documentLanguage(locale)}
+      data-compact={compact || undefined}
+      className={`nav-glass ${styles.header} ${scrolled ? styles.scrolled : ''} ${className}`}
+      onBlur={e => {
+        if (isOpen && e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) closeMenu()
       }}
-      className={`nav-glass sticky top-0 left-0 right-0 z-[9999] transition-all duration-300 ${scrolled ? 'scrolled py-1' : 'py-2'}`}
+      onKeyDown={e => {
+        if (e.key !== 'Escape') return
+        if (isOpen) menuButton.current?.focus()
+        else if (dropdown) e.currentTarget.querySelector<HTMLButtonElement>('nav button[aria-expanded="true"]')?.focus()
+        closeMenu()
+      }}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between" style={{ height: '70px' }}>
+      <div className={styles.row}>
+        <Link href={localize('/')} className={styles.brand} aria-label={currentSiteName || t('nav.home')} onClick={closeMenu}>
+          {currentLogo && <img src={currentLogo} alt="" className={styles.logo} />}
+          {currentSiteName && <span title={currentSiteName}>{currentSiteName}</span>}
+        </Link>
 
-          {/* === Logo === */}
-          <Link href={localize('/')} className="flex items-center space-x-3 group no-underline">
-            {currentLogo ? (
-              <div className="animate-logo-float">
-                <img
-                  src={currentLogo}
-                  alt={currentSiteName || 'logo'}
-                  className="h-9 w-auto logo-icon-glow"
-                />
-              </div>
-            ) : null}
-            {currentSiteName ? (
-              <span
-                className="text-xl font-bold hidden sm:block"
-                style={{ color: headerStyles.textColor }}
-              >
-                {currentSiteName}
-              </span>
-            ) : null}
-          </Link>
-
-          {/* === Desktop Navigation === */}
-          <nav className="hidden md:flex items-center space-x-1">
-            {currentNavigation.map((item: NavItem) => (
-                  <div
-                    key={item.label}
-                    className="relative"
-                    onMouseEnter={() => setActiveDropdown(item.label)}
-                    onMouseLeave={() => setActiveDropdown(null)}
-                  >
-                  {item.children ? (
-                  <>
-                    <Link
-                      href={localize(item.href)}
-                      className={`flex items-center px-4 py-2 rounded-md text-sm font-medium nav-link-color nav-link-underline ${isActiveLink(item.href) ? 'nav-active font-semibold' : ''}`}
-                    >
-                      <span className="relative z-20">{item.label}</span>
-                    </Link>
-
-                    {/* 下拉菜单 */}
-                    <AnimatePresence>
-                      {activeDropdown === item.label && (
-                        <motion.div
-                          initial={{ opacity: 0, y: -8, scale: 0.97 }}
-                          animate={{ opacity: 1, y: 0, scale: 1 }}
-                          exit={{ opacity: 0, y: -8, scale: 0.97 }}
-                          transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-                          className="absolute top-full left-0 pt-1.5 w-52 z-[1200]"
-                          style={{ transformOrigin: 'top left' }}
-                        >
-                          <div className="dropdown-glass dropdown-arrow overflow-hidden">
-                          <div className="py-1">
-                            {item.children.map((child: NavItem) => (
-                              <Link
-                                key={child.label}
-                                href={localize(child.href)}
-                                className={`dropdown-item-accent block px-6 py-3 text-sm transition-colors duration-200 ${isActiveLink(child.href) ? 'font-semibold' : ''}`}
-                                style={{
-                                  color: isActiveLink(child.href) ? headerStyles.activeColor : headerStyles.textColor,
-                                }}
-                                onMouseEnter={(e) => {
-                                  e.currentTarget.style.color = headerStyles.hoverColor
-                                }}
-                                onMouseLeave={(e) => {
-                                  e.currentTarget.style.color = isActiveLink(child.href) ? headerStyles.activeColor : headerStyles.textColor
-                                }}
-                              >
-                                <span>{child.label}</span>
-                              </Link>
-                            ))}
-                            </div>
-                          </div>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </>
-                ) : (
-                  <Link
-                    href={localize(item.href)}
-                    className={`flex items-center px-4 py-2 rounded-md text-sm font-medium nav-link-color nav-link-underline ${isActiveLink(item.href) ? 'nav-active font-semibold' : ''}`}
-                    {...(item.external && { target: '_blank', rel: 'noopener noreferrer' })}
-                  >
-                    <span className="relative z-20">{item.label}</span>
-                  </Link>
-                )}
-              </div>
-            ))}
-          </nav>
-
-          {/* === 右侧操作区：语言切换 + 汉堡菜单 === */}
-          <div className="flex items-center">
-            {/* 语言切换器：仅当已启用语言多于一种(>1)时展示；出现时机与导航项对齐（挂载后同步读缓存渲染）。
-                缓存只有一种语言时始终不显示（无空态闪现）。缓存有多语言时不等待后台网络。 */}
-            {switcherLanguages.length > 1 && (
-            <div
-              className="relative mr-1"
-              onMouseEnter={() => setLangOpen(true)}
-              onMouseLeave={() => setLangOpen(false)}
-            >
-              <button
-                type="button"
-                onClick={() => setLangOpen((v) => !v)}
-                className="flex items-center gap-1 px-3 py-2 rounded-md text-sm font-medium transition-colors hover:opacity-80"
-                style={{ color: headerStyles.textColor }}
-                aria-haspopup="menu"
-                aria-expanded={langOpen}
-              >
-                <img
-                  src="/system-default/bootstrap-icons/globe2.svg"
-                  alt=""
-                  className="w-4 h-4"
-                />
-                <span>{switcherLanguages.find((l) => l.code === locale)?.display_name || locale}</span>
-                <svg
-                  className={`w-4 h-4 transition-transform duration-200 ${langOpen ? 'rotate-180' : ''}`}
-                  fill="none" viewBox="0 0 24 24" stroke="currentColor"
+        <div ref={navSpace} className={styles.navSpace}>
+          <nav ref={desktopMenu} className={styles.desktop} aria-hidden={!hasNavigation || undefined}>
+            {currentNavigation.map(item => {
+              const hasChildren = Boolean(item.children?.length)
+              const expanded = dropdown?.label === item.label
+              return (
+                <div
+                  key={item.label}
+                  className={styles.group}
+                  data-active={isCurrent(item) || item.children?.some(isCurrent) || undefined}
+                  onPointerEnter={e => {
+                    if (e.pointerType === 'mouse') setDropdown(hasChildren ? { label: item.label, hover: true } : null)
+                  }}
+                  onPointerLeave={e => {
+                    if (e.pointerType === 'mouse' && !e.currentTarget.querySelector(':focus-visible')) setDropdown(null)
+                  }}
+                  onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setDropdown(null) }}
                 >
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                </svg>
-              </button>
-              <AnimatePresence>
-                {langOpen && switcherLanguages.length > 1 && (
-                  <motion.div
-                    initial={{ opacity: 0, y: -8, scale: 0.97 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: -8, scale: 0.97 }}
-                    transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-                    className="absolute right-0 top-full pt-1.5 w-28 z-[1200]"
-                    style={{ transformOrigin: 'top right' }}
-                  >
-                    <div className="dropdown-glass overflow-hidden rounded-lg">
-                      <div className="py-1">
-                        {switcherLanguages.map((l) => (
-                          <button
-                            key={l.id}
-                            type="button"
-                            onClick={() => switchLocale(l)}
-                            className={`block w-full text-left px-4 py-2 text-sm transition-colors ${locale === l.code ? 'font-semibold' : ''}`}
-                            style={{
-                              color: locale === l.code ? headerStyles.activeColor : headerStyles.textColor,
-                            }}
-                          >
-                            {l.display_name}
-                          </button>
-                        ))}
-                      </div>
+                  {isCategory(item) ? (
+                    <button type="button" aria-expanded={expanded} className={styles.navLink} onClick={() => toggle(item.label)}>
+                      {item.label}
+                      <ChevronDown size={14} aria-hidden />
+                    </button>
+                  ) : (
+                    <Link {...linkProps(item)} className={styles.navLink}>{item.label}</Link>
+                  )}
+                  {hasChildren && !isCategory(item) && (
+                    <button
+                      type="button"
+                      aria-label={t('nav.expandSubmenu', { label: item.label })}
+                      aria-expanded={expanded}
+                      className={styles.expand}
+                      onClick={() => toggle(item.label)}
+                    >
+                      <ChevronDown size={14} aria-hidden />
+                    </button>
+                  )}
+                  {!isOpen && expanded && item.children?.length ? (
+                    <div className={styles.dropdown}>
+                      <div ref={desktopPopup} data-nav-panel data-lenis-prevent className={`dropdown-glass ${styles.popup}`}>{links(item.children)}</div>
                     </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-            )}
+                  ) : null}
+                </div>
+              )
+            })}
+          </nav>
+        </div>
 
-            <div
-              className={`hamburger ${isOpen ? 'active' : ''}`}
-              onClick={toggleMenu}
-              role="button"
+        <div className={styles.actions}>
+          <SiteLanguageMenu onOpen={closeMenu} />
+          {hasNavigation && (
+            <button
+              ref={menuButton}
+              type="button"
+              className={styles.hamburger}
+              aria-expanded={isOpen}
               aria-label={t('nav.toggleMenu')}
-              tabIndex={0}
-              onKeyDown={(e) => { if (e.key === 'Enter') toggleMenu() }}
+              onClick={() => {
+                setIsOpen(!isOpen)
+                setDropdown(null)
+              }}
             >
-              <span className="hamburger-line" style={{ background: headerStyles.hoverColor }} />
-              <span className="hamburger-line" style={{ background: headerStyles.hoverColor }} />
-              <span className="hamburger-line" style={{ background: headerStyles.hoverColor }} />
-            </div>
-          </div>
+              {isOpen ? <X size={24} aria-hidden /> : <Menu size={24} aria-hidden />}
+            </button>
+          )}
         </div>
       </div>
-
-      {/* === 移动端菜单 === */}
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-            className="md:hidden absolute top-full left-0 right-0 dropdown-glass rounded-b-2xl overflow-hidden border-t"
-            style={{ borderColor: headerStyles.dropdownBorderColor }}
-          >
-            <div className="px-4 py-6 space-y-3">
-              {currentNavigation.map((item: NavItem) => (
-                <div key={item.label} className="rounded-xl overflow-hidden">
-                  {item.children ? (
-                    <div className="rounded-lg overflow-hidden">
-                      <div className="flex items-center justify-between">
-                        <Link
-                          href={localize(item.href)}
-                          onClick={() => setIsOpen(false)}
-                          className={`flex-1 px-5 py-4 text-left text-base font-medium transition-colors duration-200 ${isActiveLink(item.href) ? 'font-semibold' : ''}`}
-                          style={{
-                            color: isActiveLink(item.href) ? headerStyles.activeColor : headerStyles.textColor,
-                          }}
-                        >
-                          {item.label}
-                        </Link>
-                        <button
-                          onClick={() => toggleDropdown(item.label)}
-                          className="p-4 transition-colors duration-200"
-                          style={{ color: headerStyles.textColor }}
-                          aria-label={t('nav.expandSubmenu', { label: item.label })}
-                        >
-                          <svg
-                            className={`w-5 h-5 transition-transform duration-300 ${activeDropdown === item.label ? 'rotate-180' : ''}`}
-                            fill="none" viewBox="0 0 24 24" stroke="currentColor"
-                          >
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                          </svg>
-                        </button>
-                      </div>
-
-                      <AnimatePresence>
-                        {activeDropdown === item.label && (
-                          <motion.div
-                            initial={{ opacity: 0, height: 0 }}
-                            animate={{ opacity: 1, height: 'auto' }}
-                            exit={{ opacity: 0, height: 0 }}
-                            transition={{ duration: 0.3 }}
-                            className="bg-black/5"
-                          >
-                            <div className="py-2 space-y-1">
-                              {item.children.map((child: NavItem) => (
-                                <Link
-                                  key={child.label}
-                                  href={localize(child.href)}
-                                  onClick={() => setIsOpen(false)}
-                                  className={`dropdown-item-accent block px-8 py-4 text-sm transition-all duration-200`}
-                                  style={{
-                                    color: isActiveLink(child.href) ? headerStyles.activeColor : headerStyles.textColor,
-                                  }}
-                                  onMouseEnter={(e) => {
-                                    e.currentTarget.style.color = headerStyles.hoverColor
-                                  }}
-                                  onMouseLeave={(e) => {
-                                    e.currentTarget.style.color = isActiveLink(child.href) ? headerStyles.activeColor : headerStyles.textColor
-                                  }}
-                                >
-                                  <div className="flex items-center">
-                                    <span className="w-2 h-2 rounded-full opacity-30 mr-3" style={{ background: headerStyles.hoverColor }}></span>
-                                    <span>{child.label}</span>
-                                  </div>
-                                </Link>
-                              ))}
-                            </div>
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
-                    </div>
-                  ) : (
-                    <Link
-                      href={localize(item.href)}
-                      onClick={() => setIsOpen(false)}
-                      className={`block px-5 py-4 text-base font-medium transition-colors duration-200 rounded-lg ${isActiveLink(item.href) ? 'font-semibold' : ''}`}
-                      style={{
-                        color: isActiveLink(item.href) ? headerStyles.activeColor : headerStyles.textColor,
-                      }}
-                      {...(item.external && { target: '_blank', rel: 'noopener noreferrer' })}
-                    >
+      {isOpen && <div className={styles.backdrop} aria-hidden onClick={closeMenu} />}
+      {isOpen && (
+        <nav ref={mobileMenu} data-nav-panel data-lenis-prevent className={`dropdown-glass ${styles.mobile}`}>
+          {currentNavigation.map(item => {
+            const expanded = dropdown?.label === item.label
+            return (
+              <div key={item.label}>
+                <div className="flex items-center justify-between">
+                  {isCategory(item) ? (
+                    <button type="button" aria-expanded={expanded} className={styles.menuItem} onClick={() => toggle(item.label)}>
                       {item.label}
-                    </Link>
+                      <ChevronDown size={18} aria-hidden />
+                    </button>
+                  ) : (
+                    <Link {...linkProps(item)} className={`flex-1 ${styles.menuItem}`}>{item.label}</Link>
                   )}
+                  {item.children?.length && !isCategory(item) ? (
+                    <button
+                      type="button"
+                      className={styles.expand}
+                      aria-label={t('nav.expandSubmenu', { label: item.label })}
+                      aria-expanded={expanded}
+                      onClick={() => toggle(item.label)}
+                    >
+                      <ChevronDown size={18} aria-hidden />
+                    </button>
+                  ) : null}
                 </div>
-              ))}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </motion.header>
+                {expanded && item.children?.length ? (
+                  <div className={styles.mobileChildren}>{links(item.children)}</div>
+                ) : null}
+              </div>
+            )
+          })}
+        </nav>
+      )}
+    </header>
   )
 }

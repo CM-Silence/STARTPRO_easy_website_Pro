@@ -47,10 +47,10 @@ export default function Footer({
           {/* 公司信息 */}
           <div className="lg:col-span-2">
             <div className="flex items-center space-x-3 mb-6">
-              <div className="w-12 h-12 bg-gradient-to-r from-primary to-secondary rounded-xl flex items-center justify-center shadow-lg">
-                <span className="text-white font-bold text-xl">T</span>
+              <div className="w-12 h-12 bg-primary rounded-xl flex items-center justify-center shadow-lg">
+                <span className="text-[var(--color-primary-contrast)] font-bold text-xl">T</span>
               </div>
-              <span className="text-xl font-bold text-gradient company-name">{siteName}</span>
+              <span className="text-xl font-bold text-[var(--color-company-name)]">{siteName}</span>
             </div>
             
             <p className="mb-6 max-w-md leading-relaxed footer-description">
@@ -133,9 +133,9 @@ export default function Footer({
       </div>
 
       {/* 底部版权信息 */}
-      <div className="border-t border-gray-200 dark:border-gray-800">
+      <div className="border-t border-theme-divider">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center">
-          <p className="text-sm text-gray-500 dark:text-gray-400">
+          <p className="text-sm text-theme-textSecondary">
             © {new Date().getFullYear()} {siteName}. All rights reserved.
           </p>
           <div className="flex space-x-6 mt-4 sm:mt-0">

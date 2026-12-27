@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { createPortal } from 'react-dom'
 import { Mail, Phone, MapPin, ExternalLink } from 'lucide-react'
@@ -6,10 +6,14 @@ import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { useSettings } from '@/contexts/SettingsContext'
 import { useLocale } from '@/i18n/LocaleProvider'
-import { getCurrentThemeId, getThemeById } from '@/styles/themes'
-import type { ThemeAwareFooterProps, FooterStyles } from '@/types/navigation'
+import { documentLanguage } from '@/i18n/language'
+import { cleanSvg } from '@/components/PageHtml'
+import { getCurrentThemeId } from '@/styles/themes'
+import { getContrastColor, normalizeColor } from '@/styles/themeColors'
+import type { ThemeAwareFooterProps } from '@/types/navigation'
 import type { FooterLayout, FooterSocialLink, FooterSection } from '@/types'
 import { getDefaultFooterLayout, getDefaultFooterSocialLinks } from '@/constants/footerDefaults'
+import styles from './ThemeAwareFooter.module.css'
 
 const makeDefaultQuickLinks = (t: TFunction): Array<{ label: string; href: string; external?: boolean }> => [
   { label: t('footer.linkAbout'), href: '/about' },
@@ -25,20 +29,9 @@ const sanitizeSvg = (svgMarkup: string) =>
     .replace(/<\?xml.*?\?>/gi, '')
     .replace(/<!DOCTYPE.*?>/gi, '')
 
-const normalizeHexColor = (value?: string | null) => {
-  if (typeof value !== 'string') return undefined
-  const trimmed = value.trim()
-  return /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(trimmed) ? trimmed : undefined
-}
-
-const prepareSvgMarkup = (svgMarkup: string, color?: string) => {
-  const sanitized = sanitizeSvg(svgMarkup)
-  if (!color) return sanitized
-  const cleaned = sanitized
-    .replace(/fill="(?!none).*?"/gi, '')
-    .replace(/stroke="(?!none).*?"/gi, '')
-  return cleaned.replace(/<svg([^>]*)>/i, (_match, attrs) => `<svg${attrs} fill="currentColor" stroke="currentColor">`)
-}
+// 用 currentColor 统一单色 SVG，并保留描边图标的透明填充及渐变定义。
+const prepareSvgMarkup = (markup: string) => sanitizeSvg(markup)
+  .replace(/\b(fill|stroke)\s*=\s*(["'])(?!none|transparent|url\()[^"']*\2/gi, '$1="currentColor"')
 
 const isSvgUrl = (value?: string) => {
   if (!value) return false
@@ -48,7 +41,6 @@ const isSvgUrl = (value?: string) => {
 
 export default function ThemeAwareFooter({
   siteName = '科技公司',
-  icpNumber = '京ICP备xxxxxxxx号',
   contactInfo = {
     email: 'contact@example.com',
     phone: '400-123-4567',
@@ -64,66 +56,26 @@ export default function ThemeAwareFooter({
 }: ThemeAwareFooterProps) {
   const { settings } = useSettings()
   const { t } = useTranslation('common')
-  const { localize } = useLocale()
-  const socialTitle = footerSocialTitleProp ?? (settings as any)?.footer_social_title ?? t('footer.followUs')
+  const { locale, localize } = useLocale()
+  const socialTitle = footerSocialTitleProp ?? settings?.footer_social_title ?? t('footer.followUs')
   const hrefOf = (url: string) => (url && url.startsWith('/') && !url.startsWith('//') ? localize(url) : url)
 
-  const [isClient, setIsClient] = useState(typeof window !== 'undefined')
-  const [footerStyles, setFooterStyles] = useState<FooterStyles>({
-    backgroundColor: 'rgba(0, 0, 0, 0.95)',
-    textColor: 'rgb(209, 213, 219)',
-    borderColor: 'rgba(255, 255, 255, 0.1)',
-    linkColor: 'rgb(209, 213, 219)',
-    hoverColor: 'rgb(255, 255, 255)',
-    titleColor: 'rgb(255, 255, 255)',
-    descriptionColor: 'rgb(209, 213, 219)',
-    iconBackgroundColor: 'rgba(255, 255, 255, 0.1)'
-  })
   const [hoverPreview, setHoverPreview] = useState<{
     src: string
     label: string
     x: number
     y: number
+    below: boolean
     visible: boolean
-  }>({ src: '', label: '', x: 0, y: 0, visible: false })
+  }>({ src: '', label: '', x: 0, y: 0, below: false, visible: false })
 
   useEffect(() => {
-    setIsClient(true)
-  }, [])
-
-  useEffect(() => {
-    if (!isClient) return
-
-    const updateThemeStyles = () => {
-      const themeId = getCurrentThemeId()
-      const theme = getThemeById(themeId)
-      const isDarkTheme = ['neo-futuristic', 'elegant-dark', 'mystic-purple', 'royal-amber', 'emerald-forest'].includes(themeId)
-
-      onThemeChange?.(themeId)
-
-      const hexToRgb = (hex: string): number[] => {
-        const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex)
-        return result
-          ? [parseInt(result[1], 16), parseInt(result[2], 16), parseInt(result[3], 16)]
-          : [0, 0, 0]
-      }
-
-      setFooterStyles({
-        backgroundColor: `rgba(${hexToRgb(theme.colors.surface).join(', ')}, 0.95)`,
-        textColor: theme.colors.text.primary,
-        borderColor: `rgba(${hexToRgb(theme.colors.text.muted).join(', ')}, ${isDarkTheme ? 0.1 : 0.2})`,
-        linkColor: theme.colors.text.primary,
-        hoverColor: theme.colors.accent,
-        titleColor: theme.colors.text.primary,
-        descriptionColor: theme.colors.text.muted,
-        iconBackgroundColor: `rgba(${hexToRgb(theme.colors.accent).join(', ')}, 0.1)`
-      })
-    }
-
-    updateThemeStyles()
-    window.addEventListener('themeChanged', updateThemeStyles)
-    return () => window.removeEventListener('themeChanged', updateThemeStyles)
-  }, [isClient, onThemeChange])
+    if (!onThemeChange) return
+    const notify = () => onThemeChange(getCurrentThemeId())
+    notify()
+    window.addEventListener('themeChanged', notify)
+    return () => window.removeEventListener('themeChanged', notify)
+  }, [onThemeChange])
 
   const quickLinks = useMemo(() => {
     const raw = propQuickLinks || settings?.quick_links
@@ -184,201 +136,148 @@ export default function ThemeAwareFooter({
           }))
         }]
 
-  const sectionsForDisplay = useMemo(() => {
-    const next = [...sectionsToRender]
-    if (socialLinksToRender.length) {
-      next.push({
-        id: 'social-section',
-        title: socialTitle,
-        description: '',
-        links: []
-      })
-    }
-    return next
-  }, [sectionsToRender, socialLinksToRender])
-
-  const navigationSections = useMemo(
-    () => sectionsForDisplay.filter(section => section.id !== 'social-section'),
-    [sectionsForDisplay]
-  )
-
-  const socialSection = useMemo(
-    () => sectionsForDisplay.find(section => section.id === 'social-section'),
-    [sectionsForDisplay]
-  )
-
-  const getSectionGridClass = (count: number) => {
-    if (count <= 0) return 'grid-cols-1 place-items-center'
-    if (count === 1) return 'grid-cols-1 place-items-center max-w-xs mx-auto'
-    if (count === 2) return 'grid-cols-1 sm:grid-cols-2 w-full items-start justify-items-start sm:gap-x-20'
-    if (count === 3) return 'grid-cols-1 sm:grid-cols-3'
-    if (count === 4) return 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-4'
-    if (count <= 6) return 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-3'
-    if (count <= 8) return 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-4'
-    return 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-4'
-  }
-
-  const sectionGridClass = getSectionGridClass(navigationSections.length)
-  const hasSocialSectionContent = !!(socialSection && socialLinksToRender.length > 0)
-  const navigationColumnClass = hasSocialSectionContent ? 'lg:col-span-6' : 'lg:col-span-9'
-
   const brandInfo = hasExplicitFooterLayout
     ? (providedFooterLayout?.brand || { name: '', description: '', logo: '' })
     : (resolvedFooterLayout.brand || getDefaultFooterLayout(t).brand)
   const brandNameToShow = hasExplicitFooterLayout ? (brandInfo.name || '') : (brandInfo.name || siteName)
 
   const hasContactInfo = !!(contactInfo?.email || contactInfo?.phone || contactInfo?.address)
-  const hasFooterLayoutContent = !!(
-    (brandInfo?.name && brandInfo.name.trim()) ||
-    (brandInfo?.description && brandInfo.description.trim()) ||
-    (brandInfo?.logo && brandInfo.logo.trim()) ||
-    footerSections.length
-  )
-
-  if (!hasFooterLayoutContent && !hasContactInfo) {
-    return null
-  }
-
-  const footerStyleObject = {
-    color: footerStyles.textColor
-  }
+  const hasBrand = !!(brandNameToShow?.trim() || brandInfo?.description?.trim() || hasContactInfo)
+  const hasSections = sectionsToRender.length > 0
+  const hasSocial = socialLinksToRender.length > 0
+  if (!hasBrand && !hasSections && !hasSocial) return null
 
   const handleHover = (
     link: FooterSocialLink,
-    e: React.MouseEvent<HTMLAnchorElement, MouseEvent>,
+    e: React.SyntheticEvent<HTMLAnchorElement>,
     show: boolean
   ) => {
-    if (!isClient) return
     if (!show || !link.show_hover_image || !link.hover_image) {
       setHoverPreview(prev => ({ ...prev, visible: false }))
       return
     }
     const rect = e.currentTarget.getBoundingClientRect()
+    const inset = Math.min(162, window.innerWidth / 2)
+    const below = rect.top < window.innerHeight - rect.bottom
     setHoverPreview({
-      src: link.hover_image || '',
+      src: link.hover_image,
       label: link.label,
-      x: rect.left + rect.width / 2,
-      y: rect.top - 12,
+      x: Math.min(window.innerWidth - inset, Math.max(inset, rect.left + rect.width / 2)),
+      y: below ? rect.bottom + 12 : rect.top - 12,
+      below,
       visible: true
     })
   }
 
-  const renderSocialIcon = (link: FooterSocialLink, iconColor?: string) => {
-    if (!link.icon) {
-      return (
-        <span className="text-sm font-semibold uppercase" style={iconColor ? { color: iconColor } : undefined}>
-          {link.label.slice(0, 2)}
-        </span>
-      )
+  const renderSocialIcon = (link: FooterSocialLink) => {
+    const icon = link.icon?.trim()
+    if (!icon) {
+      return <span className="text-sm font-semibold uppercase">{(link.label || link.id).slice(0, 2)}</span>
     }
-
-    const trimmedIcon = link.icon.trim()
-    if (trimmedIcon.startsWith('<svg')) {
+    if (icon.startsWith('<svg')) {
       return (
         <span
-          className="w-6 h-6 flex items-center justify-center"
-          style={iconColor ? { color: iconColor } : undefined}
-          dangerouslySetInnerHTML={{ __html: prepareSvgMarkup(trimmedIcon, iconColor) }}
+          className={styles.svgIcon}
+          dangerouslySetInnerHTML={{ __html: cleanSvg(prepareSvgMarkup(icon)) }}
         />
       )
     }
-
-    if (isSvgUrl(trimmedIcon) && iconColor) {
-      const maskStyle: React.CSSProperties = {
-        WebkitMaskImage: `url(${trimmedIcon})`,
-        maskImage: `url(${trimmedIcon})`,
-        WebkitMaskRepeat: 'no-repeat',
-        maskRepeat: 'no-repeat',
-        WebkitMaskPosition: 'center',
-        maskPosition: 'center',
-        WebkitMaskSize: 'contain',
-        maskSize: 'contain',
-        backgroundColor: iconColor
-      }
-      return <span className="w-6 h-6 inline-block" style={maskStyle} aria-label={link.label} />
+    if (isSvgUrl(icon) && (!/^(?:https?:)?\/\//i.test(icon) || link.color)) {
+      return (
+        <span
+          className={styles.maskIcon}
+          style={{ WebkitMaskImage: `url("${icon}")`, maskImage: `url("${icon}")` }}
+        />
+      )
     }
-
-    return <img src={link.icon} alt={link.label} className="w-6 h-6 object-contain" loading="lazy" />
+    return <img src={icon} alt="" className="w-6 h-6 object-contain" loading="lazy" />
   }
 
   return (
     <>
-      <footer className={`relative z-10 ${className}`} style={footerStyleObject}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
-          <div className="grid gap-8 lg:grid-cols-12 items-start">
-            <div className="space-y-5 lg:col-span-3">
-              <div className="space-y-2">
-                <p className="text-sm font-semibold uppercase tracking-wide" style={{ color: footerStyles.titleColor }}>
-                  {brandNameToShow}
-                </p>
-                {brandInfo.description && (
-                  <p className="text-xs leading-relaxed" style={{ color: footerStyles.descriptionColor }}>
-                    {brandInfo.description}
-                  </p>
-                )}
-              </div>
-
-              <div className="space-y-2 text-xs">
-                {contactInfo.email && (
-                  <a
-                    href={`mailto:${contactInfo.email}`}
-                    className="flex items-center space-x-2 text-xs transition-colors duration-300 max-w-[17rem]"
-                    style={{ color: footerStyles.textColor }}
-                  >
-                    <Mail className="w-4 h-4" />
-                    <span>{contactInfo.email}</span>
-                  </a>
-                )}
-                {contactInfo.phone && (
-                  <a
-                    href={`tel:${contactInfo.phone}`}
-                    className="flex items-center space-x-2 text-xs transition-colors duration-300 max-w-[17rem]"
-                    style={{ color: footerStyles.textColor }}
-                  >
-                    <Phone className="w-4 h-4" />
-                    <span>{contactInfo.phone}</span>
-                  </a>
-                )}
-                {contactInfo.address && (
-                  <div
-                    className="flex items-start space-x-2 leading-relaxed max-w-[17rem] text-xs"
-                    style={{ color: footerStyles.textColor }}
-                  >
-                    <MapPin className="w-4 h-4 mt-0.5 flex-shrink-0" />
-                    <span>{contactInfo.address}</span>
+      <footer lang={documentLanguage(locale)} className={`relative z-10 ${styles.footer} ${className}`}>
+        <div className={styles.inner}>
+          {(hasBrand || hasSocial) && (
+            <div className="space-y-4">
+              {hasBrand && (
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    {brandNameToShow && <p className={styles.brand}>{brandNameToShow}</p>}
+                    {brandInfo.description && <p className="text-sm leading-relaxed">{brandInfo.description}</p>}
                   </div>
-                )}
-              </div>
+                  {hasContactInfo && (
+                    <div className={styles.contact}>
+                      {contactInfo.email && (
+                        <a href={`mailto:${contactInfo.email}`}>
+                          <Mail size={16} aria-hidden />
+                          <span>{contactInfo.email}</span>
+                        </a>
+                      )}
+                      {contactInfo.phone && (
+                        <a href={`tel:${contactInfo.phone}`}>
+                          <Phone size={16} aria-hidden />
+                          <span>{contactInfo.phone}</span>
+                        </a>
+                      )}
+                      {contactInfo.address && (
+                        <div>
+                          <MapPin size={16} aria-hidden />
+                          <span>{contactInfo.address}</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+              {hasSocial && (
+                <div className={styles.socialRow}>
+                  <h4>{socialTitle}</h4>
+                  <div className="flex flex-wrap gap-3">
+                    {socialLinksToRender.map(link => {
+                      const custom = normalizeColor(link.color || undefined, '')
+                      return (
+                        <a
+                          key={link.id}
+                          href={hrefOf(link.url)}
+                          target={link.target || '_blank'}
+                          rel="noopener noreferrer"
+                          aria-label={link.label || link.id}
+                          className={styles.social}
+                          style={custom ? { color: custom, backgroundColor: getContrastColor(custom) } : undefined}
+                          onMouseEnter={e => handleHover(link, e, true)}
+                          onMouseLeave={e => handleHover(link, e, false)}
+                          onFocus={e => handleHover(link, e, true)}
+                          onBlur={e => handleHover(link, e, false)}
+                        >
+                          {renderSocialIcon(link)}
+                        </a>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
+          )}
 
-            <div className={`grid gap-5 ${sectionGridClass} ${navigationColumnClass}`}>
-              {navigationSections.map(section => (
-                <div key={section.id} className="space-y-2">
+          {hasSections && (
+            <div className={styles.sections}>
+              {sectionsToRender.map(section => (
+                <div key={section.id} className={styles.section}>
                   <div>
-                    <h4
-                      className="font-semibold text-sm uppercase tracking-wide"
-                      style={{ color: footerStyles.titleColor }}
-                    >
-                      {section.title}
-                    </h4>
-                    {section.description && (
-                      <p className="text-xs mt-1" style={{ color: footerStyles.descriptionColor }}>
-                        {section.description}
-                      </p>
-                    )}
+                    <h4>{section.title}</h4>
+                    {section.description && <p className="text-sm mt-1">{section.description}</p>}
                   </div>
-                  <ul className="space-y-1.5">
+                  <ul className="space-y-2">
                     {(section.links || []).map(link => (
                       <li key={link.id || `${section.id}-${link.label}`}>
                         <Link
                           href={hrefOf(link.url)}
-                          className="flex items-center text-xs transition-colors duration-300 footer-nav-link"
-                          style={{ color: footerStyles.linkColor }}
+                          className="inline-flex items-center gap-1 text-sm footer-nav-link"
                           target={link.target || '_self'}
                           rel={link.target === '_blank' ? 'noopener noreferrer' : undefined}
                         >
                           <span>{link.label}</span>
-                          {link.target === '_blank' && <ExternalLink className="w-3 h-3 ml-1" />}
+                          {link.target === '_blank' && <ExternalLink size={13} aria-hidden />}
                         </Link>
                       </li>
                     ))}
@@ -386,64 +285,15 @@ export default function ThemeAwareFooter({
                 </div>
               ))}
             </div>
-
-            {hasSocialSectionContent && (
-              <div className="space-y-4 lg:col-span-3">
-                <div className="space-y-3">
-                  <h4 className="font-semibold text-sm uppercase tracking-wide" style={{ color: footerStyles.titleColor }}>
-                    {socialTitle}
-                  </h4>
-                  <div className="flex flex-wrap gap-3">
-                    {socialLinksToRender.map(link => {
-                      const iconColor = normalizeHexColor(link.color)
-                      return (
-                        <div key={link.id} className="relative group">
-                          <a
-                            href={hrefOf(link.url)}
-                            target={link.target || '_blank'}
-                            rel="noopener noreferrer"
-                            className="w-10 h-10 rounded-full flex items-center justify-center transition-colors duration-300"
-                            style={{
-                              backgroundColor: footerStyles.iconBackgroundColor,
-                              color: iconColor || footerStyles.textColor
-                            }}
-                            onMouseEnter={(e) => handleHover(link, e, true)}
-                            onMouseLeave={(e) => handleHover(link, e, false)}
-                          >
-                            {renderSocialIcon(link, iconColor)}
-                          </a>
-                        </div>
-                      )
-                    })}
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
+          )}
         </div>
       </footer>
-      {isClient && hoverPreview.visible && hoverPreview.src &&
-        createPortal(
-          <div
-            className="fixed z-[9999] pointer-events-none"
-            style={{
-              left: hoverPreview.x,
-              top: hoverPreview.y,
-              transform: 'translate(-50%, -100%)'
-            }}
-          >
-            <div className="rounded-lg overflow-hidden shadow-2xl border border-black/10 bg-white/95 backdrop-blur-sm">
-              <img
-                src={hoverPreview.src}
-                alt={`${hoverPreview.label} ${t('footer.previewImage')}`}
-                className="object-contain"
-                style={{ width: 300, maxHeight: 320 }}
-              />
-            </div>
-          </div>,
-          document.body
-        )
-      }
+      {hoverPreview.visible && hoverPreview.src && createPortal(
+        <div className={styles.preview} data-below={hoverPreview.below} style={{ left: hoverPreview.x, top: hoverPreview.y }}>
+          <img src={hoverPreview.src} alt={`${hoverPreview.label} ${t('footer.previewImage')}`} />
+        </div>,
+        document.body
+      )}
     </>
   )
 }

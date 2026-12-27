@@ -8,21 +8,21 @@ import { useSettings } from '@/contexts/SettingsContext'
 import { useLocale } from '@/i18n/LocaleProvider'
 
 import BackgroundRenderer from '@/components/theme-backgrounds/BackgroundRenderer'
-import { defaultTheme, getThemeById, resolveBackgroundEffect, type ThemeBackgroundChoice } from '@/styles/themes'
+import { getSettingsTheme, resolveBackgroundEffect } from '@/styles/themes'
 import { navigationApi } from '@/utils/api'
 import { scrollToTop as smoothScrollTop } from '@/utils/lenis'
-import { getCachedData, registerSource, onCacheChanged } from '@/utils/dataCache'
+import { getCachedData, registerSource, unregisterSource, onCacheChanged } from '@/utils/dataCache'
 import SmoothScroll from '@/components/SmoothScroll'
-import type { NavigationItem } from '@/types'
+import type { ApiResponse, NavigationItem, Settings } from '@/types'
 import type { NavItem } from '@/types/navigation'
 
-import type { Settings } from '@/types';
 
 interface LayoutProps {
   children: ReactNode
   title?: string
   description?: string
   keywords?: string
+  fullWidthContent?: boolean
   noindex?: boolean
   className?: string
   headerProps?: any
@@ -38,6 +38,7 @@ export default function Layout({
   title,
   description,
   keywords,
+  fullWidthContent = false,
   noindex = false,
   className = '',
   headerProps = {},
@@ -49,79 +50,54 @@ export default function Layout({
   const settings = settingsProp || contextSettings
   const { t } = useTranslation('common')
   const { locale } = useLocale()
-  const [navigationItems, setNavigationItems] = React.useState<NavItem[]>([])
-  const [navTick, setNavTick] = React.useState(0)
-  const providedNavigation = (headerProps as any)?.navigation
+  const [navigation, setNavigation] = React.useState<{ locale: string; items: NavigationItem[] }>()
+  const providedNavigation = headerProps?.navigation
 
-  // 导航缓存被后台重新拉取（内容已变）后，重跑取数（getCachedData 会立即返回缓存，不阻塞）
   React.useEffect(() => {
     if (providedNavigation) return
-    return onCacheChanged(`navigation:${locale}`, () => setNavTick((t) => t + 1))
+    const source = {
+      key: `navigation:${locale}`, entity: 'navigation' as const, lang: locale,
+      fetcher: () => navigationApi.getAll(locale)
+    }
+    let active = true
+    const update = (response: ApiResponse<NavigationItem[]>) => {
+      if (!active) return
+      const items = response.success && Array.isArray(response.data) ? response.data : []
+      setNavigation(previous => previous?.locale === locale && previous.items === items ? previous : { locale, items })
+    }
+    registerSource(source)
+    // 刷新成功时直接使用新条目，避免再次进入缓存校验并重复发起版本请求。
+    const unsubscribe = onCacheChanged(source.key, entry => update(entry.data as ApiResponse<NavigationItem[]>))
+    getCachedData(source).then(update).catch(() => { if (active) setNavigation(undefined) })
+    return () => {
+      active = false
+      unsubscribe()
+      unregisterSource(source.key)
+    }
   }, [providedNavigation, locale])
 
-  React.useEffect(() => {
-    if (providedNavigation) return
+  const navigationItems = useMemo<NavItem[]>(() => {
+    // 路由切换会复用 Layout。等待新语言的菜单时，不能给旧菜单套用新语言前缀。
+    if (navigation?.locale !== locale) return []
+    return navigation.items.map(item => ({
+      label: item.name,
+      href: item.url,
+      external: item.target === '_blank',
+      children: item.children?.map(child => ({
+        label: child.name,
+        href: child.url,
+        external: child.target === '_blank'
+      }))
+    }))
+  }, [locale, navigation])
 
-    let mounted = true
-    const fetchNavigation = async () => {
-      try {
-        // 登记数据源注册表，使全局「刷新」按钮能命中导航强制重拉；刷新成功后回到本流程兜底缓存。
-        registerSource({
-          key: `navigation:${locale}`,
-          entity: 'navigation',
-          lang: locale,
-          fetcher: () => navigationApi.getAll(locale),
-          onFresh: () => {
-            void fetchNavigation()
-          }
-        })
-
-        // 走条件更新式缓存：无缓存/内容已变→拉新；内容未变→用缓存；弱网→回退旧缓存并标记。
-        const navResponse = await getCachedData({
-          key: `navigation:${locale}`,
-          entity: 'navigation',
-          lang: locale,
-          fetcher: () => navigationApi.getAll(locale)
-        })
-        if (!mounted) return
-
-        if (navResponse.success && Array.isArray(navResponse.data) && navResponse.data.length) {
-          const mapped: NavItem[] = (navResponse.data as NavigationItem[]).map((item) => ({
-            label: item.name,
-            href: item.url,
-            external: item.target === '_blank',
-            children: item.children?.map((child) => ({
-              label: child.name,
-              href: child.url,
-              external: child.target === '_blank'
-            }))
-          }))
-          setNavigationItems(mapped)
-          return
-        }
-
-        setNavigationItems([])
-      } catch {
-        if (mounted) setNavigationItems([])
-      }
-    }
-
-    fetchNavigation()
-    return () => {
-      mounted = false
-    }
-  }, [providedNavigation, locale, navTick])
-
-  const themeId = settings?.site_theme || defaultTheme.id
-  const activeTheme = useMemo(() => getThemeById(themeId), [themeId])
-  const backgroundPreference = (settings?.theme_background || 'theme-default') as ThemeBackgroundChoice
-  const resolvedBackground = useMemo(
-    () => resolveBackgroundEffect(activeTheme, backgroundPreference),
-    [activeTheme, backgroundPreference]
+  const themeSettings = contextSettings || settings
+  const activeTheme = getSettingsTheme(themeSettings)
+  const preference = themeSettings?.theme_background
+  const backgroundEffect = useMemo(
+    () => resolveBackgroundEffect(activeTheme, preference),
+    [activeTheme, preference]
   )
-  const isStarfield = resolvedBackground?.type === 'starfield'
-  const isThemeDefaultBg = backgroundPreference === 'theme-default'
-  const backgroundEffect = isThemeDefaultBg ? undefined : resolvedBackground
 
   const siteName = settings?.site_name || ''
   const siteDescription = description || settings?.site_description || ''
@@ -142,7 +118,7 @@ export default function Layout({
   const finalHeaderProps = {
     ...(logo ? { logo } : {}),
     ...(companyName ? { siteName: companyName } : {}),
-    navigation: (headerProps as any)?.navigation ?? navigationItems,
+    navigation: providedNavigation ?? navigationItems,
     ...headerProps
   }
 
@@ -206,22 +182,18 @@ export default function Layout({
       </Head>
 
       <div
-        className={`layout-container relative min-h-screen overflow-clip text-theme-text ${!isStarfield ? 'bg-semantic-mutedBg' : ''} ${isThemeDefaultBg ? 'layout-default-bg' : ''} ${className}`}
+        className={`layout-container isolate relative min-h-screen overflow-clip bg-theme-background text-theme-text ${className}`}
       >
         <BackgroundRenderer effect={backgroundEffect} />
 
         <div className="relative z-10 min-h-screen">
           <ThemeAwareHeader {...finalHeaderProps} />
 
-          <motion.main
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.5 }}
-            className="pt-2 main-content content-container max-w-[90%] mx-auto"
-            style={{ background: 'transparent' }}
+          <main
+            className={`pt-2 main-content content-container mx-auto ${fullWidthContent ? 'w-full' : 'max-w-[90%]'}`}
           >
             {children}
-          </motion.main>
+          </main>
 
           <ThemeAwareFooter {...finalFooterProps} />
           {(() => {
@@ -231,12 +203,12 @@ export default function Layout({
             const hasLegal = stmt || icp
             if (!hasLegal) return null
             return (
-              <div className="text-center text-xs text-gray-400 py-0">
-                <div className="flex flex-col sm:flex-row justify-center items-center sm:space-x-4 space-y-1 sm:space-y-0">
+              <div className="bg-theme-surface px-[min(5vw,1.25rem)] pb-5 text-center text-xs leading-relaxed text-theme-textSecondary [overflow-wrap:anywhere]">
+                <div className="mx-auto flex max-w-screen-2xl flex-wrap justify-center items-center gap-x-4 gap-y-1">
                   {stmt && <span>{stmt}</span>}
                   {icp && (
                     icpLink
-                      ? <a href={icpLink} target="_blank" rel="noopener noreferrer" className="hover:text-gray-300">{icp}</a>
+                      ? <a href={icpLink} target="_blank" rel="noopener noreferrer" className="hover:text-theme-primary hover:underline underline-offset-4">{icp}</a>
                       : <span>{icp}</span>
                   )}
                 </div>
@@ -265,7 +237,8 @@ function BackToTop() {
       }
     }
 
-    window.addEventListener('scroll', toggleVisibility)
+    toggleVisibility()
+    window.addEventListener('scroll', toggleVisibility, { passive: true })
     return () => window.removeEventListener('scroll', toggleVisibility)
   }, [])
 
