@@ -14,30 +14,25 @@
 }
 
 .navLink[aria-current] {
-  background-color: rgba(var(--semantic-hero-accent-rgb), 0.15);
-  border-color: rgba(var(--semantic-hero-accent-rgb), 0.3);
-  box-shadow: inset 3px 0 0 var(--semantic-hero-accent);
-  color: var(--color-text-primary);
+  background-color: var(--semantic-tag-bg);
+  border-color: var(--color-border);
+  box-shadow: inset 3px 0 0 var(--color-accent);
+  color: var(--semantic-tag-text);
   font-weight: 600;
 }
 
 .navLink[aria-current] .navIcon {
-  color: var(--semantic-hero-accent);
+  color: currentColor;
 }
 
 @media (hover: hover) {
   .navLink:not([aria-current]):hover {
-    background-color: rgba(var(--semantic-hero-accent-rgb), 0.1);
-    border-color: rgba(var(--semantic-hero-accent-rgb), 0.2);
-    box-shadow: 0 2px 12px rgba(var(--semantic-hero-accent-rgb), 0.16);
+    background-color: var(--color-surface-alt);
+    border-color: var(--color-divider);
     color: var(--color-text-primary);
   }
 
-  .navLink:hover .navIcon {
-    color: var(--semantic-hero-accent);
-  }
-
-  .navLink[aria-current]:hover {
-    background-color: rgba(var(--semantic-hero-accent-rgb), 0.2);
+  .navLink:not([aria-current]):hover .navIcon {
+    color: var(--color-accent);
   }
 }

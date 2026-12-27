@@ -60,8 +60,8 @@ const Checkbox = ({
         checked={checked}
         onChange={onToggle}
         onClick={(e) => e.stopPropagation()}
-        style={{ accentColor: '#3B82F6' }}
-        className="w-4 h-4 rounded border-gray-300 cursor-pointer"
+        style={{ accentColor: 'var(--color-accent)' }}
+        className="w-4 h-4 rounded border-theme-border cursor-pointer"
       />
     </span>
   )

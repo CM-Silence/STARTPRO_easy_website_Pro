@@ -1,3 +1,4 @@
+import { cleanSvg } from '@/components/PageHtml'
 import { useState, useEffect } from 'react'
 import {
   File,
@@ -64,11 +65,11 @@ export default function SystemDefaultAssets({ onFolderChange }: SystemDefaultAss
   const [filesPerPage, setFilesPerPage] = useState(40)
   const pageSizeOptions: Array<40 | 80 | 160> = [40, 80, 160]
   const iconPreviewThemes = {
-    dark: { label: '默认', color: 'var(--color-text-primary)' },
-    brand: { label: '品牌', color: '#0ea5e9' }
+    text: { label: '正文', color: 'var(--color-text-primary)' },
+    brand: { label: '品牌', color: 'var(--color-accent)' }
   } as const
   type IconPreviewKey = keyof typeof iconPreviewThemes
-  const [iconPreviewTheme, setIconPreviewTheme] = useState<IconPreviewKey>('dark')
+  const [iconPreviewTheme, setIconPreviewTheme] = useState<IconPreviewKey>('text')
   const [svgCache, setSvgCache] = useState<Record<string, string>>({})
 
   // 构建文件夹树形结构
@@ -181,17 +182,17 @@ export default function SystemDefaultAssets({ onFolderChange }: SystemDefaultAss
 
     const renderContent = () => {
       if (svgMarkup === '') {
-        return <Image className="w-6 h-6 text-gray-400" />
+        return <Image className="w-6 h-6 text-theme-textMuted" />
       }
       if (svgMarkup) {
         return (
           <div
             className={`${innerSize} flex items-center justify-center [&>svg]:w-full [&>svg]:h-full [&>svg]:max-w-full [&>svg]:max-h-full [&>svg]:object-contain`}
-            dangerouslySetInnerHTML={{ __html: svgMarkup }}
+            dangerouslySetInnerHTML={{ __html: cleanSvg(svgMarkup) }}
           />
         )
       }
-      return <Loader2 className="w-5 h-5 animate-spin text-gray-400" />
+      return <Loader2 className="w-5 h-5 animate-spin text-theme-textMuted" />
     }
 
     return (
@@ -304,8 +305,8 @@ export default function SystemDefaultAssets({ onFolderChange }: SystemDefaultAss
             title={folder.path === 'root' ? folder.name : folder.path}
             className={`min-w-0 flex-1 text-left px-3 py-2 rounded-lg text-sm transition-colors flex items-center ${
               currentFolder === folder.id
-                ? 'bg-tech-accent text-white'
-                : 'text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
+                ? 'bg-semantic-cta-primary text-semantic-cta-text'
+                : 'text-theme-text hover:bg-theme-surfaceAlt'
             }`}
           >
             <span className="truncate">{folder.name}</span>
@@ -369,17 +370,17 @@ export default function SystemDefaultAssets({ onFolderChange }: SystemDefaultAss
   const getFileTypeColor = (type: string) => {
     switch (type) {
       case 'image':
-        return 'text-green-600'
+        return 'text-theme-success'
       case 'video':
-        return 'text-blue-600'
+        return 'text-theme-info'
       case 'audio':
-        return 'text-purple-600'
+        return 'text-theme-accent'
       case 'document':
-        return 'text-red-600'
+        return 'text-theme-error'
       case 'icon':
-        return 'text-teal-600'
+        return 'text-theme-secondary'
       default:
-        return 'text-gray-600'
+        return 'text-theme-textSecondary'
     }
   }
 
@@ -437,7 +438,7 @@ export default function SystemDefaultAssets({ onFolderChange }: SystemDefaultAss
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-tech-accent"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-theme-accent"></div>
       </div>
     )
   }
@@ -447,8 +448,8 @@ export default function SystemDefaultAssets({ onFolderChange }: SystemDefaultAss
         {/* 主要内容区域 - 双面板布局 */}
         <div className="flex flex-col gap-6 md:flex-row">
           {/* 左侧文件夹导航 */}
-          <div className="h-fit min-w-0 rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-tech-light md:w-64 md:shrink-0">
-            <h3 className="text-sm font-medium text-gray-900 dark:text-white mb-3">文件夹</h3>
+          <div className="h-fit min-w-0 rounded-lg border border-theme-divider bg-theme-surface p-4 md:w-64 md:shrink-0">
+            <h3 className="text-sm font-medium text-theme-text mb-3">文件夹</h3>
             <FolderTree
               folders={folders}
               onFolderSelect={handleFolderChange}
@@ -458,17 +459,17 @@ export default function SystemDefaultAssets({ onFolderChange }: SystemDefaultAss
           {/* 右侧文件列表 */}
           <div className="min-w-0 flex-1">
           {/* 搜索和筛选 */}
-          <div className="bg-white dark:bg-tech-light rounded-lg border border-gray-200 dark:border-gray-700 p-6 mb-4">
+          <div className="bg-theme-surface rounded-lg border border-theme-divider p-6 mb-4">
             <div className="flex flex-col sm:flex-row gap-4">
               <div className="flex-1">
                 <div className="relative">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-theme-textMuted w-4 h-4" />
                   <input
                     type="text"
                     placeholder="搜索文件名..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-tech-accent focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                    className="w-full pl-10 pr-4 py-2 border border-theme-border rounded-lg focus:ring-2 focus:ring-theme-accent focus:border-transparent bg-theme-surface text-theme-text"
                   />
                 </div>
               </div>
@@ -477,7 +478,7 @@ export default function SystemDefaultAssets({ onFolderChange }: SystemDefaultAss
                   <select
                     value={typeFilter}
                     onChange={(e) => setTypeFilter(e.target.value)}
-                    className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-tech-accent focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                    className="w-full px-4 py-2 border border-theme-border rounded-lg focus:ring-2 focus:ring-theme-accent focus:border-transparent bg-theme-surface text-theme-text"
                   >
                     <option value="">所有类型</option>
                     <option value="image">图片</option>
@@ -496,7 +497,7 @@ export default function SystemDefaultAssets({ onFolderChange }: SystemDefaultAss
                       setCurrentPage(1)
                       fetchSystemDefaultAssets(currentFolderPath, 1, newLimit)
                     }}
-                    className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-tech-accent focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                    className="w-full px-4 py-2 border border-theme-border rounded-lg focus:ring-2 focus:ring-theme-accent focus:border-transparent bg-theme-surface text-theme-text"
                   >
                     {pageSizeOptions.map(size => (
                       <option key={size} value={size}>{size} 项/页</option>
@@ -504,13 +505,13 @@ export default function SystemDefaultAssets({ onFolderChange }: SystemDefaultAss
                   </select>
                 </div>
               </div>
-              <div className="flex rounded-lg border border-gray-300 dark:border-gray-600">
+              <div className="flex rounded-lg border border-theme-border">
                 <button
                   onClick={() => setViewMode('grid')}
                   className={`px-3 py-2 text-sm font-medium rounded-l-lg transition-colors ${
                     viewMode === 'grid'
-                      ? 'bg-tech-accent text-white'
-                      : 'bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600'
+                      ? 'bg-semantic-cta-primary text-semantic-cta-text'
+                      : 'bg-theme-surface text-theme-text hover:bg-theme-surfaceAlt'
                   }`}
                 >
                   <Grid className="w-4 h-4" />
@@ -519,8 +520,8 @@ export default function SystemDefaultAssets({ onFolderChange }: SystemDefaultAss
                   onClick={() => setViewMode('list')}
                   className={`px-3 py-2 text-sm font-medium rounded-r-lg transition-colors ${
                     viewMode === 'list'
-                      ? 'bg-tech-accent text-white'
-                      : 'bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600'
+                      ? 'bg-semantic-cta-primary text-semantic-cta-text'
+                      : 'bg-theme-surface text-theme-text hover:bg-theme-surfaceAlt'
                   }`}
                 >
                   <List className="w-4 h-4" />
@@ -528,7 +529,7 @@ export default function SystemDefaultAssets({ onFolderChange }: SystemDefaultAss
               </div>
             </div>
             <div className="mt-4 flex flex-wrap items-center gap-3">
-              <span className="text-xs text-gray-500">图标预览主题:</span>
+              <span className="text-xs text-theme-textSecondary">图标预览主题:</span>
               {Object.entries(iconPreviewThemes).map(([key, theme]) => (
                 <button
                   key={key}
@@ -536,29 +537,29 @@ export default function SystemDefaultAssets({ onFolderChange }: SystemDefaultAss
                   onClick={() => setIconPreviewTheme(key as IconPreviewKey)}
                   className={`px-3 py-1 rounded-full border text-xs transition-colors ${
                     iconPreviewTheme === key
-                      ? 'bg-tech-accent text-white border-tech-accent'
-                      : 'border-gray-300 text-gray-600 hover:border-tech-accent hover:text-tech-accent'
+                      ? 'bg-semantic-cta-primary text-semantic-cta-text border-semantic-cta-primary'
+                      : 'border-theme-border text-theme-textSecondary hover:border-theme-accent hover:text-theme-accent'
                   }`}
                 >
                   {theme.label}
                 </button>
               ))}
-              <span className="text-xs text-gray-400">用于预览 SVG 的 currentColor 效果</span>
+              <span className="text-xs text-theme-textMuted">用于预览 SVG 的 currentColor 效果</span>
             </div>
           </div>
 
           {/* 文件列表 */}
-          <div className="bg-white dark:bg-tech-light rounded-lg border border-gray-200 dark:border-gray-700">
+          <div className="bg-theme-surface rounded-lg border border-theme-divider">
             {viewMode === 'grid' ? (
               <div className="p-6">
                 <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,8.5rem),1fr))] gap-4">
                   {filteredFiles.map((file) => (
                     <div
                       key={file.id}
-                      className="relative group bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4 cursor-default"
+                      className="relative group bg-theme-surfaceAlt rounded-lg p-4 cursor-default"
                     >
                       <div className="absolute top-2 left-2">
-                        <div className="w-5 h-5 rounded-full border-2 border-gray-400 dark:border-gray-500 flex items-center justify-center bg-white dark:bg-gray-800">
+                        <div className="w-5 h-5 rounded-full border-2 border-semantic-dividerStrong flex items-center justify-center bg-theme-surface">
                         </div>
                       </div>
                       <div className="flex flex-col items-center space-y-2 mt-2">
@@ -571,7 +572,7 @@ export default function SystemDefaultAssets({ onFolderChange }: SystemDefaultAss
                         ) : file.type === 'icon' ? (
                           renderIconPreview(file)
                         ) : file.type === 'audio' ? (
-                          <div className="w-16 h-16 rounded-lg flex items-center justify-center bg-gray-200 dark:bg-gray-600">
+                          <div className="w-16 h-16 rounded-lg flex items-center justify-center bg-theme-surfaceAlt">
                             <audio
                               src={file.url}
                               className="w-12 h-8"
@@ -579,7 +580,7 @@ export default function SystemDefaultAssets({ onFolderChange }: SystemDefaultAss
                             />
                           </div>
                         ) : file.type === 'video' ? (
-                          <div className="w-16 h-16 rounded-lg flex items-center justify-center bg-gray-200 dark:bg-gray-600 relative">
+                          <div className="w-16 h-16 rounded-lg flex items-center justify-center bg-theme-surfaceAlt relative">
                             <video
                               src={file.url}
                               className="w-16 h-16 object-cover rounded-lg"
@@ -587,23 +588,23 @@ export default function SystemDefaultAssets({ onFolderChange }: SystemDefaultAss
                               muted
                               autoPlay={false}
                             />
-                            <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-30 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity">
-                              <svg className="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 20 20">
+                            <div className="absolute inset-0 flex items-center justify-center bg-[var(--color-media-scrim)] rounded-lg opacity-0 group-hover:opacity-100 transition-opacity">
+                              <svg className="w-6 h-6 text-[color:var(--color-on-media)]" fill="currentColor" viewBox="0 0 20 20">
                                 <path d="M8 5v10l7-5-7-5z"/>
                               </svg>
                             </div>
                           </div>
                         ) : (
-                          <div className={`w-16 h-16 rounded-lg flex items-center justify-center bg-gray-200 dark:bg-gray-600 ${getFileTypeColor(file.type)}`}>
+                          <div className={`w-16 h-16 rounded-lg flex items-center justify-center bg-theme-surfaceAlt ${getFileTypeColor(file.type)}`}>
                             {getFileIcon(file.type, file.mime_type)}
                           </div>
                         )}
                         <div className="w-full min-w-0 text-center">
-                          <p title={file.name} className="truncate text-xs font-medium text-gray-900 dark:text-white">
+                          <p title={file.name} className="truncate text-xs font-medium text-theme-text">
                             {file.name}
                           </p>
                           <p title={file.url} className="truncate text-xs text-[color:var(--color-text-secondary)]">{file.url}</p>
-                          <div className="text-xs text-gray-500 dark:text-gray-400 space-y-1">
+                          <div className="text-xs text-theme-textSecondary space-y-1">
                             <p>{formatFileSize(file.size)}</p>
                             <p>{formatDateTime(file.created_at)}</p>
                             <p className="truncate">{file.mime_type}</p>
@@ -619,12 +620,12 @@ export default function SystemDefaultAssets({ onFolderChange }: SystemDefaultAss
                             download={file.name}
                             aria-label="下载"
                             title="下载"
-                            className="p-1 bg-white dark:bg-gray-800 rounded shadow-sm hover:bg-gray-50 dark:hover:bg-gray-700"
+                            className="p-1 bg-theme-surface rounded shadow-sm hover:bg-theme-surfaceAlt"
                           >
-                            <Download className="w-3 h-3 text-gray-600 dark:text-gray-400" />
+                            <Download className="w-3 h-3 text-theme-textSecondary" />
                           </a>
-                          <div className="p-1 bg-white dark:bg-gray-800 rounded shadow-sm opacity-50 cursor-not-allowed">
-                            <span className="text-xs text-gray-400">只读</span>
+                          <div className="p-1 bg-theme-surface rounded shadow-sm opacity-50 cursor-not-allowed">
+                            <span className="text-xs text-theme-textMuted">只读</span>
                           </div>
                         </div>
                       </div>
@@ -635,30 +636,30 @@ export default function SystemDefaultAssets({ onFolderChange }: SystemDefaultAss
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full">
-                  <thead className="bg-gray-50 dark:bg-gray-700">
+                  <thead className="bg-theme-surfaceAlt">
                     <tr>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                      <th className="px-6 py-3 text-left text-xs font-medium text-theme-textSecondary uppercase tracking-wider">
                         文件名
                       </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                      <th className="px-6 py-3 text-left text-xs font-medium text-theme-textSecondary uppercase tracking-wider">
                         类型
                       </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                      <th className="px-6 py-3 text-left text-xs font-medium text-theme-textSecondary uppercase tracking-wider">
                         大小
                       </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                      <th className="px-6 py-3 text-left text-xs font-medium text-theme-textSecondary uppercase tracking-wider">
                         创建时间
                       </th>
-                      <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                      <th className="px-6 py-3 text-right text-xs font-medium text-theme-textSecondary uppercase tracking-wider">
                         操作
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-200 dark:divide-gray-600">
+                  <tbody className="divide-y divide-theme-divider">
                     {filteredFiles.map((file) => (
                       <tr
                         key={file.id}
-                        className="hover:bg-gray-50 dark:hover:bg-gray-700/50"
+                        className="hover:bg-theme-surfaceAlt"
                       >
                         <td className="px-6 py-4 whitespace-nowrap">
                           <div className="flex items-center gap-4">
@@ -672,7 +673,7 @@ export default function SystemDefaultAssets({ onFolderChange }: SystemDefaultAss
                               )}
                             </div>
                             <div className="min-w-0 max-w-[min(16rem,50vw)]">
-                              <p title={file.name} className="truncate text-sm font-medium text-gray-900 dark:text-white">
+                              <p title={file.name} className="truncate text-sm font-medium text-theme-text">
                                 {file.name}
                               </p>
                               <p title={file.url} className="truncate text-xs text-[color:var(--color-text-secondary)]">{file.url}</p>
@@ -680,14 +681,14 @@ export default function SystemDefaultAssets({ onFolderChange }: SystemDefaultAss
                           </div>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
-                          <span className="text-sm text-gray-500 dark:text-gray-400">
+                          <span className="text-sm text-theme-textSecondary">
                             {file.mime_type}
                           </span>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-theme-textSecondary">
                           {formatFileSize(file.size)}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-theme-textSecondary">
                           {formatDateTime(file.created_at)}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
@@ -697,11 +698,11 @@ export default function SystemDefaultAssets({ onFolderChange }: SystemDefaultAss
                               download={file.name}
                               aria-label="下载"
                               title="下载"
-                              className="text-tech-accent hover:text-tech-secondary"
+                              className="text-theme-accent hover:text-theme-secondary"
                             >
                               <Download className="w-4 h-4" />
                             </a>
-                            <span className="text-xs text-gray-400">只读</span>
+                            <span className="text-xs text-theme-textMuted">只读</span>
                           </div>
                         </td>
                       </tr>
@@ -713,11 +714,11 @@ export default function SystemDefaultAssets({ onFolderChange }: SystemDefaultAss
 
             {filteredFiles.length === 0 && (
               <div className="text-center py-12">
-                <Folder className="mx-auto h-12 w-12 text-gray-400" />
-                <h3 className="mt-2 text-sm font-medium text-gray-900 dark:text-white">
+                <Folder className="mx-auto h-12 w-12 text-theme-textMuted" />
+                <h3 className="mt-2 text-sm font-medium text-theme-text">
                   暂无文件
                 </h3>
-                <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                <p className="mt-1 text-sm text-theme-textSecondary">
                   系统默认素材目录为空。
                 </p>
               </div>
@@ -725,8 +726,8 @@ export default function SystemDefaultAssets({ onFolderChange }: SystemDefaultAss
 
             {/* 分页控件 */}
             {totalPages > 1 && filteredFiles.length > 0 && (
-              <div className="flex items-center justify-between px-4 py-3 border-t border-gray-200 dark:border-gray-700">
-                <div className="text-sm text-gray-700 dark:text-gray-300">
+              <div className="flex items-center justify-between px-4 py-3 border-t border-theme-divider">
+                <div className="text-sm text-theme-text">
                   显示第 {(currentPage - 1) * filesPerPage + 1} - {Math.min(currentPage * filesPerPage, totalFiles)} 条，共 {totalFiles} 条
                 </div>
                 <div className="flex items-center space-x-2">
@@ -738,7 +739,7 @@ export default function SystemDefaultAssets({ onFolderChange }: SystemDefaultAss
                       }
                     }}
                     disabled={currentPage === 1}
-                    className="px-3 py-2 text-sm font-medium text-gray-500 bg-white dark:bg-gray-700 dark:text-gray-400 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="px-3 py-2 text-sm font-medium text-theme-textSecondary bg-theme-surface rounded-lg border border-theme-border hover:bg-theme-surfaceAlt disabled:cursor-not-allowed disabled:bg-theme-surfaceAlt disabled:text-theme-textMuted"
                   >
                     上一页
                   </button>
@@ -751,12 +752,12 @@ export default function SystemDefaultAssets({ onFolderChange }: SystemDefaultAss
                             setCurrentPage(1)
                             fetchSystemDefaultAssets(currentFolderPath, 1)
                           }}
-                          className="px-3 py-2 text-sm font-medium text-gray-500 bg-white dark:bg-gray-700 dark:text-gray-400 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-600"
+                          className="px-3 py-2 text-sm font-medium text-theme-textSecondary bg-theme-surface rounded-lg border border-theme-border hover:bg-theme-surfaceAlt"
                         >
                           1
                         </button>
                         {currentPage > 4 && (
-                          <span className="px-2 py-2 text-sm text-gray-500">...</span>
+                          <span className="px-2 py-2 text-sm text-theme-textSecondary">...</span>
                         )}
                       </>
                     )}
@@ -773,8 +774,8 @@ export default function SystemDefaultAssets({ onFolderChange }: SystemDefaultAss
                             }}
                             className={`px-3 py-2 text-sm font-medium rounded-lg border ${
                               currentPage === pageNum
-                                ? 'bg-tech-accent text-white border-tech-accent'
-                                : 'text-gray-500 bg-white dark:bg-gray-700 dark:text-gray-400 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-600'
+                                ? 'bg-semantic-cta-primary text-semantic-cta-text border-semantic-cta-primary'
+                                : 'text-theme-textSecondary bg-theme-surface border-theme-border hover:bg-theme-surfaceAlt'
                             }`}
                           >
                             {pageNum}
@@ -787,14 +788,14 @@ export default function SystemDefaultAssets({ onFolderChange }: SystemDefaultAss
                     {currentPage < totalPages - 2 && (
                       <>
                         {currentPage < totalPages - 3 && (
-                          <span className="px-2 py-2 text-sm text-gray-500">...</span>
+                          <span className="px-2 py-2 text-sm text-theme-textSecondary">...</span>
                         )}
                         <button
                           onClick={() => {
                             setCurrentPage(totalPages)
                             fetchSystemDefaultAssets(currentFolderPath, totalPages)
                           }}
-                          className="px-3 py-2 text-sm font-medium text-gray-500 bg-white dark:bg-gray-700 dark:text-gray-400 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-600"
+                          className="px-3 py-2 text-sm font-medium text-theme-textSecondary bg-theme-surface rounded-lg border border-theme-border hover:bg-theme-surfaceAlt"
                         >
                           {totalPages}
                         </button>
@@ -810,7 +811,7 @@ export default function SystemDefaultAssets({ onFolderChange }: SystemDefaultAss
                       }
                     }}
                     disabled={currentPage === totalPages}
-                    className="px-3 py-2 text-sm font-medium text-gray-500 bg-white dark:bg-gray-700 dark:text-gray-400 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="px-3 py-2 text-sm font-medium text-theme-textSecondary bg-theme-surface rounded-lg border border-theme-border hover:bg-theme-surfaceAlt disabled:cursor-not-allowed disabled:bg-theme-surfaceAlt disabled:text-theme-textMuted"
                   >
                     下一页
                   </button>

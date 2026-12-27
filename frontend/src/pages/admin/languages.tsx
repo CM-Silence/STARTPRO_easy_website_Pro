@@ -115,7 +115,7 @@ export default function AdminLanguagesPage() {
   }
 
   const inputCls =
-    'w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-tech-dark text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-tech-accent focus:border-transparent'
+    'w-full px-3 py-2 rounded-lg border border-theme-border bg-theme-surface text-theme-text text-sm focus:ring-2 focus:ring-theme-accent focus:border-transparent'
 
   return (
     <AdminLayout title="语言管理" description="管理站点支持的语言（后缀用于 URL 前缀）">
@@ -124,7 +124,7 @@ export default function AdminLanguagesPage() {
           <h1 className="text-2xl font-semibold text-theme-text">语言管理</h1>
           <p className="text-theme-textSecondary">新增语言的 URL 后缀需以小写字母/数字开头，仅含小写字母、数字、下划线、中划线；新增后还需登记到前端路由并补充界面翻译。</p>
         </div>
-        <button onClick={openCreate} className="inline-flex items-center px-4 py-2 rounded-md bg-[var(--semantic-cta-primary-bg)] text-[color:var(--semantic-cta-primary-contrast)] shadow hover:opacity-90 transition text-sm">
+        <button onClick={openCreate} className="inline-flex items-center px-4 py-2 rounded-md bg-semantic-cta-primary text-semantic-cta-text shadow hover:shadow-md transition text-sm">
           <Plus className="w-4 h-4 mr-2" />新增语言
         </button>
       </div>
@@ -151,24 +151,25 @@ export default function AdminLanguagesPage() {
                   <button
                     onClick={() => handleToggle(row)}
                     disabled={!!row.is_system}
-                    className={`w-10 h-5 rounded-full relative transition-colors ${row.is_system ? 'opacity-50 cursor-not-allowed' : ''} ${row.is_enabled ? 'bg-emerald-500' : 'bg-gray-300'}`}
+                    aria-pressed={!!row.is_enabled}
+                    className={`w-10 h-5 rounded-full relative transition-colors ${row.is_system ? 'opacity-50 cursor-not-allowed' : ''} ${row.is_enabled ? 'bg-theme-accent' : 'bg-theme-textMuted'}`}
                     title={row.is_system ? '系统默认语言不可禁用' : '切换启用'}
                   >
-                    <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full transition-all ${row.is_enabled ? 'left-5' : 'left-0.5'}`} />
+                    <span className={`absolute top-0.5 w-4 h-4 bg-theme-surface rounded-full transition-all ${row.is_enabled ? 'left-5' : 'left-0.5'}`} />
                   </button>
                 </td>
                 <td className="px-5 py-3">
                   {row.is_system ? (
-                    <span className="inline-flex px-2 py-0.5 rounded text-xs bg-blue-100 text-blue-700">系统</span>
+                    <span className="inline-flex px-2 py-0.5 rounded text-xs bg-semantic-tagBg text-semantic-tagText">系统</span>
                   ) : (
-                    <span className="inline-flex px-2 py-0.5 rounded text-xs bg-gray-100 text-gray-600">自定义</span>
+                    <span className="inline-flex px-2 py-0.5 rounded text-xs bg-theme-surfaceAlt text-theme-textSecondary">自定义</span>
                   )}
                 </td>
                 <td className="px-5 py-3 text-right">
-                  <button onClick={() => openEdit(row)} disabled={!!row.is_system} className="p-1.5 rounded-md text-gray-500 hover:text-tech-accent hover:bg-theme-surfaceAlt disabled:opacity-40 disabled:cursor-not-allowed" title="编辑">
+                  <button onClick={() => openEdit(row)} disabled={!!row.is_system} className="p-1.5 rounded-md text-theme-textSecondary hover:text-theme-accent hover:bg-theme-surfaceAlt disabled:cursor-not-allowed disabled:bg-theme-surfaceAlt disabled:text-theme-textMuted" title="编辑">
                     <Pencil className="w-4 h-4" />
                   </button>
-                  <button onClick={() => handleDelete(row)} disabled={!!row.is_system} className="p-1.5 ml-1 rounded-md text-gray-500 hover:text-red-500 hover:bg-red-50 disabled:opacity-40 disabled:cursor-not-allowed" title="删除">
+                  <button onClick={() => handleDelete(row)} disabled={!!row.is_system} className="p-1.5 ml-1 rounded-md text-theme-textSecondary hover:text-theme-error hover:bg-theme-surface disabled:cursor-not-allowed disabled:bg-theme-surfaceAlt disabled:text-theme-textMuted" title="删除">
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </td>
@@ -182,28 +183,28 @@ export default function AdminLanguagesPage() {
       </div>
 
       {modalOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4" onClick={() => !saving && setModalOpen(false)}>
-          <div className="bg-white dark:bg-tech-dark w-full max-w-md rounded-xl shadow-2xl p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-theme-shadow/40 p-4" onClick={() => !saving && setModalOpen(false)}>
+          <div className="bg-theme-surface w-full max-w-md rounded-xl shadow-2xl p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{editingId ? '编辑语言' : '新增语言'}</h3>
-              <button onClick={() => !saving && setModalOpen(false)} className="text-gray-400 hover:text-gray-600"><X className="w-5 h-5" /></button>
+              <h3 className="text-lg font-semibold text-theme-text">{editingId ? '编辑语言' : '新增语言'}</h3>
+              <button onClick={() => !saving && setModalOpen(false)} className="text-theme-textMuted hover:text-theme-text"><X className="w-5 h-5" /></button>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">显示名</label>
+              <label className="block text-sm font-medium text-theme-text mb-1">显示名</label>
               <input className={inputCls} value={form.display_name} onChange={(e) => setForm({ ...form, display_name: e.target.value })} placeholder="例如：English" />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">后缀（URL 前缀）</label>
+              <label className="block text-sm font-medium text-theme-text mb-1">后缀（URL 前缀）</label>
               <input className={inputCls} value={form.suffix} onChange={(e) => setForm({ ...form, suffix: e.target.value })} placeholder="例如：en（中文为根路径，无需填写）" />
-              <p className="mt-1 text-xs text-gray-400">新增语言的后缀不能为空；将作为访问前缀，如 /en/...</p>
+              <p className="mt-1 text-xs text-theme-textMuted">新增语言的后缀不能为空；将作为访问前缀，如 /en/...</p>
             </div>
-            <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+            <label className="flex items-center gap-2 text-sm text-theme-text">
               <input type="checkbox" checked={form.is_enabled} onChange={(e) => setForm({ ...form, is_enabled: e.target.checked })} className="rounded" />
               启用
             </label>
             <div className="flex justify-end gap-3 pt-2">
               <button onClick={() => !saving && setModalOpen(false)} className="px-4 py-2 rounded-lg border border-theme-divider text-theme-textSecondary hover:bg-theme-surfaceAlt transition">取消</button>
-              <button onClick={handleSave} disabled={saving} className="inline-flex items-center px-4 py-2 rounded-lg bg-tech-accent text-white hover:bg-tech-accent/90 transition disabled:opacity-60">
+              <button onClick={handleSave} disabled={saving} className="inline-flex items-center px-4 py-2 rounded-lg bg-semantic-cta-primary text-semantic-cta-text hover:shadow-md transition disabled:cursor-not-allowed disabled:bg-theme-surfaceAlt disabled:text-theme-textMuted">
                 <Check className="w-4 h-4 mr-1" />{saving ? '保存中…' : '保存'}
               </button>
             </div>

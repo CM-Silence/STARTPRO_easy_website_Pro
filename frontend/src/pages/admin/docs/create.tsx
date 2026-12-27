@@ -134,7 +134,7 @@ export default function CreateDocPage() {
               <button
                 onClick={handleSubmitFolder}
                 disabled={submitting}
-                className="px-4 py-2 rounded-md bg-[var(--semantic-cta-primary-bg)] text-[color:var(--semantic-cta-primary-contrast)] shadow hover:opacity-90 transition disabled:opacity-60"
+                className="px-4 py-2 rounded-md bg-semantic-cta-primary text-semantic-cta-text shadow hover:shadow-md transition disabled:cursor-not-allowed disabled:bg-theme-surfaceAlt disabled:text-theme-textMuted"
               >
                 保存
               </button>

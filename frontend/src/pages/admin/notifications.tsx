@@ -59,7 +59,7 @@ export default function NotificationSettingsPage() {
                     isActive
                       ? 'bg-[var(--semantic-hero-accent)] text-[color:var(--semantic-hero-accent-contrast)] shadow-semantic'
                       : 'bg-theme-surfaceAlt text-theme-textSecondary hover:text-theme-text hover:bg-theme-surface'
-                  } ${isDisabled ? 'opacity-70 cursor-not-allowed' : ''}`}
+                  } ${isDisabled ? 'disabled:text-theme-textMuted cursor-not-allowed' : ''}`}
                 >
                   {tab.label}
                   {tab.status === 'coming-soon' && <span className="ml-2 text-xs">（待开发）</span>}

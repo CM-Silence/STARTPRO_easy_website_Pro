@@ -299,8 +299,8 @@ export default function FilesPage() {
             title={folder.path === 'root' ? folder.name : folder.path}
             className={`min-w-0 flex-1 text-left px-3 py-2 rounded-lg text-sm transition-colors flex items-center ${
               currentFolder === folder.id
-                ? 'bg-tech-accent text-white'
-                : 'text-gray-700 dark:text-gray-300 hover:bg-gray-200'
+                ? 'bg-semantic-cta-primary text-semantic-cta-text'
+                : 'text-theme-text hover:bg-theme-surfaceAlt'
             }`}
           >
             <span className="truncate">{folder.name}</span>
@@ -310,23 +310,23 @@ export default function FilesPage() {
               e.stopPropagation()
               setShowFolderActions(showFolderActions === folder.id ? null : folder.id)
             }}
-            className="shrink-0 p-1 text-gray-500 hover:text-gray-700 dark:hover:text-gray-300"
+            className="shrink-0 p-1 text-theme-textSecondary hover:text-theme-text"
           >
             <MoreHorizontal className="w-4 h-4" />
           </button>
         </div>
         {showFolderActions === folder.id && (
-          <div className="absolute right-0 mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg z-10">
+          <div className="absolute right-0 mt-1 bg-theme-surface border border-theme-divider rounded-lg shadow-lg z-10">
             <button
               onClick={() => handleCreateSubFolder(folder.path)}
-              className="block w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-200"
+              className="block w-full text-left px-4 py-2 text-sm text-theme-text hover:bg-theme-surfaceAlt"
             >
               创建子目录
             </button>
             {folder.path !== 'root' && (
               <button
                 onClick={() => handleDeleteFolder(folder.path)}
-                className="block w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-gray-200"
+                className="block w-full text-left px-4 py-2 text-sm text-theme-error hover:bg-theme-surfaceAlt"
               >
                 删除目录
               </button>
@@ -609,11 +609,11 @@ export default function FilesPage() {
             }
           }}
           onBlur={cancelRename}
-          className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded focus:ring-2 focus:ring-tech-accent focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+          className="w-full px-2 py-1 border border-theme-border rounded focus:ring-2 focus:ring-theme-accent focus:border-transparent bg-theme-surface text-theme-text"
           autoFocus
         />
       ) : (
-        <p title={file.name} className="truncate font-medium text-gray-900 dark:text-white">{file.name}</p>
+        <p title={file.name} className="truncate font-medium text-theme-text">{file.name}</p>
       )}
       <p title={file.url} className="truncate text-xs text-[color:var(--color-text-secondary)]">{file.url}</p>
     </>
@@ -626,7 +626,7 @@ export default function FilesPage() {
         download={file.name}
         aria-label="下载"
         title="下载"
-        className="rounded bg-[color:var(--semantic-panel-bg)] p-1.5 text-[color:var(--color-text-secondary)] shadow-sm hover:bg-sky-500/10 hover:text-[color:var(--color-text-primary)]"
+        className="rounded bg-[color:var(--semantic-panel-bg)] p-1.5 text-[color:var(--color-text-secondary)] shadow-sm hover:bg-theme-surfaceAlt hover:text-[color:var(--color-text-primary)]"
       >
         <Download className="h-3.5 w-3.5" />
       </a>
@@ -635,7 +635,7 @@ export default function FilesPage() {
         aria-label="重命名"
         title="重命名"
         onClick={() => startRenameFile(file)}
-        className="rounded bg-[color:var(--semantic-panel-bg)] p-1.5 text-blue-600 shadow-sm hover:bg-blue-500/10"
+        className="rounded bg-[color:var(--semantic-panel-bg)] p-1.5 text-theme-info shadow-sm hover:bg-theme-surfaceAlt"
       >
         <Pencil className="h-3.5 w-3.5" />
       </button>
@@ -644,7 +644,7 @@ export default function FilesPage() {
         aria-label="删除"
         title="删除"
         onClick={() => handleDeleteFile(file)}
-        className="rounded bg-[color:var(--semantic-panel-bg)] p-1.5 text-red-600 shadow-sm hover:bg-red-500/10"
+        className="rounded bg-[color:var(--semantic-panel-bg)] p-1.5 text-theme-error shadow-sm hover:bg-theme-surfaceAlt"
       >
         <Trash2 className="h-3.5 w-3.5" />
       </button>
@@ -694,15 +694,15 @@ export default function FilesPage() {
   const getFileTypeColor = (type: string) => {
     switch (type) {
       case 'image':
-        return 'text-green-600'
+        return 'text-theme-success'
       case 'video':
-        return 'text-blue-600'
+        return 'text-theme-info'
       case 'audio':
-        return 'text-purple-600'
+        return 'text-theme-accent'
       case 'document':
-        return 'text-red-600'
+        return 'text-theme-error'
       default:
-        return 'text-gray-600'
+        return 'text-theme-textSecondary'
     }
   }
 
@@ -711,7 +711,7 @@ export default function FilesPage() {
     return (
       <AdminLayout title="文件管理">
         <div className="flex items-center justify-center h-64">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-tech-accent"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-theme-accent"></div>
         </div>
       </AdminLayout>
     )
@@ -723,8 +723,8 @@ export default function FilesPage() {
         {/* 页面头部 */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">素材管理</h1>
-            <p className="mt-1 text-gray-600 dark:text-gray-400">
+            <h1 className="text-2xl font-bold text-theme-text">素材管理</h1>
+            <p className="mt-1 text-theme-textSecondary">
               管理网站素材和媒体资源
             </p>
           </div>
@@ -732,12 +732,12 @@ export default function FilesPage() {
             <>
               <button
                 onClick={() => startCreateFolder(currentFolderPath)}
-                className="inline-flex items-center px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-200 transition-colors"
+                className="inline-flex items-center px-4 py-2 bg-theme-surfaceAlt text-theme-text rounded-lg hover:bg-theme-surface transition-colors"
               >
                 <Folder className="w-4 h-4 mr-2" />
                 创建目录
               </button>
-              <label className="inline-flex items-center px-4 py-2 bg-tech-accent text-white rounded-lg hover:bg-tech-secondary transition-colors cursor-pointer">
+              <label className="inline-flex items-center px-4 py-2 bg-semantic-cta-primary text-semantic-cta-text rounded-lg hover:shadow-md transition-shadow cursor-pointer">
                 <Plus className="w-4 h-4 mr-2" />
                 上传文件
                 <input
@@ -752,13 +752,13 @@ export default function FilesPage() {
         </div>
 
         {/* 标签页切换 */}
-        <div className="flex border-b border-gray-200 dark:border-gray-700">
+        <div className="flex border-b border-theme-divider">
           <button
             onClick={() => setActiveTab('user')}
             className={`px-4 py-2 font-medium text-sm ${
               activeTab === 'user'
-                ? 'text-tech-accent border-b-2 border-tech-accent'
-                : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300'
+                ? 'text-theme-accent border-b-2 border-theme-accent'
+                : 'text-theme-textSecondary hover:text-theme-text'
             }`}
           >
             <Users className="w-4 h-4 inline mr-2" />
@@ -768,8 +768,8 @@ export default function FilesPage() {
             onClick={() => setActiveTab('system')}
             className={`px-4 py-2 font-medium text-sm ${
               activeTab === 'system'
-                ? 'text-tech-accent border-b-2 border-tech-accent'
-                : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300'
+                ? 'text-theme-accent border-b-2 border-theme-accent'
+                : 'text-theme-textSecondary hover:text-theme-text'
             }`}
           >
             <Box className="w-4 h-4 inline mr-2" />
@@ -779,7 +779,7 @@ export default function FilesPage() {
 
         {/* 创建目录输入框 */}
         {creatingFolder && (
-          <div className="bg-white dark:bg-tech-light rounded-lg border border-gray-200 dark:border-gray-700 p-4">
+          <div className="bg-theme-surface rounded-lg border border-theme-divider p-4">
             <div className="flex items-center space-x-2">
               <input
                 type="text"
@@ -793,18 +793,18 @@ export default function FilesPage() {
                   }
                 }}
                 placeholder="输入文件夹名称"
-                className="flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-tech-accent focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                className="flex-1 px-3 py-2 border border-theme-border rounded-lg focus:ring-2 focus:ring-theme-accent focus:border-transparent bg-theme-surface text-theme-text"
                 autoFocus
               />
               <button
                 onClick={handleCreateFolder}
-                className="px-4 py-2 bg-tech-accent text-white rounded-lg hover:bg-tech-secondary transition-colors"
+                className="px-4 py-2 bg-semantic-cta-primary text-semantic-cta-text rounded-lg hover:shadow-md transition-shadow"
               >
                 创建
               </button>
               <button
                 onClick={cancelCreateFolder}
-                className="px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-200 transition-colors"
+                className="px-4 py-2 bg-theme-surfaceAlt text-theme-text rounded-lg hover:bg-theme-surface transition-colors"
               >
                 取消
               </button>
@@ -814,26 +814,26 @@ export default function FilesPage() {
 
         {activeTab === 'user' && (
           <Fragment>
-            <div className="bg-white dark:bg-tech-light rounded-lg border border-gray-200 dark:border-gray-700 p-4">
+            <div className="bg-theme-surface rounded-lg border border-theme-divider p-4">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <div className="text-sm font-semibold text-gray-900 dark:text-white">图片自动压缩</div>
-                  <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                    开启后，所有上传到 <code className="px-1 py-0.5 rounded bg-gray-100 dark:bg-gray-700">/uploads</code> 的 JPG/PNG 会自动压缩并去掉元数据；压缩后变大则不会替换；超大像素图会跳过压缩。
+                  <div className="text-sm font-semibold text-theme-text">图片自动压缩</div>
+                  <div className="text-xs text-theme-textSecondary mt-1">
+                    开启后，所有上传到 <code className="px-1 py-0.5 rounded bg-theme-surfaceAlt">/uploads</code> 的 JPG/PNG 会自动压缩并去掉元数据；压缩后变大则不会替换；超大像素图会跳过压缩。
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
-                  <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+                  <label className="flex items-center gap-2 text-sm text-theme-text">
                     <input
                       type="checkbox"
-                      className="h-4 w-4 rounded border-gray-300 text-tech-accent focus:ring-tech-accent"
+                      className="h-4 w-4 rounded border-theme-border text-theme-accent focus:ring-theme-accent"
                       checked={imageCompressEnabled}
                       onChange={(e) => setImageCompressEnabled(e.target.checked)}
                     />
                     启用
                   </label>
                   <select
-                    className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm"
+                    className="px-3 py-2 border border-theme-border rounded-lg bg-theme-surface text-theme-text text-sm"
                     value={imageCompressLevel}
                     onChange={(e) => setImageCompressLevel(e.target.value as ImageCompressLevel)}
                     disabled={!imageCompressEnabled}
@@ -859,7 +859,7 @@ export default function FilesPage() {
                         setImageCompressSaving(false)
                       }
                     }}
-                    className="px-4 py-2 bg-tech-accent text-white rounded-lg hover:bg-tech-secondary transition-colors disabled:opacity-60 text-sm"
+                    className="px-4 py-2 bg-semantic-cta-primary text-semantic-cta-text rounded-lg hover:shadow-md transition-shadow disabled:cursor-not-allowed disabled:bg-theme-surfaceAlt disabled:text-theme-textMuted text-sm"
                   >
                     保存
                   </button>
@@ -869,8 +869,8 @@ export default function FilesPage() {
             {/* 主要内容区域 - 双面板布局 */}
             <div className="flex flex-col gap-6 md:flex-row">
               {/* 左侧文件夹导航 */}
-              <div className="h-fit min-w-0 rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-tech-light md:w-64 md:shrink-0">
-                <h3 className="text-sm font-medium text-gray-900 dark:text-white mb-3">文件夹</h3>
+              <div className="h-fit min-w-0 rounded-lg border border-theme-divider bg-theme-surface p-4 md:w-64 md:shrink-0">
+                <h3 className="text-sm font-medium text-theme-text mb-3">文件夹</h3>
                 <FolderTree
                   folders={folders}
                   onFolderSelect={handleFolderChange}
@@ -879,7 +879,7 @@ export default function FilesPage() {
 
               {/* 右侧文件列表 */}
               <div
-                className={`relative min-w-0 flex-1 ${isDragging ? 'border-2 border-dashed border-tech-accent rounded-lg' : ''}`}
+                className={`relative min-w-0 flex-1 ${isDragging ? 'border-2 border-dashed border-theme-accent rounded-lg' : ''}`}
                 onDragEnter={(e) => {
                   e.preventDefault()
                   e.stopPropagation()
@@ -908,26 +908,26 @@ export default function FilesPage() {
                 }}
               >
                 {isDragging && (
-                  <div className="absolute inset-0 bg-tech-accent/10 flex items-center justify-center z-10 rounded-lg">
-                    <div className="text-center p-8 bg-white dark:bg-gray-800 rounded-lg shadow-lg">
-                      <Upload className="w-12 h-12 mx-auto text-tech-accent mb-4" />
-                      <p className="text-lg font-medium text-gray-900 dark:text-white">释放文件以上传</p>
-                      <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">支持图片、视频、文档等文件</p>
+                  <div className="absolute inset-0 bg-theme-accent/10 flex items-center justify-center z-10 rounded-lg">
+                    <div className="text-center p-8 bg-theme-surface rounded-lg shadow-lg">
+                      <Upload className="w-12 h-12 mx-auto text-theme-accent mb-4" />
+                      <p className="text-lg font-medium text-theme-text">释放文件以上传</p>
+                      <p className="text-sm text-theme-textSecondary mt-2">支持图片、视频、文档等文件</p>
                     </div>
                   </div>
                 )}
                 {/* 搜索和筛选 */}
-                <div className="bg-white dark:bg-tech-light rounded-lg border border-gray-200 dark:border-gray-700 p-6 mb-4">
+                <div className="bg-theme-surface rounded-lg border border-theme-divider p-6 mb-4">
                   <div className="flex flex-col sm:flex-row gap-4">
                     <div className="flex-1">
                       <div className="relative">
-                        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-theme-textMuted w-4 h-4" />
                         <input
                           type="text"
                           placeholder="搜索文件名..."
                           value={searchTerm}
                           onChange={(e) => setSearchTerm(e.target.value)}
-                          className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-tech-accent focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                          className="w-full pl-10 pr-4 py-2 border border-theme-border rounded-lg focus:ring-2 focus:ring-theme-accent focus:border-transparent bg-theme-surface text-theme-text"
                         />
                       </div>
                     </div>
@@ -936,7 +936,7 @@ export default function FilesPage() {
                         <select
                           value={typeFilter}
                           onChange={(e) => setTypeFilter(e.target.value)}
-                          className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-tech-accent focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                          className="w-full px-4 py-2 border border-theme-border rounded-lg focus:ring-2 focus:ring-theme-accent focus:border-transparent bg-theme-surface text-theme-text"
                         >
                           <option value="">所有类型</option>
                           <option value="image">图片</option>
@@ -954,7 +954,7 @@ export default function FilesPage() {
                             setCurrentPage(1)
                             fetchFilesAndFolders(currentFolderPath, 1, newLimit)
                           }}
-                          className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-tech-accent focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                          className="w-full px-4 py-2 border border-theme-border rounded-lg focus:ring-2 focus:ring-theme-accent focus:border-transparent bg-theme-surface text-theme-text"
                         >
                           <option value="20">20 条/页</option>
                           <option value="50">50 条/页</option>
@@ -962,15 +962,15 @@ export default function FilesPage() {
                         </select>
                       </div>
                     </div>
-                    <div className="flex rounded-lg border border-gray-300 dark:border-gray-600">
+                    <div className="flex rounded-lg border border-theme-border">
                       <button
                         aria-label="网格视图"
                         aria-pressed={viewMode === 'grid'}
                         onClick={() => setViewMode('grid')}
                         className={`px-3 py-2 text-sm font-medium rounded-l-lg transition-colors ${
                           viewMode === 'grid'
-                            ? 'bg-tech-accent text-white'
-                            : 'bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200'
+                            ? 'bg-semantic-cta-primary text-semantic-cta-text'
+                            : 'bg-theme-surface text-theme-text hover:bg-theme-surfaceAlt'
                         }`}
                       >
                         <Grid className="w-4 h-4" />
@@ -981,8 +981,8 @@ export default function FilesPage() {
                         onClick={() => setViewMode('list')}
                         className={`px-3 py-2 text-sm font-medium rounded-r-lg transition-colors ${
                           viewMode === 'list'
-                            ? 'bg-tech-accent text-white'
-                            : 'bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200'
+                            ? 'bg-semantic-cta-primary text-semantic-cta-text'
+                            : 'bg-theme-surface text-theme-text hover:bg-theme-surfaceAlt'
                         }`}
                       >
                         <List className="w-4 h-4" />
@@ -993,18 +993,18 @@ export default function FilesPage() {
 
                 {/* 上传进度 */}
                 {uploading && (
-                  <div className="bg-white dark:bg-tech-light rounded-lg border border-gray-200 dark:border-gray-700 p-4">
+                  <div className="bg-theme-surface rounded-lg border border-theme-divider p-4">
                     <div className="flex items-center justify-between mb-2">
-                      <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                      <span className="text-sm font-medium text-theme-text">
                         上传中...
                       </span>
-                      <span className="text-sm text-gray-500 dark:text-gray-400">
+                      <span className="text-sm text-theme-textSecondary">
                         {uploadProgress}%
                       </span>
                     </div>
-                    <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                    <div className="w-full bg-theme-border rounded-full h-2">
                       <div
-                        className="bg-tech-accent h-2 rounded-full transition-all duration-300"
+                        className="bg-theme-accent h-2 rounded-full transition-all duration-300"
                         style={{ width: `${uploadProgress}%` }}
                       />
                     </div>
@@ -1013,15 +1013,15 @@ export default function FilesPage() {
 
                 {/* 批量操作工具栏 */}
                 {selectedFileUrls.length > 0 && (
-                  <div className="bg-blue-50 rounded-lg border border-blue-200 p-4">
+                  <div className="bg-theme-surfaceAlt rounded-lg border border-theme-info/30 p-4">
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
                       <div className="flex items-center space-x-4">
-                        <span className="text-sm font-medium text-blue-800">
+                        <span className="text-sm font-medium text-theme-info">
                           已选择 {selectedFileUrls.length} 个文件
                         </span>
                         <button
                           onClick={clearSelection}
-                          className="text-sm text-blue-600 hover:text-blue-800"
+                          className="text-sm text-theme-info hover:text-theme-text"
                         >
                           取消选择
                         </button>
@@ -1029,7 +1029,7 @@ export default function FilesPage() {
                       <div className="mt-2 sm:mt-0">
                         <button
                           onClick={handleBatchDelete}
-                          className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors flex items-center space-x-2"
+                          className="px-4 py-2 bg-theme-error text-theme-errorContrast rounded-lg hover:shadow-md transition-shadow flex items-center space-x-2"
                         >
                           <Trash2 className="w-4 h-4" />
                           <span>批量删除</span>
@@ -1040,7 +1040,7 @@ export default function FilesPage() {
                 )}
 
                 {/* 文件列表 */}
-                <div className="bg-white dark:bg-tech-light rounded-lg border border-gray-200 dark:border-gray-700">
+                <div className="bg-theme-surface rounded-lg border border-theme-divider">
                   {viewMode === 'grid' ? (
                     <div className="p-6">
                       <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,8.5rem),1fr))] gap-4">
@@ -1049,13 +1049,13 @@ export default function FilesPage() {
                             key={file.id}
                             initial={{ opacity: 0, scale: 0.9 }}
                             animate={{ opacity: 1, scale: 1 }}
-                            className="relative group min-w-0 bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4 hover:bg-gray-200 transition-colors cursor-pointer"
+                            className="relative group min-w-0 bg-theme-surfaceAlt rounded-lg p-4 hover:bg-theme-surface transition-colors cursor-pointer"
                             onClick={() => toggleFileSelection(file.url)}
                           >
                             <div className="absolute top-2 left-2">
-                              <div className="w-5 h-5 rounded-full border-2 border-gray-400 dark:border-gray-500 flex items-center justify-center bg-white dark:bg-gray-800">
+                              <div className="w-5 h-5 rounded-full border-2 border-semantic-dividerStrong flex items-center justify-center bg-theme-surface">
                                 {selectedFileUrls.includes(file.url) && (
-                                  <div className="w-3 h-3 rounded-full bg-tech-accent"></div>
+                                  <div className="w-3 h-3 rounded-full bg-theme-accent"></div>
                                 )}
                               </div>
                             </div>
@@ -1067,7 +1067,7 @@ export default function FilesPage() {
                                   className="w-16 h-16 object-cover rounded-lg"
                                 />
                               ) : file.type === 'audio' ? (
-                                <div className="w-16 h-16 rounded-lg flex items-center justify-center bg-gray-200 dark:bg-gray-600">
+                                <div className="w-16 h-16 rounded-lg flex items-center justify-center bg-theme-surfaceAlt">
                                   <audio
                                     src={file.url}
                                     className="w-12 h-8"
@@ -1075,7 +1075,7 @@ export default function FilesPage() {
                                   />
                                 </div>
                               ) : file.type === 'video' ? (
-                                <div className="w-16 h-16 rounded-lg flex items-center justify-center bg-gray-200 dark:bg-gray-600 relative">
+                                <div className="w-16 h-16 rounded-lg flex items-center justify-center bg-theme-surfaceAlt relative">
                                   <video
                                     src={file.url}
                                     className="w-16 h-16 object-cover rounded-lg"
@@ -1085,18 +1085,18 @@ export default function FilesPage() {
                                     // 不自动播放
                                     autoPlay={false}
                                   />
-                                  <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-30 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity">
-                                    <Play className="w-6 h-6 text-white" />
+                                  <div className="absolute inset-0 flex items-center justify-center bg-[var(--color-media-scrim)] rounded-lg opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <Play className="w-6 h-6 text-[color:var(--color-on-media)]" />
                                   </div>
                                 </div>
                               ) : (
-                                <div className={`w-16 h-16 rounded-lg flex items-center justify-center bg-gray-200 dark:bg-gray-600 ${getFileTypeColor(file.type)}`}>
+                                <div className={`w-16 h-16 rounded-lg flex items-center justify-center bg-theme-surfaceAlt ${getFileTypeColor(file.type)}`}>
                                   {getFileIcon(file.type, file.mime_type)}
                                 </div>
                               )}
                               <div className="w-full min-w-0 text-center text-xs">
                                 {renderFileName(file)}
-                                <div className="text-xs text-gray-500 dark:text-gray-400 space-y-1">
+                                <div className="text-xs text-theme-textSecondary space-y-1">
                                   <p>{formatFileSize(file.size)}</p>
                                   <p>{formatDateTime(file.created_at)}</p>
                                   <p className="truncate">{file.mime_type}</p>
@@ -1114,47 +1114,47 @@ export default function FilesPage() {
                   ) : (
                     <div className="overflow-x-auto">
                       <table className="w-full">
-                        <thead className="bg-gray-50 dark:bg-gray-700">
+                        <thead className="bg-theme-surfaceAlt">
                           <tr>
-                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                            <th className="px-6 py-3 text-left text-xs font-medium text-theme-textSecondary uppercase tracking-wider">
                               <input
                                 type="checkbox"
                                 checked={allFilteredFilesSelected}
                                 onChange={selectAllFiles}
-                                className="rounded border-gray-300 dark:border-gray-600 text-tech-accent focus:ring-tech-accent"
+                                className="rounded border-theme-border text-theme-accent focus:ring-theme-accent"
                               />
                             </th>
-                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                            <th className="px-6 py-3 text-left text-xs font-medium text-theme-textSecondary uppercase tracking-wider">
                               文件名
                             </th>
-                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                            <th className="px-6 py-3 text-left text-xs font-medium text-theme-textSecondary uppercase tracking-wider">
                               类型
                             </th>
-                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                            <th className="px-6 py-3 text-left text-xs font-medium text-theme-textSecondary uppercase tracking-wider">
                               大小
                             </th>
-                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                            <th className="px-6 py-3 text-left text-xs font-medium text-theme-textSecondary uppercase tracking-wider">
                               创建时间
                             </th>
-                            <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                            <th className="px-6 py-3 text-right text-xs font-medium text-theme-textSecondary uppercase tracking-wider">
                               操作
                             </th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-gray-200 dark:divide-gray-600">
+                        <tbody className="divide-y divide-theme-divider">
                           {filteredFiles.map((file) => (
                             <motion.tr
                               key={file.id}
                               initial={{ opacity: 0 }}
                               animate={{ opacity: 1 }}
-                              className="hover:bg-gray-200/50"
+                              className="hover:bg-theme-surfaceAlt/50"
                             >
                               <td className="px-6 py-4 whitespace-nowrap">
                                 <input
                                   type="checkbox"
                                   checked={selectedFileUrls.includes(file.url)}
                                   onChange={() => toggleFileSelection(file.url)}
-                                  className="rounded border-gray-300 dark:border-gray-600 text-tech-accent focus:ring-tech-accent"
+                                  className="rounded border-theme-border text-theme-accent focus:ring-theme-accent"
                                 />
                               </td>
                               <td className="px-6 py-4 whitespace-nowrap">
@@ -1168,14 +1168,14 @@ export default function FilesPage() {
                                 </div>
                               </td>
                               <td className="px-6 py-4 whitespace-nowrap">
-                                <span className="text-sm text-gray-500 dark:text-gray-400">
+                                <span className="text-sm text-theme-textSecondary">
                                   {file.mime_type}
                                 </span>
                               </td>
-                              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
+                              <td className="px-6 py-4 whitespace-nowrap text-sm text-theme-textSecondary">
                                 {formatFileSize(file.size)}
                               </td>
-                              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
+                              <td className="px-6 py-4 whitespace-nowrap text-sm text-theme-textSecondary">
                                 {formatDateTime(file.created_at)}
                               </td>
                               <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
@@ -1190,11 +1190,11 @@ export default function FilesPage() {
 
                   {filteredFiles.length === 0 && (
                     <div className="text-center py-12">
-                      <Upload className="mx-auto h-12 w-12 text-gray-400" />
-                      <h3 className="mt-2 text-sm font-medium text-gray-900 dark:text-white">
+                      <Upload className="mx-auto h-12 w-12 text-theme-textMuted" />
+                      <h3 className="mt-2 text-sm font-medium text-theme-text">
                         暂无文件
                       </h3>
-                      <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                      <p className="mt-1 text-sm text-theme-textSecondary">
                         开始上传文件到系统中。
                       </p>
                     </div>
@@ -1202,8 +1202,8 @@ export default function FilesPage() {
 
                   {/* 分页控件 */}
                   {totalPages > 1 && filteredFiles.length > 0 && (
-                    <div className="flex items-center justify-between px-4 py-3 border-t border-gray-200 dark:border-gray-700">
-                      <div className="text-sm text-gray-700 dark:text-gray-300">
+                    <div className="flex items-center justify-between px-4 py-3 border-t border-theme-divider">
+                      <div className="text-sm text-theme-text">
                         显示第 {(currentPage - 1) * filesPerPage + 1} - {Math.min(currentPage * filesPerPage, totalFiles)} 条，共 {totalFiles} 条
                       </div>
                       <div className="flex items-center space-x-2">
@@ -1215,7 +1215,7 @@ export default function FilesPage() {
                             }
                           }}
                           disabled={currentPage === 1}
-                          className="px-3 py-2 text-sm font-medium text-gray-500 bg-white dark:bg-gray-700 dark:text-gray-400 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="px-3 py-2 text-sm font-medium text-theme-textSecondary bg-theme-surface rounded-lg border border-theme-border hover:bg-theme-surfaceAlt disabled:cursor-not-allowed disabled:bg-theme-surfaceAlt disabled:text-theme-textMuted"
                         >
                           上一页
                         </button>
@@ -1228,12 +1228,12 @@ export default function FilesPage() {
                                   setCurrentPage(1)
                                   fetchFilesAndFolders(currentFolderPath, 1)
                                 }}
-                                className="px-3 py-2 text-sm font-medium text-gray-500 bg-white dark:bg-gray-700 dark:text-gray-400 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-200"
+                                className="px-3 py-2 text-sm font-medium text-theme-textSecondary bg-theme-surface rounded-lg border border-theme-border hover:bg-theme-surfaceAlt"
                               >
                                 1
                               </button>
                               {currentPage > 4 && (
-                                <span className="px-2 py-2 text-sm text-gray-500">...</span>
+                                <span className="px-2 py-2 text-sm text-theme-textSecondary">...</span>
                               )}
                             </>
                           )}
@@ -1250,8 +1250,8 @@ export default function FilesPage() {
                                   }}
                                   className={`px-3 py-2 text-sm font-medium rounded-lg border ${
                                     currentPage === pageNum
-                                      ? 'bg-tech-accent text-white border-tech-accent'
-                                      : 'text-gray-500 bg-white dark:bg-gray-700 dark:text-gray-400 border-gray-300 dark:border-gray-600 hover:bg-gray-200'
+                                      ? 'bg-semantic-cta-primary text-semantic-cta-text border-semantic-cta-primary'
+                                      : 'text-theme-textSecondary bg-theme-surface border-theme-border hover:bg-theme-surfaceAlt'
                                   }`}
                                 >
                                   {pageNum}
@@ -1264,14 +1264,14 @@ export default function FilesPage() {
                           {currentPage < totalPages - 2 && (
                             <>
                               {currentPage < totalPages - 3 && (
-                                <span className="px-2 py-2 text-sm text-gray-500">...</span>
+                                <span className="px-2 py-2 text-sm text-theme-textSecondary">...</span>
                               )}
                               <button
                                 onClick={() => {
                                   setCurrentPage(totalPages)
                                   fetchFilesAndFolders(currentFolderPath, totalPages)
                                 }}
-                                className="px-3 py-2 text-sm font-medium text-gray-500 bg-white dark:bg-gray-700 dark:text-gray-400 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-200"
+                                className="px-3 py-2 text-sm font-medium text-theme-textSecondary bg-theme-surface rounded-lg border border-theme-border hover:bg-theme-surfaceAlt"
                               >
                                 {totalPages}
                               </button>
@@ -1287,7 +1287,7 @@ export default function FilesPage() {
                             }
                           }}
                           disabled={currentPage === totalPages}
-                          className="px-3 py-2 text-sm font-medium text-gray-500 bg-white dark:bg-gray-700 dark:text-gray-400 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="px-3 py-2 text-sm font-medium text-theme-textSecondary bg-theme-surface rounded-lg border border-theme-border hover:bg-theme-surfaceAlt disabled:cursor-not-allowed disabled:bg-theme-surfaceAlt disabled:text-theme-textMuted"
                         >
                           下一页
                         </button>

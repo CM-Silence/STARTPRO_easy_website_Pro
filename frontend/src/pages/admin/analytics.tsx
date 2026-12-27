@@ -30,8 +30,9 @@ import {
 import { Bar, Line, Pie, Doughnut } from 'react-chartjs-2'
 import type { AnalyticsData } from '@/types'
 import { useSettings } from '@/contexts/SettingsContext'
-import { getVisualPalette, type VisualPalette } from '@/utils/themeAdapters'
-import { getThemeById, type ColorTheme } from '@/styles/themes'
+import { getContrastColor } from '@/styles/themeColors'
+import type { VisualPalette } from '@/utils/themeAdapters'
+import { getSettingsTheme, type ColorTheme } from '@/styles/themes'
 import { getShadowStyle } from '@/styles/themeMotion'
 
 ChartJS.register(
@@ -62,12 +63,6 @@ const hexToRgba = (hex: string, alpha: number) => {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`
 }
 
-const resolveCssColor = (variable: string, fallback: string) => {
-  if (typeof window === 'undefined') return fallback
-  const value = getComputedStyle(document.documentElement).getPropertyValue(variable)
-  return value?.trim() || fallback
-}
-
 const rangeLabelMap: Record<string, string> = {
   '7days': '近 7 天',
   '30days': '近 30 天',
@@ -94,9 +89,8 @@ export default function AnalyticsPage() {
   const [refreshing, setRefreshing] = useState(false)
   const [lastUpdated, setLastUpdated] = useState<string | null>(null)
   const { settings } = useSettings()
-  const currentThemeId = settings?.site_theme || 'neo-futuristic'
-  const visualPalette = useMemo(() => getVisualPalette(currentThemeId), [currentThemeId])
-  const currentTheme = useMemo(() => getThemeById(currentThemeId), [currentThemeId])
+  const currentTheme = useMemo(() => getSettingsTheme(settings), [settings])
+  const visualPalette: VisualPalette = { ...currentTheme.visual, axis: currentTheme.colors.text.secondary }
   const readableRange = rangeLabelMap[dateRange] || '最近一段时间'
 
   useEffect(() => {
@@ -218,43 +212,37 @@ export default function AnalyticsPage() {
       key: 'totalVisits',
       title: '总访问量',
       value: formatNumber(analyticsData?.metrics?.totalVisits),
-      icon: <Eye className="w-6 h-6" />,
-      accentColor: visualPalette.series[0]
+      icon: <Eye className="w-6 h-6" />
     },
     {
       key: 'uniqueVisitors',
       title: '独立访客',
       value: formatNumber(analyticsData?.metrics?.uniqueVisitors),
-      icon: <Users className="w-6 h-6" />,
-      accentColor: visualPalette.series[1] || visualPalette.series[0]
+      icon: <Users className="w-6 h-6" />
     },
     {
       key: 'pageViews',
       title: '页面浏览量',
       value: formatNumber(analyticsData?.metrics?.pageViews),
-      icon: <FileText className="w-6 h-6" />,
-      accentColor: visualPalette.series[2] || visualPalette.series[0]
+      icon: <FileText className="w-6 h-6" />
     },
     {
       key: 'avgTime',
       title: '平均停留时间',
       value: analyticsData?.metrics?.avgTimeOnPage || '0:00',
-      icon: <Calendar className="w-6 h-6" />,
-      accentColor: visualPalette.series[3] || visualPalette.series[0]
+      icon: <Calendar className="w-6 h-6" />
     },
     {
       key: 'docViews',
       title: '文档浏览量',
       value: formatNumber(analyticsData?.docMetrics?.pageViews),
-      icon: <BookOpen className="w-6 h-6" />,
-      accentColor: visualPalette.series[4] || visualPalette.series[0]
+      icon: <BookOpen className="w-6 h-6" />
     },
     {
       key: 'docVisitors',
       title: '文档独立访客',
       value: formatNumber(analyticsData?.docMetrics?.uniqueVisitors),
-      icon: <Users className="w-6 h-6" />,
-      accentColor: visualPalette.series[5] || visualPalette.series[1] || visualPalette.series[0]
+      icon: <Users className="w-6 h-6" />
     }
   ]
 
@@ -332,7 +320,7 @@ export default function AnalyticsPage() {
             <button
               onClick={handleRefresh}
               disabled={refreshing}
-              className="inline-flex items-center px-4 py-2 rounded-lg border border-semantic-panelBorder bg-semantic-panel text-theme-text hover:bg-semantic-mutedBg transition-colors disabled:opacity-50"
+              className="inline-flex items-center px-4 py-2 rounded-lg border border-semantic-panelBorder bg-semantic-panel text-theme-text hover:bg-semantic-mutedBg transition-colors disabled:cursor-not-allowed disabled:bg-theme-surfaceAlt disabled:text-theme-textMuted"
             >
               <RefreshCw className={`w-4 h-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
               刷新
@@ -347,10 +335,7 @@ export default function AnalyticsPage() {
               title={card.title}
               value={card.value}
               icon={card.icon}
-              accentColor={card.accentColor}
               theme={currentTheme}
-              positiveColor={visualPalette.positive}
-              negativeColor={visualPalette.negative}
             />
           ))}
         </div>
@@ -489,17 +474,11 @@ function MetricCard({
   title,
   value,
   icon,
-  accentColor,
-  positiveColor,
-  negativeColor,
   theme
 }: {
   title: string
   value: string
   icon: ReactNode
-  accentColor: string
-  positiveColor: string
-  negativeColor: string
   theme: ColorTheme
 }) {
   const cardShadow = getShadowStyle(theme.id, 1)
@@ -515,21 +494,9 @@ function MetricCard({
           <p className="text-sm font-medium text-theme-textSecondary">{title}</p>
           <p className="mt-1 text-2xl font-bold text-theme-text">{value}</p>
         </div>
-        <div
-          className="w-12 h-12 rounded-full flex items-center justify-center"
-          style={{ backgroundColor: hexToRgba(accentColor, 0.18), color: accentColor }}
-        >
+        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-semantic-tagBg text-semantic-tagText">
           {icon}
         </div>
-      </div>
-      <div className="mt-4 h-1 rounded-full bg-semantic-mutedBg overflow-hidden">
-        <span
-          className="block h-full rounded-full"
-          style={{
-            width: '60%',
-            background: `linear-gradient(90deg, ${positiveColor}, ${negativeColor})`
-          }}
-        />
       </div>
     </motion.div>
   )
@@ -552,7 +519,7 @@ function ChartCard({
 }) {
   const cardClass =
     'bg-semantic-panel rounded-2xl border border-semantic-panelBorder p-6 flex flex-col gap-6'
-  const labelColor = resolveCssColor('--color-text-secondary', palette.tooltipText)
+  const labelColor = palette.axis
   const cardShadow = getShadowStyle(theme.id, 1)
 
   if (!data || data.length === 0) {
@@ -587,7 +554,7 @@ function ChartCard({
         borderWidth: type === 'line' ? 2 : 1,
         fill: type === 'line',
         pointBackgroundColor: baseColor,
-        pointBorderColor: '#fff'
+        pointBorderColor: getContrastColor(baseColor)
       }
     ]
   }

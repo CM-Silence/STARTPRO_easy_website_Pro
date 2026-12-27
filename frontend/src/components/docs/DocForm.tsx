@@ -452,7 +452,7 @@ export default function DocForm({
                 </span>
               )}
               <input
-                className="flex-1 min-w-0 bg-transparent px-3 py-2 text-theme-text outline-none placeholder:text-theme-textSecondary/60"
+                className="flex-1 min-w-0 bg-transparent px-3 py-2 text-theme-text outline-none placeholder:text-theme-textMuted"
                 value={slugTail}
                 onChange={(e) => handleSlugTailChange(e.target.value)}
                 placeholder="文档路径"
@@ -499,7 +499,7 @@ export default function DocForm({
           <div>
             <p className="text-sm font-medium text-theme-text">正文</p>
             {isHtmlMode && !editorLoaded && !editorError && <span className="text-xs text-theme-textSecondary">加载编辑器中...</span>}
-            {editorError && <span className="text-xs text-red-500">{editorError}</span>}
+            {editorError && <span className="text-xs text-theme-error">{editorError}</span>}
           </div>
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-2">
@@ -515,11 +515,9 @@ export default function DocForm({
               </select>
             </div>
             <span
-              className="px-3 py-1 text-xs font-semibold rounded-full"
-              style={{
-                background: form.status === 'published' ? 'rgba(56,189,248,0.12)' : 'rgba(148,163,184,0.15)',
-                color: form.status === 'published' ? '#22d3ee' : '#cbd5e1'
-              }}
+              className={`px-3 py-1 text-xs font-semibold rounded-full bg-theme-surfaceAlt ${
+                form.status === 'published' ? 'text-theme-success' : 'text-theme-textSecondary'
+              }`}
             >
               {form.status === 'published' ? '已发布' : '草稿'}
             </span>
@@ -559,7 +557,7 @@ export default function DocForm({
             </div>
             {form.content ? (
               <div className="flex items-center gap-3 rounded-lg bg-theme-surfaceAlt border border-theme-divider p-3">
-                <FileText className="w-5 h-5 text-[var(--semantic-cta-primary-bg)] shrink-0" />
+                <FileText className="w-5 h-5 text-theme-accent shrink-0" />
                 <div className="min-w-0 flex-1">
                   <p className="text-sm text-theme-text truncate">{pdfFileName || 'PDF 文件'}</p>
                   <p className="text-xs text-theme-textSecondary truncate">{form.content}</p>
@@ -602,7 +600,7 @@ export default function DocForm({
           type="button"
           onClick={() => handleSubmit('draft')}
           disabled={submitting}
-          className="px-4 py-2 rounded-md bg-theme-surfaceAlt border border-theme-divider text-theme-text hover:bg-theme-surface transition-colors disabled:opacity-60"
+          className="px-4 py-2 rounded-md bg-theme-surfaceAlt border border-theme-divider text-theme-text hover:bg-theme-surface transition-colors disabled:cursor-not-allowed disabled:bg-theme-surfaceAlt disabled:text-theme-textMuted"
         >
           保存草稿
         </button>
@@ -610,7 +608,7 @@ export default function DocForm({
           type="button"
           onClick={() => handleSubmit('published')}
           disabled={submitting}
-          className="px-4 py-2 rounded-md bg-[var(--semantic-cta-primary-bg)] text-[color:var(--semantic-cta-primary-contrast)] shadow-sm hover:opacity-90 transition-colors disabled:opacity-60"
+          className="px-4 py-2 rounded-md bg-semantic-cta-primary text-semantic-cta-text shadow-sm hover:shadow-md transition-shadow disabled:cursor-not-allowed disabled:bg-theme-surfaceAlt disabled:text-theme-textMuted"
         >
           发布 / 更新
         </button>

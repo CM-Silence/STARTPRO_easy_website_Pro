@@ -19,7 +19,7 @@ interface LanguageSelectProps {
 }
 
 const defaultCls =
-  'w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-gray-900 text-sm focus:outline-none focus:ring-1 focus:ring-tech-accent'
+  'w-full px-3 py-2 rounded-lg border border-theme-divider bg-theme-surface text-theme-text text-sm focus:outline-none focus:ring-1 focus:ring-theme-accent'
 
 /** 语言下拉：读取 languages 表，返回内部 code（中文=zh） */
 export function LanguageSelect({

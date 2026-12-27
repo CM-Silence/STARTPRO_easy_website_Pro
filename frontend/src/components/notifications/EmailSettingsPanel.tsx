@@ -184,11 +184,11 @@ export default function EmailSettingsPanel() {
   const statusBadge = useMemo(() => {
     switch (lastStatus) {
       case 'success':
-        return <span className="px-2 py-1 rounded-lg bg-green-100 text-green-700 text-xs">测试通过</span>
+        return <span className="px-2 py-1 rounded-lg bg-theme-surfaceAlt text-theme-success text-xs">测试通过</span>
       case 'failed':
-        return <span className="px-2 py-1 rounded-lg bg-red-100 text-red-600 text-xs">测试失败</span>
+        return <span className="px-2 py-1 rounded-lg bg-theme-surfaceAlt text-theme-error text-xs">测试失败</span>
       default:
-        return <span className="px-2 py-1 rounded-lg bg-yellow-100 text-yellow-700 text-xs">待测试</span>
+        return <span className="px-2 py-1 rounded-lg bg-theme-surfaceAlt text-theme-warning text-xs">待测试</span>
     }
   }, [lastStatus])
 
@@ -327,7 +327,7 @@ export default function EmailSettingsPanel() {
           <button
             type="button"
             onClick={addRecipient}
-            className="inline-flex items-center justify-center px-4 py-2 bg-tech-accent text-white rounded-lg hover:bg-tech-accent/90 transition-colors"
+            className="inline-flex items-center justify-center px-4 py-2 bg-semantic-cta-primary text-semantic-cta-text rounded-lg hover:shadow-md transition-shadow"
           >
             <Plus className="w-4 h-4 mr-1" />
             添加
@@ -341,7 +341,7 @@ export default function EmailSettingsPanel() {
                 <button
                   type="button"
                   onClick={() => removeRecipient(index)}
-                  className="ml-2 text-red-500 hover:text-red-600"
+                  className="ml-2 text-theme-error hover:text-theme-text"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -385,7 +385,7 @@ export default function EmailSettingsPanel() {
             type="button"
             onClick={addContactRecipient}
             disabled={!contactEnabled}
-            className="inline-flex items-center justify-center px-4 py-2 bg-tech-accent text-white rounded-lg hover:bg-tech-accent/90 transition-colors disabled:opacity-50"
+            className="inline-flex items-center justify-center px-4 py-2 bg-semantic-cta-primary text-semantic-cta-text rounded-lg hover:shadow-md transition-shadow disabled:cursor-not-allowed disabled:bg-theme-surfaceAlt disabled:text-theme-textMuted"
           >
             <Plus className="w-4 h-4 mr-1" />
             添加
@@ -399,7 +399,7 @@ export default function EmailSettingsPanel() {
                 <button
                   type="button"
                   onClick={() => removeContactRecipient(index)}
-                  className="ml-2 text-red-500 hover:text-red-600"
+                  className="ml-2 text-theme-error hover:text-theme-text"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -438,7 +438,7 @@ export default function EmailSettingsPanel() {
               type="button"
               onClick={sendTestEmail}
               disabled={isTesting}
-              className="inline-flex items-center px-4 py-2 bg-tech-accent text-white rounded-lg hover:bg-tech-accent/90 transition-colors disabled:opacity-50"
+              className="inline-flex items-center px-4 py-2 bg-semantic-cta-primary text-semantic-cta-text rounded-lg hover:shadow-md transition-shadow disabled:cursor-not-allowed disabled:bg-theme-surfaceAlt disabled:text-theme-textMuted"
             >
               <Send className="w-4 h-4 mr-2" />
               {isTesting ? '发送中...' : '发送测试'}
@@ -454,7 +454,7 @@ export default function EmailSettingsPanel() {
           </div>
         </div>
         {lastError ? (
-          <div className="text-sm text-red-600">上次错误：{lastError}</div>
+          <div className="text-sm text-theme-error">上次错误：{lastError}</div>
         ) : (
           <div className="text-sm text-theme-textSecondary">确保收件人可达且 SMTP 认证正确</div>
         )}
@@ -474,7 +474,7 @@ export default function EmailSettingsPanel() {
           type="button"
           onClick={saveSettings}
           disabled={isSaving}
-          className="inline-flex items-center px-6 py-2 bg-tech-accent text-white rounded-lg hover:bg-tech-accent/90 transition-colors disabled:opacity-50"
+          className="inline-flex items-center px-6 py-2 bg-semantic-cta-primary text-semantic-cta-text rounded-lg hover:shadow-md transition-shadow disabled:cursor-not-allowed disabled:bg-theme-surfaceAlt disabled:text-theme-textMuted"
         >
           <Mail className="w-4 h-4 mr-2" />
           {isSaving ? '保存中...' : '保存设置'}

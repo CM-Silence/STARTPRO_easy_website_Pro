@@ -3,6 +3,7 @@ import { useRouter } from 'next/router'
 import Head from 'next/head'
 import { Eye, EyeOff, Lock, User, LogIn, KeyRound, ChevronLeft } from 'lucide-react'
 import { motion } from 'framer-motion'
+import AdminBackground from '@/components/admin/AdminBackground'
 import { useForm } from 'react-hook-form'
 import toast from 'react-hot-toast'
 import { authApi, setAccessToken, clearAccessToken } from '@/utils/api'
@@ -115,38 +116,20 @@ export default function AdminLogin() {
         <meta name="robots" content="noindex,nofollow" />
       </Head>
 
-      <div className="min-h-screen bg-tech-dark flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-        {/* 背景效果 */}
-        <div className="absolute inset-0 overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-br from-tech-dark via-tech-darker to-tech-dark"></div>
-          <div 
-            className="absolute inset-0 opacity-10"
-            style={{
-              backgroundImage: `
-                linear-gradient(rgba(0, 212, 255, 0.1) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(0, 212, 255, 0.1) 1px, transparent 1px)
-              `,
-              backgroundSize: '50px 50px'
-            }}
-          ></div>
-          
-          {/* 浮动粒子 */}
-          <div className="absolute top-1/4 left-1/4 w-2 h-2 bg-tech-accent rounded-full opacity-30 animate-float"></div>
-          <div className="absolute top-1/3 right-1/4 w-1 h-1 bg-tech-secondary rounded-full opacity-40 animate-float delay-1000"></div>
-          <div className="absolute bottom-1/4 left-1/3 w-1.5 h-1.5 bg-tech-accent rounded-full opacity-20 animate-float delay-2000"></div>
-        </div>
+      <div className="relative isolate min-h-screen bg-theme-background text-theme-text flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+        <AdminBackground />
 
         <div className="relative z-10 max-w-md w-full space-y-8">
           <motion.div
             initial={{ opacity: 0, y: 50 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
-            className="bg-white rounded-2xl shadow-2xl p-8"
+            className="bg-semantic-panel rounded-2xl border border-semantic-panelBorder shadow-xl p-6 sm:p-8"
           >
             {/* 顶部：企业 Logo（圆角容器）+ 公司名称 */}
             <div className="text-center mb-8">
               {settings?.site_logo ? (
-                <div className="mx-auto w-16 h-16 rounded-xl border border-gray-200 bg-white shadow-sm flex items-center justify-center p-2 mb-4">
+                <div className="mx-auto w-16 h-16 rounded-xl border border-theme-divider bg-[var(--color-logo-surface)] shadow-sm flex items-center justify-center p-2 mb-4">
                   <img
                     src={settings.site_logo}
                     alt={settings.site_name || '公司 Logo'}
@@ -154,12 +137,12 @@ export default function AdminLogin() {
                   />
                 </div>
               ) : (
-                <div className="mx-auto h-16 w-16 bg-gradient-to-r from-tech-accent to-tech-secondary rounded-xl flex items-center justify-center mb-4">
-                  <Lock className="h-8 w-8 text-white" />
+                <div className="mx-auto h-16 w-16 bg-theme-accent rounded-xl flex items-center justify-center mb-4">
+                  <Lock className="h-8 w-8 text-theme-accentContrast" />
                 </div>
               )}
 
-              <h2 className="text-3xl font-bold text-gray-900">
+              <h2 className="text-3xl font-bold text-theme-text">
                 {settings?.site_name || '后台管理系统'}
               </h2>
             </div>
@@ -169,12 +152,12 @@ export default function AdminLogin() {
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
               {/* 用户名输入 */}
               <div>
-                <label htmlFor="username" className="block text-sm font-medium text-gray-700 mb-2">
+                <label htmlFor="username" className="block text-sm font-medium text-theme-text mb-2">
                   用户名
                 </label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <User className="h-5 w-5 text-gray-400" />
+                    <User className="h-5 w-5 text-theme-textMuted" />
                   </div>
                   <input
                     {...register('username', { 
@@ -182,13 +165,13 @@ export default function AdminLogin() {
                       minLength: { value: 3, message: '用户名至少3个字符' }
                     })}
                     type="text"
-                    className="w-full pl-10 pr-3 py-2 rounded-lg border border-gray-300 bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+                    className="w-full pl-10 pr-3 py-2 rounded-lg border border-theme-border bg-theme-surface text-theme-text focus:outline-none focus:ring-2 focus:ring-theme-accent focus:border-transparent"
                     placeholder="请输入用户名"
                     autoComplete="username"
                   />
                 </div>
                 {errors.username && (
-                  <p className="mt-1 text-sm text-red-400">
+                  <p className="mt-1 text-sm text-theme-error">
                     {errors.username.message}
                   </p>
                 )}
@@ -196,12 +179,12 @@ export default function AdminLogin() {
 
               {/* 密码输入 */}
               <div>
-                <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-2">
+                <label htmlFor="password" className="block text-sm font-medium text-theme-text mb-2">
                   密码
                 </label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <Lock className="h-5 w-5 text-gray-400" />
+                    <Lock className="h-5 w-5 text-theme-textMuted" />
                   </div>
                   <input
                     {...register('password', { 
@@ -209,7 +192,7 @@ export default function AdminLogin() {
                       minLength: { value: 6, message: '密码至少6个字符' }
                     })}
                     type={showPassword ? 'text' : 'password'}
-                    className="w-full pl-10 pr-10 py-2 rounded-lg border border-gray-300 bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+                    className="w-full pl-10 pr-10 py-2 rounded-lg border border-theme-border bg-theme-surface text-theme-text focus:outline-none focus:ring-2 focus:ring-theme-accent focus:border-transparent"
                     placeholder="请输入密码"
                     autoComplete="current-password"
                   />
@@ -219,14 +202,14 @@ export default function AdminLogin() {
                     onClick={() => setShowPassword(!showPassword)}
                   >
                     {showPassword ? (
-                      <EyeOff className="h-5 w-5 text-gray-400 hover:text-gray-900 transition-colors" />
+                      <EyeOff className="h-5 w-5 text-theme-textMuted hover:text-theme-text transition-colors" />
                     ) : (
-                      <Eye className="h-5 w-5 text-gray-400 hover:text-gray-900 transition-colors" />
+                      <Eye className="h-5 w-5 text-theme-textMuted hover:text-theme-text transition-colors" />
                     )}
                   </button>
                 </div>
                 {errors.password && (
-                  <p className="mt-1 text-sm text-red-400">
+                  <p className="mt-1 text-sm text-theme-error">
                     {errors.password.message}
                   </p>
                 )}
@@ -242,7 +225,7 @@ export default function AdminLogin() {
               >
                 {isLoading ? (
                   <>
-                    <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+                    <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-current"></div>
                     <span>登录中...</span>
                   </>
                 ) : (
@@ -260,7 +243,7 @@ export default function AdminLogin() {
               <button
                 type="button"
                 onClick={() => setShowLocalForm(false)}
-                className="w-full mt-8 inline-flex items-center justify-center gap-1 text-sm text-gray-500 hover:text-gray-700 transition-colors"
+                className="w-full mt-8 inline-flex items-center justify-center gap-1 text-sm text-theme-textSecondary hover:text-theme-text transition-colors"
               >
                 <ChevronLeft className="w-4 h-4" />返回选择登录方式
               </button>
@@ -274,7 +257,7 @@ export default function AdminLogin() {
                     key={m.key}
                     type="button"
                     onClick={() => (m.type === 'local' ? setShowLocalForm(true) : startSsoLogin(m.key))}
-                    className="w-full flex items-center justify-center space-x-2 py-3 rounded-lg border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 hover:border-tech-accent transition-colors focus:outline-none focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+                    className="w-full flex items-center justify-center space-x-2 py-3 rounded-lg border border-theme-border bg-theme-surface text-theme-text hover:bg-theme-surfaceAlt hover:border-theme-accent transition-colors focus:outline-none focus:ring-2 focus:ring-theme-accent focus:border-transparent"
                   >
                     {m.type === 'local' ? (
                       <Lock className="h-5 w-5" />
@@ -288,12 +271,12 @@ export default function AdminLogin() {
             )}
           </motion.div>
 
-          {/* 版权信息：固定在页面底部，单行展示 */}
+          {/* 版权信息 */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.8, duration: 0.5 }}
-            className="fixed bottom-4 inset-x-0 text-center text-sm text-gray-500 px-4"
+            className="text-center text-sm text-theme-textSecondary px-4"
           >
             <p>
               {settings?.site_statement ? settings.site_statement : `© ${settings?.site_name || ''}`}
@@ -305,7 +288,7 @@ export default function AdminLogin() {
                       href={settings.icp_link}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="hover:text-gray-300 transition-colors"
+                      className="hover:text-theme-text transition-colors"
                     >
                       {settings.icp_number}
                     </a>

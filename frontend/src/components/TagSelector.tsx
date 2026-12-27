@@ -124,12 +124,12 @@ export default function TagSelector({
           {selectedTagObjects.map(tag => (
             <span
               key={tag.id}
-              className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400"
+              className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-semantic-tagBg text-semantic-tagText"
             >
               {tag.name}
               <button
                 type="button"
-                className="ml-1 inline-flex text-blue-400 hover:text-blue-600"
+                className="ml-1 inline-flex text-theme-info hover:text-theme-info"
                 onClick={() => handleTagToggle(tag.id)}
               >
                 <X className="w-3 h-3" />
@@ -147,7 +147,7 @@ export default function TagSelector({
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="搜索标签..."
-            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-tech-dark text-gray-900 dark:text-white focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+            className="w-full px-3 py-2 border border-theme-border rounded-lg bg-theme-surface text-theme-text focus:ring-2 focus:ring-theme-accent focus:border-transparent"
           />
         </div>
 
@@ -155,7 +155,7 @@ export default function TagSelector({
           <button
             type="button"
             onClick={() => setIsCreating(true)}
-            className="inline-flex items-center text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200"
+            className="inline-flex items-center text-sm text-theme-textSecondary hover:text-theme-text"
           >
             <Plus className="w-4 h-4 mr-1" />
             创建新标签
@@ -163,29 +163,29 @@ export default function TagSelector({
         ) : (
           <div className="space-y-2">
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label className="block text-sm font-medium text-theme-text mb-1">
                 标签名称 *
               </label>
               <input
                 type="text"
                 value={newTagName}
                 onChange={(e) => setNewTagName(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-tech-dark text-gray-900 dark:text-white focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+                className="w-full px-3 py-2 border border-theme-border rounded-lg bg-theme-surface text-theme-text focus:ring-2 focus:ring-theme-accent focus:border-transparent"
                 placeholder="例如：IT基础架构"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label className="block text-sm font-medium text-theme-text mb-1">
                 标签别名 *
               </label>
               <input
                 type="text"
                 value={newTagSlug}
                 onChange={(e) => setNewTagSlug(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-tech-dark text-gray-900 dark:text-white focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+                className="w-full px-3 py-2 border border-theme-border rounded-lg bg-theme-surface text-theme-text focus:ring-2 focus:ring-theme-accent focus:border-transparent"
                 placeholder="例如：it-infrastructure"
               />
-              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+              <p className="mt-1 text-xs text-theme-textSecondary">
                 用于URL，只能包含字母、数字和连字符
               </p>
             </div>
@@ -215,13 +215,13 @@ export default function TagSelector({
       </div>
 
       {/* 标签列表 */}
-      <div className="border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden">
+      <div className="border border-theme-divider rounded-lg overflow-hidden">
         {isLoading ? (
           <div className="p-4 text-center">
-            <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-tech-accent mx-auto"></div>
+            <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-theme-accent mx-auto"></div>
           </div>
         ) : filteredTags.length === 0 ? (
-          <div className="p-4 text-center text-gray-500 dark:text-gray-400">
+          <div className="p-4 text-center text-theme-textSecondary">
             {searchTerm ? '未找到匹配的标签' : '暂无标签'}
           </div>
         ) : (
@@ -229,24 +229,24 @@ export default function TagSelector({
             {filteredTags.map(tag => (
               <div
                 key={tag.id}
-                className={`px-3 py-2 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-gray-700/50 cursor-pointer transition-colors ${
-                  selectedTags.includes(tag.id) ? 'bg-gray-100 dark:bg-gray-700/50' : ''
+                className={`px-3 py-2 flex items-center justify-between hover:bg-theme-surfaceAlt cursor-pointer transition-colors ${
+                  selectedTags.includes(tag.id) ? 'bg-theme-surfaceAlt' : ''
                 }`}
                 onClick={() => handleTagToggle(tag.id)}
               >
                 <div>
-                  <div className="font-medium text-gray-900 dark:text-white">{tag.name}</div>
-                  <div className="text-xs text-gray-500 dark:text-gray-400">{tag.slug}</div>
+                  <div className="font-medium text-theme-text">{tag.name}</div>
+                  <div className="text-xs text-theme-textSecondary">{tag.slug}</div>
                 </div>
                 <div className="flex items-center space-x-2">
                   {tag.page_count !== undefined && (
-                    <span className="text-xs text-gray-500 dark:text-gray-400">
+                    <span className="text-xs text-theme-textSecondary">
                       {tag.page_count} {tag.page_count === 1 ? '页面' : '页面'}
                     </span>
                   )}
                   <button
                     onClick={(e) => handleDeleteTag(tag.id, e)}
-                    className="p-1 text-gray-400 hover:text-red-500 transition-colors"
+                    className="p-1 text-theme-textMuted hover:text-theme-error transition-colors"
                     title="删除标签"
                   >
                     <X className="w-4 h-4" />

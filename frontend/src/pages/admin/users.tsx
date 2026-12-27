@@ -7,9 +7,9 @@ import toast from 'react-hot-toast'
 const PAGE_SIZE = 20
 
 const ROLE_BADGES: Record<string, { label: string; cls: string }> = {
-  admin: { label: '管理员', cls: 'bg-red-100 text-red-700' },
-  editor: { label: '编辑者', cls: 'bg-blue-100 text-blue-700' },
-  viewer: { label: '访客', cls: 'bg-gray-100 text-gray-600' }
+  admin: { label: '管理员', cls: 'bg-theme-surfaceAlt text-theme-error' },
+  editor: { label: '编辑者', cls: 'bg-semantic-tagBg text-semantic-tagText' },
+  viewer: { label: '访客', cls: 'bg-theme-surfaceAlt text-theme-textSecondary' }
 }
 
 const fmtDate = (value: string | null) => {
@@ -193,7 +193,7 @@ export default function AdminUsersPage() {
   }
 
   const inputCls =
-    'w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-tech-dark text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-tech-accent focus:border-transparent'
+    'w-full px-3 py-2 rounded-lg border border-theme-border bg-theme-surface text-theme-text text-sm focus:ring-2 focus:ring-theme-accent focus:border-transparent'
 
   return (
     <AdminLayout title="用户管理" description="账号增删与角色分配能力由「登录管理」页的本地登录-创建账号开关控制">
@@ -215,13 +215,13 @@ export default function AdminUsersPage() {
               className={`${inputCls} pl-9 w-56`}
             />
           </div>
-          <button onClick={handleSearchSubmit} className="px-4 py-2 rounded-lg bg-tech-accent text-white text-sm hover:bg-tech-accent/90 transition">
+          <button onClick={handleSearchSubmit} className="px-4 py-2 rounded-lg bg-semantic-cta-primary text-semantic-cta-text text-sm hover:shadow-md transition">
             搜索
           </button>
           {canManage && (
             <button
               onClick={() => setCreateOpen(true)}
-              className="inline-flex items-center px-4 py-2 rounded-md bg-[var(--semantic-cta-primary-bg)] text-[color:var(--semantic-cta-primary-contrast)] shadow hover:opacity-90 transition text-sm"
+              className="inline-flex items-center px-4 py-2 rounded-md bg-semantic-cta-primary text-semantic-cta-text shadow hover:shadow-md transition text-sm"
             >
               <Plus className="w-4 h-4 mr-1" />新建用户
             </button>
@@ -251,27 +251,27 @@ export default function AdminUsersPage() {
                   {[row.last_name, row.first_name].filter(Boolean).join('') || '—'}
                 </td>
                 <td className="px-5 py-3">
-                  <span className={`inline-flex px-2 py-0.5 rounded text-xs ${ROLE_BADGES[row.role]?.cls || 'bg-gray-100 text-gray-600'}`}>
+                  <span className={`inline-flex px-2 py-0.5 rounded text-xs ${ROLE_BADGES[row.role]?.cls || 'bg-theme-surfaceAlt text-theme-textSecondary'}`}>
                     {ROLE_BADGES[row.role]?.label || row.role}
                   </span>
                 </td>
                 <td className="px-5 py-3">
                   {row.auth_provider === 'keycloak' ? (
-                    <span className="inline-flex px-2 py-0.5 rounded text-xs bg-indigo-100 text-indigo-700">Keycloak</span>
+                    <span className="inline-flex px-2 py-0.5 rounded text-xs bg-semantic-tagBg text-semantic-tagText">Keycloak</span>
                   ) : (
-                    <span className="inline-flex px-2 py-0.5 rounded text-xs bg-gray-100 text-gray-600">本地</span>
+                    <span className="inline-flex px-2 py-0.5 rounded text-xs bg-theme-surfaceAlt text-theme-textSecondary">本地</span>
                   )}
                 </td>
                 <td className="px-5 py-3 text-sm text-theme-textSecondary">{fmtDate(row.last_login)}</td>
                 <td className="px-5 py-3 text-right whitespace-nowrap">
-                  <button onClick={() => openEdit(row)} className="p-1.5 rounded-md text-gray-500 hover:text-tech-accent hover:bg-theme-surfaceAlt" title="编辑">
+                  <button onClick={() => openEdit(row)} className="p-1.5 rounded-md text-theme-textSecondary hover:text-theme-accent hover:bg-theme-surfaceAlt" title="编辑">
                     <Pencil className="w-4 h-4" />
                   </button>
-                  <button onClick={() => openActivity(row)} className="p-1.5 ml-1 rounded-md text-gray-500 hover:text-tech-accent hover:bg-theme-surfaceAlt" title="活动记录">
+                  <button onClick={() => openActivity(row)} className="p-1.5 ml-1 rounded-md text-theme-textSecondary hover:text-theme-accent hover:bg-theme-surfaceAlt" title="活动记录">
                     <History className="w-4 h-4" />
                   </button>
                   {canManage && (
-                    <button onClick={() => handleDelete(row)} className="p-1.5 ml-1 rounded-md text-gray-500 hover:text-red-500 hover:bg-red-50" title="删除用户">
+                    <button onClick={() => handleDelete(row)} className="p-1.5 ml-1 rounded-md text-theme-textSecondary hover:text-theme-error hover:bg-theme-surface" title="删除用户">
                       <Trash2 className="w-4 h-4" />
                     </button>
                   )}
@@ -297,14 +297,14 @@ export default function AdminUsersPage() {
               <button
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 disabled={!meta.current_page || meta.current_page <= 1}
-                className="p-1.5 rounded-md text-theme-textSecondary hover:bg-theme-surfaceAlt disabled:opacity-40 disabled:cursor-not-allowed"
+                className="p-1.5 rounded-md text-theme-textSecondary hover:bg-theme-surfaceAlt disabled:cursor-not-allowed disabled:bg-theme-surfaceAlt disabled:text-theme-textMuted"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
               <button
                 onClick={() => setPage((p) => Math.min(meta.total_pages, p + 1))}
                 disabled={!meta.total_pages || meta.current_page >= meta.total_pages}
-                className="p-1.5 rounded-md text-theme-textSecondary hover:bg-theme-surfaceAlt disabled:opacity-40 disabled:cursor-not-allowed"
+                className="p-1.5 rounded-md text-theme-textSecondary hover:bg-theme-surfaceAlt disabled:cursor-not-allowed disabled:bg-theme-surfaceAlt disabled:text-theme-textMuted"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -315,48 +315,48 @@ export default function AdminUsersPage() {
 
       {/* 编辑弹窗 */}
       {editing && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4" onClick={() => !saving && setEditing(null)}>
-          <div className="bg-white dark:bg-tech-dark w-full max-w-md rounded-xl shadow-2xl p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-theme-shadow/40 p-4" onClick={() => !saving && setEditing(null)}>
+          <div className="bg-theme-surface w-full max-w-md rounded-xl shadow-2xl p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">编辑用户</h3>
-              <button onClick={() => !saving && setEditing(null)} className="text-gray-400 hover:text-gray-600"><X className="w-5 h-5" /></button>
+              <h3 className="text-lg font-semibold text-theme-text">编辑用户</h3>
+              <button onClick={() => !saving && setEditing(null)} className="text-theme-textMuted hover:text-theme-text"><X className="w-5 h-5" /></button>
             </div>
-            <div className="rounded-lg bg-gray-50 dark:bg-white/5 px-3 py-2 text-xs text-gray-500 dark:text-gray-400">
+            <div className="rounded-lg bg-theme-surfaceAlt px-3 py-2 text-xs text-theme-textSecondary">
               用户名：{editing.username}
               {editing.auth_provider === 'keycloak' && ' · 来源：Keycloak'}
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">姓</label>
+                <label className="block text-sm font-medium text-theme-text mb-1">姓</label>
                 <input className={inputCls} value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} placeholder="例如：张" />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">名</label>
+                <label className="block text-sm font-medium text-theme-text mb-1">名</label>
                 <input className={inputCls} value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} placeholder="例如：三" />
               </div>
             </div>
             {canManage && (
               <>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">邮箱</label>
+                  <label className="block text-sm font-medium text-theme-text mb-1">邮箱</label>
                   <input className={inputCls} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="name@example.com" />
-                  <p className="mt-1 text-xs text-gray-400">Keycloak 登录按邮箱认领账号，修改邮箱会影响其 SSO 登录归属。</p>
+                  <p className="mt-1 text-xs text-theme-textMuted">Keycloak 登录按邮箱认领账号，修改邮箱会影响其 SSO 登录归属。</p>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">角色</label>
+                  <label className="block text-sm font-medium text-theme-text mb-1">角色</label>
                   <select className={inputCls} value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>
                     <option value="admin">管理员</option>
                     <option value="editor">编辑者</option>
                     <option value="viewer">访客</option>
                   </select>
                   {editing.auth_provider === 'keycloak' && (
-                    <p className="mt-1 text-xs text-amber-500">该账号来自 Keycloak：若对应登录方法开启了「自动创建账号」，下次 SSO 登录会把角色重置为该方法的角色。</p>
+                    <p className="mt-1 text-xs text-theme-warning">该账号来自 Keycloak：若对应登录方法开启了「自动创建账号」，下次 SSO 登录会把角色重置为该方法的角色。</p>
                   )}
                 </div>
               </>
             )}
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">界面语言</label>
+              <label className="block text-sm font-medium text-theme-text mb-1">界面语言</label>
               <select className={inputCls} value={form.language} onChange={(e) => setForm({ ...form, language: e.target.value })}>
                 <option value="zh-CN">中文</option>
                 <option value="en">English</option>
@@ -364,7 +364,7 @@ export default function AdminUsersPage() {
             </div>
             <div className="flex justify-end gap-3 pt-2">
               <button onClick={() => !saving && setEditing(null)} className="px-4 py-2 rounded-lg border border-theme-divider text-theme-textSecondary hover:bg-theme-surfaceAlt transition">取消</button>
-              <button onClick={handleSave} disabled={saving} className="inline-flex items-center px-4 py-2 rounded-lg bg-tech-accent text-white hover:bg-tech-accent/90 transition disabled:opacity-60">
+              <button onClick={handleSave} disabled={saving} className="inline-flex items-center px-4 py-2 rounded-lg bg-semantic-cta-primary text-semantic-cta-text hover:shadow-md transition disabled:cursor-not-allowed disabled:bg-theme-surfaceAlt disabled:text-theme-textMuted">
                 <Check className="w-4 h-4 mr-1" />{saving ? '保存中…' : '保存'}
               </button>
             </div>
@@ -374,26 +374,26 @@ export default function AdminUsersPage() {
 
       {/* 新建弹窗 */}
       {createOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4" onClick={() => !saving && setCreateOpen(false)}>
-          <div className="bg-white dark:bg-tech-dark w-full max-w-md rounded-xl shadow-2xl p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-theme-shadow/40 p-4" onClick={() => !saving && setCreateOpen(false)}>
+          <div className="bg-theme-surface w-full max-w-md rounded-xl shadow-2xl p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">新建用户</h3>
-              <button onClick={() => !saving && setCreateOpen(false)} className="text-gray-400 hover:text-gray-600"><X className="w-5 h-5" /></button>
+              <h3 className="text-lg font-semibold text-theme-text">新建用户</h3>
+              <button onClick={() => !saving && setCreateOpen(false)} className="text-theme-textMuted hover:text-theme-text"><X className="w-5 h-5" /></button>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">用户名 *</label>
+              <label className="block text-sm font-medium text-theme-text mb-1">用户名 *</label>
               <input className={inputCls} value={createForm.username} onChange={(e) => setCreateForm({ ...createForm, username: e.target.value })} placeholder="用户名，3-100 位字母/数字/@ . - _）" />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">邮箱 *</label>
+              <label className="block text-sm font-medium text-theme-text mb-1">邮箱 *</label>
               <input className={inputCls} value={createForm.email} onChange={(e) => setCreateForm({ ...createForm, email: e.target.value })} placeholder="name@example.com" />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">密码 *</label>
+              <label className="block text-sm font-medium text-theme-text mb-1">密码 *</label>
               <input type="password" className={inputCls} value={createForm.password} onChange={(e) => setCreateForm({ ...createForm, password: e.target.value })} placeholder="至少 6 位" />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">角色</label>
+              <label className="block text-sm font-medium text-theme-text mb-1">角色</label>
               <select className={inputCls} value={createForm.role} onChange={(e) => setCreateForm({ ...createForm, role: e.target.value })}>
                 <option value="admin">管理员</option>
                 <option value="editor">编辑</option>
@@ -402,17 +402,17 @@ export default function AdminUsersPage() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">姓</label>
+                <label className="block text-sm font-medium text-theme-text mb-1">姓</label>
                 <input className={inputCls} value={createForm.lastName} onChange={(e) => setCreateForm({ ...createForm, lastName: e.target.value })} />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">名</label>
+                <label className="block text-sm font-medium text-theme-text mb-1">名</label>
                 <input className={inputCls} value={createForm.firstName} onChange={(e) => setCreateForm({ ...createForm, firstName: e.target.value })} />
               </div>
             </div>
             <div className="flex justify-end gap-3 pt-2">
               <button onClick={() => !saving && setCreateOpen(false)} className="px-4 py-2 rounded-lg border border-theme-divider text-theme-textSecondary hover:bg-theme-surfaceAlt transition">取消</button>
-              <button onClick={handleCreate} disabled={saving} className="inline-flex items-center px-4 py-2 rounded-lg bg-tech-accent text-white hover:bg-tech-accent/90 transition disabled:opacity-60">
+              <button onClick={handleCreate} disabled={saving} className="inline-flex items-center px-4 py-2 rounded-lg bg-semantic-cta-primary text-semantic-cta-text hover:shadow-md transition disabled:cursor-not-allowed disabled:bg-theme-surfaceAlt disabled:text-theme-textMuted">
                 <Check className="w-4 h-4 mr-1" />{saving ? '创建中…' : '创建'}
               </button>
             </div>
@@ -422,13 +422,13 @@ export default function AdminUsersPage() {
 
       {/* 活动记录弹窗 */}
       {activityUser && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4" onClick={() => setActivityUser(null)}>
-          <div className="bg-white dark:bg-tech-dark w-full max-w-2xl rounded-xl shadow-2xl p-6 space-y-4 max-h-[80vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-theme-shadow/40 p-4" onClick={() => setActivityUser(null)}>
+          <div className="bg-theme-surface w-full max-w-2xl rounded-xl shadow-2xl p-6 space-y-4 max-h-[80vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">活动记录 - {activityUser.username}</h3>
-              <button onClick={() => setActivityUser(null)} className="text-gray-400 hover:text-gray-600"><X className="w-5 h-5" /></button>
+              <h3 className="text-lg font-semibold text-theme-text">活动记录 - {activityUser.username}</h3>
+              <button onClick={() => setActivityUser(null)} className="text-theme-textMuted hover:text-theme-text"><X className="w-5 h-5" /></button>
             </div>
-            <div className="overflow-y-auto divide-y divide-gray-100 dark:divide-white/10">
+            <div className="overflow-y-auto divide-y divide-theme-divider">
               {activityLoading && (
                 <p className="py-8 text-center text-sm text-theme-textSecondary">加载中...</p>
               )}
@@ -438,10 +438,10 @@ export default function AdminUsersPage() {
               {activityLogs.map((log) => (
                 <div key={log.id} className="py-3">
                   <div className="flex items-center justify-between gap-3">
-                    <span className="text-sm font-medium text-gray-900 dark:text-white">{log.description || log.action}</span>
-                    <span className="text-xs text-gray-400 whitespace-nowrap">{fmtDate(log.created_at)}</span>
+                    <span className="text-sm font-medium text-theme-text">{log.description || log.action}</span>
+                    <span className="text-xs text-theme-textMuted whitespace-nowrap">{fmtDate(log.created_at)}</span>
                   </div>
-                  <div className="mt-1 flex items-center gap-2 text-xs text-gray-400">
+                  <div className="mt-1 flex items-center gap-2 text-xs text-theme-textMuted">
                     <span>{log.action}</span>
                     {log.resource_type && <span>· {log.resource_type}</span>}
                     {log.ip_address && <span>· {log.ip_address}</span>}

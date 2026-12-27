@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useMemo } from 'react'
+﻿import React, { useState, useEffect } from 'react'
 import type { ReactNode } from 'react'
 import Head from 'next/head'
 import Link from 'next/link'
@@ -26,8 +26,7 @@ import {
   Users
 } from 'lucide-react'
 import { authApi, clearAccessToken, getAccessToken, setAccessToken } from '@/utils/api'
-import { getThemeById, defaultTheme, resolveBackgroundEffect, type ThemeBackgroundChoice } from '@/styles/themes'
-import BackgroundRenderer from '@/components/theme-backgrounds/BackgroundRenderer'
+import AdminBackground from '@/components/admin/AdminBackground'
 import { useSettings } from '@/contexts/SettingsContext'
 import type { User as UserType } from '@/types'
 import UserProfileModal from '@/components/UserProfileModal'
@@ -150,7 +149,7 @@ export default function AdminLayout({
   // 强调色实心圆头像
   const Avatar = ({ size = 'w-8 h-8', text = 'text-sm' }: { size?: string; text?: string }) => (
     <div
-      className={`${size} rounded-full flex items-center justify-center text-white select-none ${text}`}
+      className={`${size} rounded-full flex items-center justify-center text-theme-accentContrast select-none ${text}`}
       style={{ backgroundColor: 'var(--color-accent)' }}
     >
       {userInitial}
@@ -223,15 +222,6 @@ export default function AdminLayout({
   }
 
   const { settings } = useSettings()
-  const currentThemeId = settings?.site_theme
-  const activeTheme = useMemo(() => getThemeById(currentThemeId || defaultTheme.id), [currentThemeId])
-  const backgroundPreference: ThemeBackgroundChoice = (settings?.theme_background || 'theme-default') as ThemeBackgroundChoice
-  const resolvedBackground = useMemo(
-    () => resolveBackgroundEffect(activeTheme, backgroundPreference),
-    [activeTheme, backgroundPreference]
-  )
-  const isThemeDefaultBg = backgroundPreference === 'theme-default'
-  const backgroundEffect = isThemeDefaultBg ? undefined : resolvedBackground
   const visibleMenuItems = menuItems.filter((item) => !item.adminOnly || user?.role === 'admin')
   const activeMenuHref = visibleMenuItems.reduce((activeHref, { href }) => {
     const matchesRoute = router.pathname === href || router.pathname.startsWith(`${href}/`)
@@ -275,13 +265,9 @@ export default function AdminLayout({
         <meta name="robots" content="noindex,nofollow" />
       </Head>
 
-      <div className="relative min-h-screen overflow-hidden">
-        <BackgroundRenderer effect={backgroundEffect} />
-        <div
-          className={`admin-shell relative z-990 min-h-screen text-theme-text transition-colors ${
-            isThemeDefaultBg ? 'bg-semantic-mutedBg' : 'bg-transparent'
-          }`}
-        >
+      <div className="relative isolate min-h-screen overflow-clip bg-theme-background text-theme-text">
+        <AdminBackground />
+        <div className="admin-shell relative min-h-screen">
         <aside
           id="admin-sidebar"
           className={`${styles.sidebar} fixed inset-y-0 left-0 z-[1210] flex w-64 max-w-full flex-col border-r shadow-lg transition-[transform,visibility] duration-200 motion-reduce:transition-none lg:visible lg:z-50 lg:translate-x-0 lg:shadow-none ${
@@ -295,8 +281,10 @@ export default function AdminLayout({
               onClick={() => setIsSidebarOpen(false)}
               className="flex min-w-0 items-center gap-3 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--color-accent)]"
             >
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-r from-primary to-accent shadow-md">
-                {logoSrc ? <img src={logoSrc} alt="" className="max-h-6 max-w-6 object-contain" /> : null}
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--color-logo-surface)] shadow-sm">
+                {logoSrc ? <img src={logoSrc} alt="" className="max-h-6 max-w-6 object-contain" /> : (
+                  <span className="flex h-full w-full items-center justify-center rounded-lg bg-theme-accent font-semibold text-theme-accentContrast">{siteName.slice(0, 1)}</span>
+                )}
               </div>
               {siteName ? <span className="truncate text-base font-semibold text-[color:var(--color-text-primary)]">{siteName}</span> : null}
             </Link>
@@ -305,7 +293,7 @@ export default function AdminLayout({
               type="button"
               aria-label="关闭侧栏"
               onClick={() => setIsSidebarOpen(false)}
-              className="shrink-0 rounded-lg p-2 text-[color:var(--color-text-secondary)] transition-colors hover:bg-sky-500/10 hover:text-[color:var(--color-text-primary)] lg:hidden"
+              className="shrink-0 rounded-lg p-2 text-[color:var(--color-text-secondary)] transition-colors hover:bg-theme-surfaceAlt hover:text-[color:var(--color-text-primary)] lg:hidden"
             >
               <X className="w-5 h-5" />
             </button>
@@ -337,7 +325,7 @@ export default function AdminLayout({
 
         <div className="lg:pl-64">
           {/* 顶部导航栏*/}
-          <header className="bg-transparent h-16 shadow-sm relative z-999">
+          <header className="h-16 border-b border-theme-divider bg-semantic-panel/90 backdrop-blur-xl relative z-40">
             <div className="flex items-center justify-between h-full px-6">
               {/* 移动端菜单按钮*/}
               <button
@@ -346,7 +334,7 @@ export default function AdminLayout({
                 aria-controls="admin-sidebar"
                 aria-expanded={isSidebarOpen}
                 onClick={() => setIsSidebarOpen(true)}
-                className="rounded-lg p-2 text-[color:var(--color-text-secondary)] transition-colors hover:bg-sky-500/10 hover:text-[color:var(--color-text-primary)] lg:hidden"
+                className="rounded-lg p-2 text-[color:var(--color-text-secondary)] transition-colors hover:bg-theme-surfaceAlt hover:text-[color:var(--color-text-primary)] lg:hidden"
               >
                 <Menu className="w-6 h-6" />
               </button>
@@ -407,7 +395,7 @@ export default function AdminLayout({
 
                         <button
                           onClick={handleLogout}
-                          className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-[rgba(var(--color-text-muted-rgb),0.1)] flex items-center space-x-2 transition-colors"
+                          className="w-full text-left px-4 py-2 text-sm text-theme-error hover:bg-[rgba(var(--color-text-muted-rgb),0.1)] flex items-center space-x-2 transition-colors"
                         >
                           <LogOut className="w-4 h-4" />
                           <span>退出登录</span>
@@ -421,7 +409,7 @@ export default function AdminLayout({
           </header>
 
           {/* 页面内容 */}
-          <main className="p-6">
+          <main className="p-4 sm:p-6">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -435,7 +423,7 @@ export default function AdminLayout({
         {/* 移动端遮罩*/}
         {isSidebarOpen && (
           <div
-            className="fixed inset-0 z-[1205] bg-black/50 lg:hidden"
+            className="fixed inset-0 z-[1205] bg-theme-shadow/50 lg:hidden"
             onClick={() => setIsSidebarOpen(false)}
           />
         )}

@@ -1,3 +1,4 @@
+import { cleanSvg } from '@/components/PageHtml'
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { X, Search, Folder, Image as ImageIcon, FileText, Loader2 } from 'lucide-react'
 import toast from 'react-hot-toast'
@@ -425,11 +426,11 @@ const AssetPickerModal = ({
     return (
       <div
         className="w-full h-full flex items-center justify-center"
-        style={{ color: 'var(--color-text-primary, #e2e8f0)', lineHeight: 0 }}
+        style={{ color: 'var(--color-text-primary)', lineHeight: 0 }}
       >
         <div
           className="w-20 h-20 flex items-center justify-center [&>svg]:w-full [&>svg]:h-full [&>svg]:max-w-full [&>svg]:max-h-full [&>svg]:object-contain"
-          dangerouslySetInnerHTML={{ __html: markup }}
+          dangerouslySetInnerHTML={{ __html: cleanSvg(markup) }}
         />
       </div>
     )
@@ -442,7 +443,7 @@ const AssetPickerModal = ({
       <button
         className={`flex items-center w-full px-2 py-1 text-sm rounded ${
           currentFolder[activeSource] === folder.path
-            ? 'bg-tech-accent text-white'
+            ? 'bg-semantic-cta-primary text-semantic-cta-text'
             : 'text-theme-textSecondary hover:bg-theme-surface'
         }`}
         style={{ paddingLeft: `${level * 12 + 8}px` }}
@@ -460,10 +461,9 @@ const AssetPickerModal = ({
   )
 
   return (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black bg-opacity-50">
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-theme-shadow/50">
       <div
-        className="w-full max-w-5xl rounded-2xl shadow-2xl max-h-[90vh] overflow-hidden text-theme-text border border-semantic-panelBorder"
-        style={{ backgroundColor: 'var(--semantic-panel-bg, #0f172a)' }}
+        className="w-full max-w-5xl rounded-2xl shadow-2xl max-h-[90vh] overflow-hidden text-theme-text border border-semantic-panelBorder bg-semantic-panel"
       >
         <div className="flex items-center justify-between px-6 py-4 border-b border-semantic-dividerStrong bg-theme-surfaceAlt">
           <div>
@@ -481,7 +481,7 @@ const AssetPickerModal = ({
               key={source}
               className={`px-4 py-2 rounded-full text-sm font-medium ${
                 activeSource === source
-                  ? 'bg-tech-accent text-white shadow-[0_6px_18px_rgba(14,165,233,0.35)]'
+                  ? 'bg-semantic-cta-primary text-semantic-cta-text shadow-md'
                   : 'bg-theme-surfaceAlt text-theme-textSecondary hover:text-theme-text'
               }`}
               onClick={() => setActiveSource(source)}
@@ -500,7 +500,7 @@ const AssetPickerModal = ({
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="搜索素材名（含子目录）..."
-                className="w-full pl-10 pr-4 py-2 border border-theme-divider rounded-lg bg-theme-surface text-theme-text theme-input focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+                className="w-full pl-10 pr-4 py-2 border border-theme-divider rounded-lg bg-theme-surface text-theme-text theme-input focus:ring-2 focus:ring-theme-accent focus:border-transparent"
               />
             </div>
             <div className="flex items-center gap-2 text-xs text-theme-textSecondary">
@@ -515,21 +515,13 @@ const AssetPickerModal = ({
                     [activeSource]: { ...prev[activeSource], page: 1 }
                   }))
                 }}
-                className="px-3 py-1 border border-theme-divider rounded bg-theme-surface text-theme-textSecondary focus:ring-2 focus:ring-tech-accent focus:border-transparent"
-                style={{
-                  backgroundColor: 'var(--semantic-panel-bg, var(--color-surface, #0f172a))',
-                  color: 'var(--color-text-primary, #e2e8f0)',
-                  borderColor: 'var(--semantic-panel-border, var(--color-border, #334155))'
-                }}
+                className="px-3 py-1 border border-semantic-panelBorder rounded bg-semantic-panel text-theme-text focus:ring-2 focus:ring-theme-accent focus:border-transparent"
               >
                 {pageLimitOptions.map(limit => (
                   <option
                     key={limit}
                     value={limit}
-                    style={{
-                      backgroundColor: 'var(--semantic-panel-bg, var(--color-surface, #0f172a))',
-                      color: 'var(--color-text-primary, #e2e8f0)'
-                    }}
+                    className="bg-semantic-panel text-theme-text"
                   >
                     {limit} 项/页
                   </option>
@@ -544,7 +536,7 @@ const AssetPickerModal = ({
                   }
                   fileInputRef.current?.click()
                 }}
-                className="ml-3 inline-flex items-center px-3 py-2 text-xs rounded border border-theme-divider bg-theme-surface text-theme-textSecondary hover:text-theme-text hover:bg-theme-surfaceAlt transition-colors disabled:opacity-50"
+                className="ml-3 inline-flex items-center px-3 py-2 text-xs rounded border border-theme-divider bg-theme-surface text-theme-textSecondary hover:text-theme-text hover:bg-theme-surfaceAlt transition-colors disabled:cursor-not-allowed disabled:bg-theme-surfaceAlt disabled:text-theme-textMuted"
                 disabled={isUploading}
               >
                 {isUploading ? `上传中 ${uploadProgress}%` : '上传素材'}
@@ -563,7 +555,7 @@ const AssetPickerModal = ({
         <div className="px-6 pb-6 flex gap-4 max-h-[60vh]">
           <div
             className="w-64 rounded-lg border border-theme-divider p-3 overflow-y-auto"
-            style={{ backgroundColor: 'var(--semantic-muted-bg, var(--semantic-panel-bg, #0f172a))' }}
+            style={{ backgroundColor: 'var(--semantic-muted-bg)' }}
           >
             <h3 className="text-sm font-semibold text-theme-text mb-3 flex items-center">
               <Folder className="w-4 h-4 mr-2" />
@@ -583,7 +575,7 @@ const AssetPickerModal = ({
 
           <div
             className="flex-1 rounded-lg border border-theme-divider p-4 overflow-y-auto"
-            style={{ backgroundColor: 'var(--semantic-muted-bg, var(--semantic-panel-bg, #0f172a))' }}
+            style={{ backgroundColor: 'var(--semantic-muted-bg)' }}
           >
             {isLoadingFiles ? (
               <div className="flex items-center justify-center h-full text-theme-textSecondary">
@@ -605,7 +597,7 @@ const AssetPickerModal = ({
                       key={file.path || file.url}
                       className={`relative bg-theme-surface rounded-xl border ${
                         isSelected
-                          ? 'border-tech-accent ring-2 ring-tech-accent/40'
+                          ? 'border-theme-accent ring-2 ring-theme-accent/40'
                           : 'border-theme-divider'
                       } shadow-sm hover:shadow transition-shadow overflow-hidden text-left`}
                       onClick={() => {
@@ -621,7 +613,7 @@ const AssetPickerModal = ({
                         <div
                           className={`absolute top-2 right-2 w-5 h-5 rounded-full border flex items-center justify-center text-xs ${
                             isSelected
-                              ? 'bg-tech-accent border-tech-accent text-white'
+                              ? 'bg-semantic-cta-primary border-semantic-cta-primary text-semantic-cta-text'
                               : 'bg-theme-surface border-theme-divider text-theme-textSecondary'
                           }`}
                         >
@@ -663,14 +655,14 @@ const AssetPickerModal = ({
                 <span className="text-xs text-theme-textSecondary">已选择 {selectedCount} 个素材</span>
                 <div className="space-x-2">
                   <button
-                    className="px-3 py-1 text-sm border border-theme-divider rounded bg-theme-surface text-theme-textSecondary hover:text-theme-text disabled:opacity-50"
+                    className="px-3 py-1 text-sm border border-theme-divider rounded bg-theme-surface text-theme-textSecondary hover:text-theme-text disabled:cursor-not-allowed disabled:bg-theme-surfaceAlt disabled:text-theme-textMuted"
                     onClick={() => setMultiSelection({})}
                     disabled={selectedCount === 0}
                   >
                     清空
                   </button>
                   <button
-                    className="px-3 py-1 text-sm bg-tech-accent text-white rounded disabled:opacity-50"
+                    className="px-3 py-1 text-sm bg-semantic-cta-primary text-semantic-cta-text rounded disabled:cursor-not-allowed disabled:bg-theme-surfaceAlt disabled:text-theme-textMuted"
                     onClick={handleConfirmMultiSelect}
                     disabled={selectedCount === 0 || !onSelectMultiple}
                   >
@@ -686,14 +678,14 @@ const AssetPickerModal = ({
               </span>
               <div className="space-x-2">
                 <button
-                  className="px-3 py-1 text-sm border border-theme-divider rounded bg-theme-surface text-theme-textSecondary hover:text-theme-text disabled:opacity-50"
+                  className="px-3 py-1 text-sm border border-theme-divider rounded bg-theme-surface text-theme-textSecondary hover:text-theme-text disabled:cursor-not-allowed disabled:bg-theme-surfaceAlt disabled:text-theme-textMuted"
                   onClick={() => handlePageChange('prev')}
                   disabled={meta[activeSource].page <= 1}
                 >
                   上一页
                 </button>
                 <button
-                  className="px-3 py-1 text-sm border border-theme-divider rounded bg-theme-surface text-theme-textSecondary hover:text-theme-text disabled:opacity-50"
+                  className="px-3 py-1 text-sm border border-theme-divider rounded bg-theme-surface text-theme-textSecondary hover:text-theme-text disabled:cursor-not-allowed disabled:bg-theme-surfaceAlt disabled:text-theme-textMuted"
                   onClick={() => handlePageChange('next')}
                   disabled={meta[activeSource].page >= meta[activeSource].totalPages}
                 >

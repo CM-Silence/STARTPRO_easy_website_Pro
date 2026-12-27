@@ -97,11 +97,11 @@ export default function ChangePasswordModal({ isOpen, onClose, onPasswordChanged
   return (
     <div className="fixed inset-0 z-[1300] overflow-y-auto">
       <div className="flex items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
-        <div className="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" onClick={closeModal} />
+        <div className="fixed inset-0 bg-theme-shadow/50 transition-opacity" onClick={closeModal} />
 
-        <div className="inline-block align-bottom bg-white border border-gray-200 rounded-lg text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+        <div className="inline-block align-bottom bg-theme-surface border border-theme-divider rounded-lg text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
           <form onSubmit={handleSubmit(onSubmit)}>
-            <div className="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+            <div className="bg-theme-surface px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-lg leading-6 font-medium text-theme-text">
                   修改密码
@@ -142,7 +142,7 @@ export default function ChangePasswordModal({ isOpen, onClose, onPasswordChanged
                     </button>
                   </div>
                   {errors.currentPassword && (
-                    <p className="mt-1 text-sm text-red-600">{errors.currentPassword.message}</p>
+                    <p className="mt-1 text-sm text-theme-error">{errors.currentPassword.message}</p>
                   )}
                 </div>
 
@@ -173,7 +173,7 @@ export default function ChangePasswordModal({ isOpen, onClose, onPasswordChanged
                     </button>
                   </div>
                   {errors.newPassword && (
-                    <p className="mt-1 text-sm text-red-600">{errors.newPassword.message}</p>
+                    <p className="mt-1 text-sm text-theme-error">{errors.newPassword.message}</p>
                   )}
 
                   {/* 密码强度指示器 */}
@@ -186,51 +186,51 @@ export default function ChangePasswordModal({ isOpen, onClose, onPasswordChanged
                       <div className="space-y-1">
                         <div className="flex items-center text-xs">
                           {passwordValidation.minLength ? (
-                            <Check className="w-3 h-3 text-green-500 mr-1" />
+                            <Check className="w-3 h-3 text-theme-success mr-1" />
                           ) : (
-                            <X className="w-3 h-3 text-red-500 mr-1" />
+                            <X className="w-3 h-3 text-theme-error mr-1" />
                           )}
-                          <span className={passwordValidation.minLength ? 'text-green-600' : 'text-red-600'}>
+                          <span className={passwordValidation.minLength ? 'text-theme-success' : 'text-theme-error'}>
                             至少6个字符
                           </span>
                         </div>
                         <div className="flex items-center text-xs">
                           {passwordValidation.hasUpperCase ? (
-                            <Check className="w-3 h-3 text-green-500 mr-1" />
+                            <Check className="w-3 h-3 text-theme-success mr-1" />
                           ) : (
-                            <X className="w-3 h-3 text-red-500 mr-1" />
+                            <X className="w-3 h-3 text-theme-error mr-1" />
                           )}
-                          <span className={passwordValidation.hasUpperCase ? 'text-green-600' : 'text-red-600'}>
+                          <span className={passwordValidation.hasUpperCase ? 'text-theme-success' : 'text-theme-error'}>
                             包含大写字母
                           </span>
                         </div>
                         <div className="flex items-center text-xs">
                           {passwordValidation.hasLowerCase ? (
-                            <Check className="w-3 h-3 text-green-500 mr-1" />
+                            <Check className="w-3 h-3 text-theme-success mr-1" />
                           ) : (
-                            <X className="w-3 h-3 text-red-500 mr-1" />
+                            <X className="w-3 h-3 text-theme-error mr-1" />
                           )}
-                          <span className={passwordValidation.hasLowerCase ? 'text-green-600' : 'text-red-600'}>
+                          <span className={passwordValidation.hasLowerCase ? 'text-theme-success' : 'text-theme-error'}>
                             包含小写字母
                           </span>
                         </div>
                         <div className="flex items-center text-xs">
                           {passwordValidation.hasNumbers ? (
-                            <Check className="w-3 h-3 text-green-500 mr-1" />
+                            <Check className="w-3 h-3 text-theme-success mr-1" />
                           ) : (
-                            <X className="w-3 h-3 text-red-500 mr-1" />
+                            <X className="w-3 h-3 text-theme-error mr-1" />
                           )}
-                          <span className={passwordValidation.hasNumbers ? 'text-green-600' : 'text-red-600'}>
+                          <span className={passwordValidation.hasNumbers ? 'text-theme-success' : 'text-theme-error'}>
                             包含数字
                           </span>
                         </div>
                         <div className="flex items-center text-xs">
                           {passwordValidation.hasSpecialChar ? (
-                            <Check className="w-3 h-3 text-green-500 mr-1" />
+                            <Check className="w-3 h-3 text-theme-success mr-1" />
                           ) : (
-                            <X className="w-3 h-3 text-red-500 mr-1" />
+                            <X className="w-3 h-3 text-theme-error mr-1" />
                           )}
-                          <span className={passwordValidation.hasSpecialChar ? 'text-green-600' : 'text-red-600'}>
+                          <span className={passwordValidation.hasSpecialChar ? 'text-theme-success' : 'text-theme-error'}>
                             包含特殊字符
                           </span>
                         </div>
@@ -266,24 +266,24 @@ export default function ChangePasswordModal({ isOpen, onClose, onPasswordChanged
                     </button>
                   </div>
                   {errors.confirmPassword && (
-                    <p className="mt-1 text-sm text-red-600">{errors.confirmPassword.message}</p>
+                    <p className="mt-1 text-sm text-theme-error">{errors.confirmPassword.message}</p>
                   )}
                 </div>
               </div>
             </div>
 
-            <div className="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
+            <div className="bg-theme-surfaceAlt px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-tech-accent text-base font-medium text-white hover:bg-tech-secondary focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-tech-accent sm:ml-3 sm:w-auto sm:text-sm disabled:opacity-50"
+                className="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-semantic-cta-primary text-base font-medium text-semantic-cta-text hover:shadow-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-theme-accent sm:ml-3 sm:w-auto sm:text-sm disabled:cursor-not-allowed disabled:bg-theme-surfaceAlt disabled:text-theme-textMuted"
               >
                 {isSubmitting ? '修改中...' : '修改密码'}
               </button>
               <button
                 type="button"
                 onClick={closeModal}
-                className="mt-3 w-full inline-flex justify-center rounded-md border border-gray-200 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-tech-accent sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm"
+                className="mt-3 w-full inline-flex justify-center rounded-md border border-theme-divider shadow-sm px-4 py-2 bg-theme-surface text-base font-medium text-theme-text hover:bg-theme-surfaceAlt focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-theme-accent sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm"
               >
                 取消
               </button>

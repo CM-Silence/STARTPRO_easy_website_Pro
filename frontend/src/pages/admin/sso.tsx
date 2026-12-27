@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/router'
 import Head from 'next/head'
 import { motion } from 'framer-motion'
+import AdminBackground from '@/components/admin/AdminBackground'
 
 // Keycloak SSO 中转页：用一次性 code 换取本地会话后跳转后台
 // 错误码 → 用户提示文案
@@ -63,19 +64,17 @@ export default function AdminSsoCallback() {
         <meta name="robots" content="noindex,nofollow" />
       </Head>
 
-      <div className="min-h-screen bg-tech-dark flex items-center justify-center py-12 px-4">
-        <div className="absolute inset-0 overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-br from-tech-dark via-tech-darker to-tech-dark"></div>
-        </div>
+      <div className="relative isolate min-h-screen bg-theme-background text-theme-text flex items-center justify-center py-12 px-4">
+        <AdminBackground />
 
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
-          className="relative z-10 bg-white rounded-2xl shadow-2xl p-10 max-w-md w-full text-center"
+          className="relative z-10 bg-semantic-panel rounded-2xl border border-semantic-panelBorder shadow-xl p-10 max-w-md w-full text-center"
         >
-          <div className="mx-auto mb-6 h-12 w-12 rounded-full border-4 border-gray-200 border-t-tech-accent animate-spin"></div>
-          <p className="text-gray-700 font-medium">{message}</p>
+          <div className="mx-auto mb-6 h-12 w-12 rounded-full border-4 border-theme-divider border-t-theme-accent animate-spin"></div>
+          <p className="text-theme-text font-medium">{message}</p>
         </motion.div>
       </div>
     </>

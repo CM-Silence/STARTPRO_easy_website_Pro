@@ -15,7 +15,7 @@ const StatusPill = ({ status }: { status: string }) => (
     className={`px-2 py-1 rounded text-xs ${
       status === 'read'
         ? 'bg-theme-surfaceAlt text-theme-textSecondary'
-        : 'bg-emerald-500/20 text-emerald-600'
+        : 'bg-theme-surfaceAlt text-theme-success'
     }`}
   >
     {status === 'read' ? '已读' : '未读'}
@@ -24,8 +24,8 @@ const StatusPill = ({ status }: { status: string }) => (
 
 const EmailStatus = ({ result }: { result?: string | null }) => {
   if (!result) return <span className="px-2 py-1 rounded text-xs border border-theme-divider text-theme-textSecondary">未发送</span>
-  if (result === 'success') return <span className="px-2 py-1 rounded text-xs bg-blue-500/20 text-blue-600">已发送</span>
-  return <span className="px-2 py-1 rounded text-xs bg-red-500/20 text-red-600">失败</span>
+  if (result === 'success') return <span className="px-2 py-1 rounded text-xs bg-theme-surfaceAlt text-theme-info">已发送</span>
+  return <span className="px-2 py-1 rounded text-xs bg-theme-surfaceAlt text-theme-error">失败</span>
 }
 
 const renderFieldList = (fields?: ContactMessageField[]) => {
@@ -176,7 +176,7 @@ export default function NotificationMessagesPage() {
             </select>
             <button
               onClick={handleFilter}
-              className="px-4 py-2 rounded-lg bg-tech-accent text-white hover:bg-tech-accent/90"
+              className="px-4 py-2 rounded-lg bg-semantic-cta-primary text-semantic-cta-text hover:shadow-md"
             >
               筛选
             </button>
@@ -226,7 +226,7 @@ export default function NotificationMessagesPage() {
                         onClick={() => resend(msg.id)}
                       >重发</button>
                       <button
-                        className="px-2 py-1 text-sm border border-red-200 text-red-600 rounded-lg hover:bg-red-50"
+                        className="px-2 py-1 text-sm border border-theme-error/30 text-theme-error rounded-lg hover:bg-theme-surface"
                         onClick={() => deleteMessage(msg.id)}
                       >删除</button>
                     </td>
@@ -241,13 +241,13 @@ export default function NotificationMessagesPage() {
             <span>共 {total} 条</span>
             <div className="flex items-center gap-2">
               <button
-                className="px-3 py-1 text-sm border border-theme-divider rounded-lg disabled:opacity-50"
+                className="px-3 py-1 text-sm border border-theme-divider rounded-lg disabled:cursor-not-allowed disabled:bg-theme-surfaceAlt disabled:text-theme-textMuted"
                 disabled={page <= 1}
                 onClick={() => fetchList({ page: page - 1 })}
               >上一页</button>
               <span>{page} / {totalPages}</span>
               <button
-                className="px-3 py-1 text-sm border border-theme-divider rounded-lg disabled:opacity-50"
+                className="px-3 py-1 text-sm border border-theme-divider rounded-lg disabled:cursor-not-allowed disabled:bg-theme-surfaceAlt disabled:text-theme-textMuted"
                 disabled={page >= totalPages}
                 onClick={() => fetchList({ page: page + 1 })}
               >下一页</button>
@@ -268,13 +268,13 @@ export default function NotificationMessagesPage() {
                   onClick={() => setSelected(null)}
                 >关闭</button>
                 <button
-                  className="px-3 py-2 text-sm bg-tech-accent text-white rounded-lg hover:bg-tech-accent/90"
+                  className="px-3 py-2 text-sm bg-semantic-cta-primary text-semantic-cta-text rounded-lg hover:shadow-md"
                   onClick={() => markStatus(selected.id, selected.status === 'read' ? 'new' : 'read')}
                 >
                   {selected.status === 'read' ? '标为未读' : '标记已读'}
                 </button>
                 <button
-                  className="px-3 py-2 text-sm border border-red-200 text-red-600 rounded-lg hover:bg-red-50"
+                  className="px-3 py-2 text-sm border border-theme-error/30 text-theme-error rounded-lg hover:bg-theme-surface"
                   onClick={() => deleteMessage(selected.id)}
                 >删除</button>
               </div>

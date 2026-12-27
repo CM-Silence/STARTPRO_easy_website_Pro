@@ -128,16 +128,17 @@ export default function AdminAuthMethodsPage() {
   }
 
   const inputCls =
-    'w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-tech-dark text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-tech-accent focus:border-transparent'
+    'w-full px-3 py-2 rounded-lg border border-theme-border bg-theme-surface text-theme-text text-sm focus:ring-2 focus:ring-theme-accent focus:border-transparent'
 
   const renderToggle = (checked: boolean, onChange: () => void, disabled = false) => (
     <button
       type="button"
       onClick={onChange}
+      aria-pressed={checked}
       disabled={disabled}
-      className={`w-10 h-5 rounded-full relative transition-colors shrink-0 cursor-pointer ${disabled ? 'opacity-60 cursor-not-allowed' : ''} ${checked ? 'bg-emerald-500' : 'bg-gray-300'}`}
+      className={`w-10 h-5 rounded-full relative transition-colors shrink-0 cursor-pointer ${disabled ? 'opacity-60 cursor-not-allowed' : ''} ${checked ? 'bg-theme-accent' : 'bg-theme-textMuted'}`}
     >
-      <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full transition-all ${checked ? 'left-5' : 'left-0.5'}`} />
+      <span className={`absolute top-0.5 w-4 h-4 bg-theme-surface rounded-full transition-all ${checked ? 'left-5' : 'left-0.5'}`} />
     </button>
   )
 
@@ -151,7 +152,7 @@ export default function AdminAuthMethodsPage() {
         <button
           onClick={() => fetchMethods(selectedKey)}
           disabled={loading}
-          className="inline-flex items-center px-3 py-2 rounded-md border border-theme-divider text-theme-textSecondary hover:bg-theme-surfaceAlt transition text-sm disabled:opacity-50"
+          className="inline-flex items-center px-3 py-2 rounded-md border border-theme-divider text-theme-textSecondary hover:bg-theme-surfaceAlt transition text-sm disabled:cursor-not-allowed disabled:bg-theme-surfaceAlt disabled:text-theme-textMuted"
         >
           <RefreshCw className={`w-4 h-4 mr-1 ${loading ? 'animate-spin' : ''}`} />刷新
         </button>
@@ -167,7 +168,7 @@ export default function AdminAuthMethodsPage() {
                 onClick={() => setSelectedKey(m.key)}
                 className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition ${
                   m.key === selectedKey
-                    ? 'bg-semantic-hero-accent/20 text-theme-text border border-semantic-hero-accent/50'
+                    ? 'bg-semantic-tagBg text-semantic-tagText border border-theme-accent/50'
                     : 'text-theme-textSecondary hover:text-theme-text hover:bg-theme-surfaceAlt/80 border border-transparent'
                 }`}
               >
@@ -190,12 +191,12 @@ export default function AdminAuthMethodsPage() {
           <div className="relative mt-3" ref={addMenuRef}>
             <button
               onClick={() => setAddMenuOpen((v) => !v)}
-              className="w-full inline-flex items-center justify-center px-3 py-2 rounded-lg border border-dashed border-theme-divider text-theme-textSecondary hover:text-theme-text hover:border-tech-accent transition text-sm"
+              className="w-full inline-flex items-center justify-center px-3 py-2 rounded-lg border border-dashed border-theme-divider text-theme-textSecondary hover:text-theme-text hover:border-theme-accent transition text-sm"
             >
               <Plus className="w-4 h-4 mr-1" />新增登录方法
             </button>
             {addMenuOpen && (
-              <div className="absolute z-20 bottom-full mb-1 w-full bg-white dark:bg-tech-dark border border-theme-divider rounded-lg shadow-xl overflow-hidden">
+              <div className="absolute z-20 bottom-full mb-1 w-full bg-theme-surface border border-theme-divider rounded-lg shadow-xl overflow-hidden">
                 <button
                   onClick={handleAddKeycloak}
                   className="w-full flex items-center gap-2 px-3 py-2.5 text-sm text-theme-text hover:bg-theme-surfaceAlt transition"
@@ -236,7 +237,7 @@ export default function AdminAuthMethodsPage() {
                   {selected.type === 'keycloak' && (
                     <button
                       onClick={handleDelete}
-                      className="p-2 rounded-md text-gray-400 hover:text-red-500 hover:bg-red-50 transition"
+                      className="p-2 rounded-md text-theme-textMuted hover:text-theme-error hover:bg-theme-surface transition"
                       title="删除此登录方法"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -279,9 +280,9 @@ export default function AdminAuthMethodsPage() {
                   <div className="flex items-center justify-between">
                     <h4 className="text-sm font-semibold text-theme-text">Keycloak 连接配置</h4>
                     {selected.configured ? (
-                      <span className="text-xs text-emerald-600">✓ 配置完整</span>
+                      <span className="text-xs text-theme-success">✓ 配置完整</span>
                     ) : (
-                      <span className="text-xs text-amber-600">⚠ 配置不完整，登录页不会显示此方法</span>
+                      <span className="text-xs text-theme-warning">⚠ 配置不完整，登录页不会显示此方法</span>
                     )}
                   </div>
                   <div>
@@ -361,7 +362,7 @@ export default function AdminAuthMethodsPage() {
                 <button
                   onClick={handleSave}
                   disabled={saving}
-                  className="inline-flex items-center px-4 py-2 rounded-lg bg-tech-accent text-white text-sm hover:bg-tech-accent/90 transition disabled:opacity-60"
+                  className="inline-flex items-center px-4 py-2 rounded-lg bg-semantic-cta-primary text-semantic-cta-text text-sm hover:shadow-md transition disabled:cursor-not-allowed disabled:bg-theme-surfaceAlt disabled:text-theme-textMuted"
                 >
                   {saving ? <RefreshCw className="w-4 h-4 mr-1 animate-spin" /> : <Check className="w-4 h-4 mr-1" />}
                   {saving ? '保存中…' : '保存'}
