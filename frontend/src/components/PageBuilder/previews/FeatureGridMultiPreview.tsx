@@ -1,6 +1,5 @@
 import React from 'react'
 import { TemplateComponent } from '@/types/templates'
-import { motion } from 'framer-motion'
 import { renderIconVisual, getIconColorStyle } from './common'
 import { HoverFX } from '@/components/motion'
 import { grabMotionSettings } from '@/styles/motion-presets'
@@ -20,43 +19,31 @@ export const FeatureGridMultiPreview: React.FC<{ component: TemplateComponent }>
 
   return (
     <div className={containerClass}>
-      <div className={componentClass}>
+      <div className={`card-deck ${componentClass}`}>
         {title && (
-          <motion.div
-            className="text-center mb-12"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-          >
-            <h2 className="text-4xl md:text-5xl font-bold mb-6 text-text-primary bg-clip-text text-transparent bg-gradient-to-r from-text-primary to-text-secondary">
+          <div className="text-center mb-12">
+            <h2 className="section-heading font-bold mb-6 text-text-primary">
               {title}
             </h2>
             {subtitle && (
-              <p className="text-xl text-text-secondary w-full leading-relaxed">
+              <p className="text-base md:text-xl text-text-secondary w-full leading-relaxed">
                 {subtitle}
               </p>
             )}
-          </motion.div>
+          </div>
         )}
 
-        <div className={`grid grid-cols-1 md:grid-cols-2 gap-8 items-stretch ${
-          parseInt(component.props.cardsPerRow) === 1 ? 'lg:grid-cols-1' :
-          parseInt(component.props.cardsPerRow) === 2 ? 'lg:grid-cols-2' :
-          parseInt(component.props.cardsPerRow) === 4 ? 'lg:grid-cols-4' :
-          parseInt(component.props.cardsPerRow) === 5 ? 'lg:grid-cols-5' :
-          parseInt(component.props.cardsPerRow) === 6 ? 'lg:grid-cols-6' :
-          'lg:grid-cols-3'
-        }`}>
+        <div className="feature-grid-multi-container" data-card-columns={component.props.cardsPerRow || 3}>
           {(features || []).map((feature: any, index: number) => (
             <HoverFX
               key={index}
               hover={hover}
-              duration={grabMotionSettings(component.props).hoverDuration}
-              className={`relative bg-color-surface p-6 rounded-2xl shadow-lg border border-color-border overflow-hidden flex flex-col ${hoverEnabled ? "group/card" : ""}`}
+              duration={hoverDuration}
+              className={`feature-multi-card relative bg-color-surface p-6 rounded-2xl shadow-sm border border-theme-border overflow-hidden flex flex-col ${hoverEnabled ? "group/card" : ""}`}
             >
               {/* 右上角装饰圆（与普通功能网格一致，悬浮特效门控） */}
               <div
-                className={`absolute top-0 right-0 w-20 h-20 bg-gradient-to-br from-primary/10 to-secondary/10 rounded-full -mr-10 -mt-10 pointer-events-none ${hoverEnabled ? 'group-hover/card:scale-150 transition-transform' : ''}`}
+                className={`absolute top-0 right-0 w-20 h-20 bg-gradient-to-br from-theme-primary/10 to-theme-secondary/10 rounded-full -mr-10 -mt-10 pointer-events-none ${hoverEnabled ? 'group-hover/card:scale-150 transition-transform' : ''}`}
                 style={hoverEnabled ? { transitionDuration: `${hoverDuration}s` } : undefined}
               />
 
@@ -87,7 +74,7 @@ export const FeatureGridMultiPreview: React.FC<{ component: TemplateComponent }>
                         })}
                       </span>
                     ) : (
-                      <svg className="w-4 h-4 shrink-0 mt-0.5" fill="none" stroke="#10b981" viewBox="0 0 24 24">
+                      <svg className="w-4 h-4 shrink-0 mt-0.5" fill="none" stroke="var(--color-success)" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
                       </svg>
                     )}

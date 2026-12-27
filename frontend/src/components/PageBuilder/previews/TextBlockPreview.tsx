@@ -1,3 +1,4 @@
+import { PageHtml } from '@/components/PageHtml'
 import React from 'react'
 import { TemplateComponent } from '@/types/templates'
 
@@ -20,12 +21,12 @@ export const TextBlockPreview: React.FC<{ component: TemplateComponent }> = ({ c
           </h2>
         )}
         {content ? (
-          <div
+          <PageHtml
             className={`text-block-content prose prose-lg max-w-none text-text-secondary leading-relaxed ${alignClass}`}
-            dangerouslySetInnerHTML={{ __html: content }}
+            html={content}
           />
         ) : (
-          <div className={`text-block-content text-text-tertiary italic ${alignClass}`}>在这里输入文本内容...</div>
+          <div className={`text-block-content text-text-muted italic ${alignClass}`}>在这里输入文本内容...</div>
         )}
       </div>
     </div>

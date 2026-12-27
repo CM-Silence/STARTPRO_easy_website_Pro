@@ -18,15 +18,15 @@ export const ServiceGridPreview: React.FC<{ component: TemplateComponent }> = ({
 
   return (
     <div className={containerClass}>
-      <div className={`p-8 rounded-lg shadow-sm ${backgroundColorOption === 'transparent' ? '' : 'bg-color-surface'}`}>
+      <div className={`card-deck p-8 rounded-lg shadow-sm ${backgroundColorOption === 'transparent' ? '' : 'bg-color-surface'}`}>
       <div className="text-center mb-12">
         <h2 className="text-3xl font-bold mb-4 text-text-primary">{title}</h2>
         {subtitle && <p className="text-lg text-text-secondary w-full">{subtitle}</p>}
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+      <div className="service-grid" data-card-columns="3">
         {displayServices.map((service: any, index: number) => (
           <div key={index} className="bg-color-background rounded-lg p-6 hover:shadow-lg transition-shadow">
-            <div className="w-16 h-16 bg-primary rounded-lg flex items-center justify-center mb-6">
+            <div className="w-16 h-16 bg-semantic-tagBg text-semantic-tagText rounded-lg flex items-center justify-center mb-6">
               {renderIconVisual(service.icon, {
                 wrapperClassName: 'text-text-primary text-2xl flex items-center justify-center w-10 h-10',
                 imageClassName: 'w-10 h-10 object-contain',

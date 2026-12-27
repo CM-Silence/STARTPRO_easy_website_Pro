@@ -1,10 +1,11 @@
-import React, { useMemo, useState } from 'react'
+import React, { useId, useMemo, useState } from 'react'
 import { TemplateComponent } from '@/types/templates'
 import toast from 'react-hot-toast'
 import { useTranslation } from 'react-i18next'
 
 export const ContactFormPreview: React.FC<{ component: TemplateComponent }> = ({ component }) => {
   const { t } = useTranslation('common')
+  const formId = useId()
   const { title, subtitle, fields = [], widthOption = 'full', backgroundColorOption = 'default' } = component.props
 
   const initialValues = useMemo(() => {
@@ -92,13 +93,14 @@ export const ContactFormPreview: React.FC<{ component: TemplateComponent }> = ({
             <input type="text" name="hp" className="hidden" autoComplete="off" />
             {fields.map((field: any, index: number) => (
               <div key={index} className="contact-form-field">
-                <label className="contact-form-label block text-sm font-medium text-text-secondary mb-1">
-                  {field.label || t('ui.fieldLabel')} {field.required && <span className="text-danger">*</span>}
+                <label htmlFor={`${formId}-${index}`} className="contact-form-label block text-sm font-medium text-text-secondary mb-1">
+                  {field.label || t('ui.fieldLabel')} {field.required && <span className="text-theme-error">*</span>}
                 </label>
                 {field.type === 'textarea' ? (
                   <textarea
+                    id={`${formId}-${index}`}
                     rows={4}
-                    className="contact-form-input contact-form-textarea w-full px-3 py-2 border border-color-border rounded-lg bg-color-background text-text-primary"
+                    className="contact-form-input contact-form-textarea w-full px-3 py-2 border border-color-border rounded-lg bg-color-background text-text-primary placeholder:text-text-muted focus:outline-theme-primary"
                     placeholder={t('contact.placeholder', { label: field.label || t('ui.fieldLabel') })}
                     required={!!field.required}
                     value={formValues[field.name] || ''}
@@ -106,7 +108,8 @@ export const ContactFormPreview: React.FC<{ component: TemplateComponent }> = ({
                   />
                 ) : field.type === 'select' && Array.isArray(field.options) ? (
                   <select
-                    className="contact-form-input w-full px-3 py-2 border border-color-border rounded-lg bg-color-background text-text-primary"
+                    id={`${formId}-${index}`}
+                    className="contact-form-input w-full px-3 py-2 border border-color-border rounded-lg bg-color-background text-text-primary placeholder:text-text-muted focus:outline-theme-primary"
                     required={!!field.required}
                     value={formValues[field.name] || ''}
                     onChange={(e) => handleChange(field.name, e.target.value)}
@@ -120,8 +123,9 @@ export const ContactFormPreview: React.FC<{ component: TemplateComponent }> = ({
                   </select>
                 ) : (
                   <input
+                    id={`${formId}-${index}`}
                     type={field.type || 'text'}
-                    className="contact-form-input w-full px-3 py-2 border border-color-border rounded-lg bg-color-background text-text-primary"
+                    className="contact-form-input w-full px-3 py-2 border border-color-border rounded-lg bg-color-background text-text-primary placeholder:text-text-muted focus:outline-theme-primary"
                     placeholder={t('contact.placeholder', { label: field.label || t('ui.fieldLabel') })}
                     required={!!field.required}
                     value={formValues[field.name] || ''}
@@ -133,7 +137,7 @@ export const ContactFormPreview: React.FC<{ component: TemplateComponent }> = ({
             <div className="text-center">
               <button
                 type="submit"
-                className="contact-form-submit inline-flex items-center justify-center px-8 py-4 rounded-lg font-medium shadow-lg transition-all duration-300 hover:scale-105 bg-[var(--color-text-primary)] text-[var(--color-background)] hover:bg-[var(--color-surface)] hover:text-[var(--color-text-primary)]"
+                className="contact-form-submit inline-flex items-center justify-center px-8 py-4 rounded-lg font-semibold shadow-sm transition-shadow hover:shadow-lg bg-semantic-cta-primary text-semantic-cta-text"
                 disabled={isSubmitting}
               >
                 {isSubmitting ? t('contact.submitting') : t('contact.submit')}

@@ -1,7 +1,8 @@
-import React, { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import React, { useMemo, useState } from 'react'
 import { TemplateComponent } from '@/types/templates'
 import { motion } from 'framer-motion'
 import DOMPurify from 'isomorphic-dompurify'
+import { PageHtml } from '@/components/PageHtml'
 import { isAssetUrl, sanitizeInlineSvg, getIconColorStyle } from './common'
 
 /* 样式见 styles/accordion-preview.css */
@@ -42,7 +43,7 @@ const renderSmallIcon = (icon: string, customColor?: string) => {
     return (
       <span
         className="pa-icon-svg"
-        dangerouslySetInnerHTML={{ __html: sanitizeInlineSvg(icon) }}
+        dangerouslySetInnerHTML={{ __html: sanitizeInlineSvg(icon, Boolean(customColor)) }}
       />
     )
   }
@@ -51,8 +52,6 @@ const renderSmallIcon = (icon: string, customColor?: string) => {
 
 const AccordionItemView: React.FC<{ item: any; customIconColor?: string }> = ({ item, customIconColor }) => {
   const [open, setOpen] = useState(false)
-  const bodyRef = useRef<HTMLDivElement>(null)
-  const [maxHeight, setMaxHeight] = useState(2000)
 
   const sanitizedContent = useMemo(
     () => DOMPurify.sanitize(typeof item?.content === 'string' ? item.content : ''),
@@ -61,16 +60,20 @@ const AccordionItemView: React.FC<{ item: any; customIconColor?: string }> = ({ 
 
   const meta: any[] = Array.isArray(item?.meta) ? item.meta : []
 
-  // 展开时实测内容高度（含 padding）作为 max-height，避免「固定 2000px 起步」造成的先顿后收
-  useLayoutEffect(() => {
-    if (open && bodyRef.current) {
-      setMaxHeight(bodyRef.current.scrollHeight + 1)
-    }
-  }, [open, sanitizedContent])
-
   return (
     <div className={`pa-job-card ${open ? '' : 'pa-collapsed'}`}>
-      <div className="pa-job-header" onClick={() => setOpen((prev) => !prev)}>
+      <div
+        className="pa-job-header"
+        role="button"
+        tabIndex={0}
+        aria-expanded={open}
+        onClick={() => setOpen((prev) => !prev)}
+        onKeyDown={event => {
+          if (event.key !== 'Enter' && event.key !== ' ') return
+          event.preventDefault()
+          setOpen(prev => !prev)
+        }}
+      >
         <div className="pa-job-header-left">
           <h2 className="pa-job-title">
             {item.icon && (
@@ -102,8 +105,10 @@ const AccordionItemView: React.FC<{ item: any; customIconColor?: string }> = ({ 
           <ChevronDownIcon />
         </div>
       </div>
-      <div className="pa-job-body" ref={bodyRef} style={open ? { maxHeight } : undefined}>
-        <div className="pa-job-body-inner" dangerouslySetInnerHTML={{ __html: sanitizedContent }} />
+      <div className="pa-job-body" aria-hidden={!open}>
+        <div className="pa-job-clip">
+          <PageHtml className="pa-job-body-inner prose" html={sanitizedContent} />
+        </div>
       </div>
     </div>
   )
@@ -123,7 +128,7 @@ export const AccordionPreview: React.FC<{ component: TemplateComponent }> = ({ c
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
         >
-          <h2 className="text-4xl md:text-5xl font-bold mb-4 text-text-primary bg-clip-text text-transparent bg-gradient-to-r from-text-primary to-text-secondary">
+          <h2 className="section-heading font-bold mb-4 text-text-primary">
             {title}
           </h2>
           {subtitle && (

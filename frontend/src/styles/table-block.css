@@ -1,61 +1,75 @@
 .table-block {
   width: 100%;
+  padding: clamp(0.75rem, 3vw, 2rem);
+  border-radius: var(--radius-2xl);
 }
 
 .table-block--default {
-  background: var(--color-surface, #0f172a);
-  padding: clamp(1.25rem, 3vw, 2rem);
-  border: 1px solid rgba(var(--color-text-muted-rgb, 156, 163, 175), 0.16);
-  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.18);
+  background: var(--semantic-panel-bg);
+  border: 1px solid var(--semantic-panel-border);
+  box-shadow: var(--shadow-sm);
 }
 
 .table-block--transparent {
   background: transparent;
-  padding: clamp(1.25rem, 3vw, 2rem);
 }
 
 .table-block__title {
-  color: var(--color-text-primary, #e2e8f0);
+  color: var(--color-text-primary);
   text-align: left;
 }
 
 .table-block__wrapper {
   width: 100%;
   overflow-x: auto;
-  border: 1px solid rgba(var(--color-text-muted-rgb, 156, 163, 175), 0.14);
+  overscroll-behavior-x: contain;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
 }
 
 .table-block__table {
   width: 100%;
   border-collapse: collapse;
-  color: var(--color-text-primary, #e2e8f0);
-  min-width: 420px;
+  color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.table-block__table :is(th, td) {
+  min-width: 10em;
+  padding: clamp(10px, 2cqi, 1rem);
+  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+.table-block__wrapper:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
 }
 
 .table-block__th {
   text-align: left;
   font-weight: 700;
   font-size: 0.9rem;
-  color: var(--color-text-primary, #e2e8f0);
-  padding: 0.75rem 0.85rem;
-  border-bottom: 1px solid rgba(var(--color-text-muted-rgb, 156, 163, 175), 0.18);
-  border-right: 1px solid rgba(var(--color-text-muted-rgb, 156, 163, 175), 0.16);
-  background: rgba(var(--color-surface-rgb, 15, 23, 42), 0.82);
+  color: var(--color-text-primary);
+  padding: 0.9rem 1.1rem;
+  border-bottom: 1px solid var(--color-border);
+  border-right: 1px solid var(--color-divider);
+  background: var(--color-surface-alt);
 }
 
+.table-block--highlight-first-row .table-block__th,
 .table-block--highlight-header .table-block__th {
-  background: rgba(var(--color-accent-rgb, 14, 165, 233), 0.16);
-  color: var(--color-text-primary, #e2e8f0);
-  border-bottom-color: rgba(var(--color-accent-rgb, 14, 165, 233), 0.35);
+  background: var(--semantic-tag-bg);
+  color: var(--semantic-tag-text);
+  border-bottom-color: rgba(var(--color-primary-rgb), 0.35);
 }
 
 .table-block__td {
-  padding: 0.75rem 0.85rem;
+  padding: 0.85rem 1.1rem;
   font-size: 0.95rem;
-  color: var(--color-text-secondary, #cbd5e1);
-  border-bottom: 1px solid rgba(var(--color-text-muted-rgb, 156, 163, 175), 0.12);
-  border-right: 1px solid rgba(var(--color-text-muted-rgb, 156, 163, 175), 0.12);
-  background: rgba(var(--color-surface-rgb, 15, 23, 42), 0.4);
+  color: var(--color-text-secondary);
+  border-bottom: 1px solid var(--color-divider);
+  border-right: 1px solid var(--color-divider);
+  background: var(--color-surface);
 }
 
 .table-block__td:last-child,
@@ -74,24 +88,18 @@
 }
 
 .table-block__table tbody tr:nth-child(even) .table-block__td {
-  background: rgba(var(--color-surface-rgb, 15, 23, 42), 0.32);
-}
-
-.table-block--highlight-first-row .table-block__th {
-  background: rgba(var(--color-accent-rgb, 14, 165, 233), 0.16);
-  color: var(--color-text-primary, #e2e8f0);
-  font-weight: 700;
-  border-bottom-color: rgba(var(--color-accent-rgb, 14, 165, 233), 0.35);
+  background: var(--color-surface-alt);
 }
 
 .table-block--highlight-first-col .table-block__table tbody tr .table-block__td:first-child {
-  background: rgba(var(--color-text-muted-rgb, 156, 163, 175), 0.12);
-  color: var(--color-text-primary, #e2e8f0);
+  background: var(--semantic-muted-bg);
+  color: var(--color-text-primary);
   font-weight: 600;
 }
 
-.table-block__table tbody tr:hover .table-block__td {
-  background: rgba(var(--color-text-muted-rgb, 156, 163, 175), 0.08);
+.table-block .table-block__table tbody tr:hover .table-block__td {
+  background: var(--semantic-tag-bg);
+  color: var(--semantic-tag-text);
 }
 
 .table-block__table tr:last-child .table-block__td {

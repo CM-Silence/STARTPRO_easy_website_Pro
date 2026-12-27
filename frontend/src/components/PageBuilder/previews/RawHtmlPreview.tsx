@@ -1,4 +1,5 @@
-import React, { useEffect, useRef } from "react"
+import React from "react"
+import { PageHtml } from "@/components/PageHtml"
 import { TemplateComponent } from "@/types/templates"
 import { scopeStylesToClass } from "@/lib/pageContent/renderers/rawHtml"
 
@@ -13,37 +14,14 @@ export const RawHtmlPreview: React.FC<{ component: TemplateComponent }> = ({ com
       <ul>
         <li>资源引用请使用可访问的 URL，例如 /uploads/xxx 或 https://...</li>
         <li>避免 body/html/* 等全局选择器，样式会自动加上作用域前缀</li>
-        <li>不要包含 &lt;script&gt;，仅支持静态 HTML/CSS</li>
+        <li>带脚本或样式的内容将在隔离预览中运行</li>
       </ul>
     </div>
   `
   const content = scopedHtml && scopedHtml.trim() ? scopedHtml : placeholder
-  const containerRef = useRef<HTMLDivElement>(null)
-
-  // dangerouslySetInnerHTML 注入的 <script> 不会自动执行，这里重新执行它们，
-  // 使该 HTML 块内的 onclick 等能引用到其中定义的函数（如 toggleJob）。
-  useEffect(() => {
-    const root = containerRef.current
-    if (!root) return
-    root.querySelectorAll("script").forEach((oldScript) => {
-      const script = document.createElement("script")
-      if (oldScript.getAttribute("src")) {
-        script.src = oldScript.getAttribute("src") as string
-        script.async = false
-      } else {
-        script.text = oldScript.textContent || ""
-      }
-      oldScript.replaceWith(script)
-    })
-  }, [content])
-
   return (
-    <div className="p-4 min-h-[140px]">
-      <div
-        ref={containerRef}
-        className={`prose dark:prose-invert max-w-none text-theme-textPrimary ${baseClass} ${uniqueClass}`}
-        dangerouslySetInnerHTML={{ __html: content }}
-      />
+    <div className="px-1 py-3 sm:p-4 min-h-[140px] [overflow-wrap:anywhere]">
+      <PageHtml html={content} className={`prose max-w-none text-theme-textPrimary ${baseClass} ${uniqueClass}`} />
     </div>
   )
 }

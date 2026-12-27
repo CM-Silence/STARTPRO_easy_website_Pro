@@ -1,34 +1,41 @@
-/* 手风琴组件（accordion）前台样式
-   严格按参考实现（joinus 页岗位列表手风琴）复刻，类名加 pa- 前缀避免全局冲突 */
+/* 岗位列表的收起、展开及悬停状态都沿用面板及标签配色。 */
 
 /* ----- 折叠卡片 ----- */
 .pa-job-card {
-  background: #ffffff;
+  overflow-wrap: anywhere;
+  background: var(--semantic-panel-bg);
+  color: var(--color-text-primary);
   border-radius: 16px;
-  box-shadow: 0 4px 24px rgba(15, 23, 42, 0.06);
-  border: 1px solid #e2e8f0;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--semantic-panel-border);
   overflow: hidden;
   margin-bottom: 24px;
   width: 100%;
 }
 
-/* 折叠动画：padding/border 全部在内层包裹元素上，外层无 padding，
-   保证 max-height: 0 能完全收拢（border-box 下 max-height 压不掉自身 padding） */
+/* 高度始终跟随排版。展开后换语言、加载图片或横竖屏切换时无需再测量。 */
 .pa-job-card .pa-job-body {
-  display: block;
-  max-height: 2000px;
+  display: grid;
+  grid-template-rows: 1fr;
   opacity: 1;
-  overflow: hidden;
-  transition: max-height 0.5s cubic-bezier(0.4, 0, 0.2, 1),
-              opacity 0.4s ease;
+  transition: grid-template-rows .32s ease, opacity .25s ease, visibility .32s;
 }
 .pa-job-card.pa-collapsed .pa-job-body {
-  max-height: 0 !important;
-  opacity: 0 !important;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+}
+.pa-job-clip {
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pa-job-card .pa-job-body { transition: none; }
 }
 .pa-job-body .pa-job-body-inner {
   padding: 0 40px 36px;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--color-divider);
 }
 
 /* header */
@@ -40,19 +47,23 @@
   justify-content: space-between;
   align-items: flex-start;
   gap: 16px;
-  transition: background 0.2s;
 }
-.pa-job-header:hover {
-  background: #f8fafc;
+.pa-job-header:hover,
+.pa-job-header:focus-visible {
+  background: var(--color-surface-alt);
+}
+.pa-job-header:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -3px;
 }
 .pa-job-header-left {
   flex: 1;
   min-width: 0;
 }
 .pa-job-header-left .pa-job-title {
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--color-text-primary);
   margin: 0 0 6px;
   display: flex;
   align-items: center;
@@ -60,7 +71,7 @@
   width: 100%;
 }
 .pa-job-header-left .pa-job-title .pa-job-title-icon {
-  color: #3b82f6;
+  color: var(--color-primary);
   font-size: 16px;
   display: inline-flex;
   align-items: center;
@@ -78,14 +89,15 @@
   margin-top: 8px;
 }
 .pa-job-header-left .pa-job-meta .pa-job-meta-item {
-  font-size: 12px;
-  color: #64748b;
+  font-size: .875rem;
+  min-width: 0;
+  color: var(--color-text-secondary);
   display: flex;
   align-items: center;
   gap: 4px;
 }
 .pa-job-header-left .pa-job-meta .pa-job-meta-item .pa-job-meta-icon {
-  color: #3b82f6;
+  color: var(--color-primary);
   font-size: 15px;
   display: inline-flex;
   align-items: center;
@@ -104,14 +116,18 @@
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: #f1f5f9;
-  transition: all 0.3s;
+  background: var(--semantic-tag-bg);
+  color: var(--semantic-tag-text);
   margin-top: 4px;
+}
+.pa-job-card:not(.pa-collapsed) .pa-job-header-arrow {
+  background: var(--color-primary);
+  color: var(--color-primary-contrast);
 }
 .pa-job-header-arrow svg {
   width: 14px;
   height: 14px;
-  color: #64748b;
+  color: inherit;
   transition: transform 0.4s ease;
 }
 .pa-job-card:not(.pa-collapsed) .pa-job-header-arrow svg {
@@ -122,7 +138,7 @@
 .pa-job-body {
   font-size: 1rem;
   line-height: 1.6;
-  color: var(--color-text-primary, #0f172a);
+  color: var(--color-text-primary);
 }
 .pa-job-body p:first-of-type {
   margin-top: 20px;
@@ -165,7 +181,8 @@
   text-decoration-color: var(--color-accent);
 }
 .pa-job-body pre {
-  background: rgba(var(--color-text-muted-rgb), 0.08);
+  background: var(--color-surface-alt);
+  color: var(--color-text-primary);
   border-radius: 0.75rem;
   padding: 1rem 1.25rem;
   overflow: auto;
@@ -180,7 +197,7 @@
   gap: 24px;
   margin-top: 20px;
   padding: 16px 20px;
-  background: #f8fafc;
+  background: var(--color-surface-alt);
   border-radius: 10px;
 }
 .pa-job-body .info-row .info-item {
@@ -188,17 +205,17 @@
   align-items: center;
   gap: 8px;
   font-size: 14px;
-  color: #475569;
+  color: var(--color-text-secondary);
 }
 .pa-job-body .info-row .info-item i,
 .pa-job-body .info-row .info-item svg {
-  color: #3b82f6;
+  color: var(--color-primary);
   font-size: 15px;
   width: 15px;
   height: 15px;
 }
 .pa-job-body .info-row .info-item strong {
-  color: #0f172a;
+  color: var(--color-text-primary);
   font-weight: 600;
 }
 
@@ -235,9 +252,29 @@
 
 @media (max-width: 768px) {
   .pa-job-header { padding: 20px; }
-  .pa-job-header-left .pa-job-title { font-size: 15px; }
+  .pa-job-header-left .pa-job-title { font-size: .95rem; }
   .pa-job-body .pa-job-body-inner { padding: 0 20px 24px; }
   .pa-job-body p:first-of-type {
     margin-top: 16px;
   }
+}
+
+/* 早期招聘页把 2000px 写进了独立 HTML。沿用原来的 collapsed 开关，
+   展开时让内容决定高度，窄屏或外部字体加载后也能看到最后一行。 */
+.rich-content .join-section .job-card:not(.collapsed) .job-body {
+  max-height: max-content;
+}
+.rich-content .join-section .job-card .job-body {
+  interpolate-size: allow-keywords;
+  padding-inline: clamp(12px, 5cqi, 40px);
+}
+.rich-content .join-section .job-header {
+  padding-inline: clamp(12px, 5cqi, 40px);
+  gap: min(4cqi, 16px);
+}
+.rich-content .join-section .job-header-left h2 { font-size: 1rem; }
+.rich-content .join-section .job-body :is(p, li, .info-item) { font-size: .875rem; }
+.rich-content .join-section .job-body .info-row { padding-inline: min(4cqi, 20px); }
+@media (prefers-reduced-motion: reduce) {
+  .rich-content .join-section .job-card .job-body { transition: none; }
 }

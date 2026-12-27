@@ -33,8 +33,8 @@ export const ContentSectionPreview: React.FC<{ component: TemplateComponent }> =
           <div className="space-y-6">
             {displayFeatures.map((feature: any, index: number) => (
               <div key={index} className="flex items-start space-x-4">
-                <div className="flex-shrink-0 w-12 h-12 bg-primary rounded-lg flex items-center justify-center">
-                  <span className="text-text-primary text-xl">{feature.icon || '✓'}</span>
+                <div className="flex-shrink-0 w-12 h-12 bg-semantic-tagBg text-semantic-tagText rounded-lg flex items-center justify-center">
+                  <span className="text-xl">{feature.icon || '✓'}</span>
                 </div>
                 <div>
                   <h3 className="text-lg font-semibold text-text-primary mb-2">

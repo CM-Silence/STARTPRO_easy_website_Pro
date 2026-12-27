@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react'
+import { ContentImage } from './ContentImage'
 import { TemplateComponent } from '@/types/templates'
 import { getIconColorStyle, renderIconVisual } from './common'
 
@@ -24,7 +25,6 @@ const FALLBACK_CARDS: SuperCardItem[] = [
     title: '幻觉控制和优化',
     description: '通过召回得分设置和应答策略选择，可有效控制 LLM 带来的幻觉影响，守住内容可信度。',
     icon: '/system-default/icons/ai-vision.svg',
-    iconColor: '#0ea5e9',
     image: '/images/banners/banner1.jpg',
     tags: [
       { label: 'LLM 策略', highlighted: true },
@@ -36,7 +36,6 @@ const FALLBACK_CARDS: SuperCardItem[] = [
     title: '上下文守护',
     description: '自动注入安全上下文与审计提示，保障跨业务场景的回答合规，减少人工覆核成本。',
     icon: '/system-default/icons/context-shield.svg',
-    iconColor: '#a855f7',
     image: '/images/banners/banner2.jpg',
     tags: [
       { label: '安全沙箱' },
@@ -48,7 +47,6 @@ const FALLBACK_CARDS: SuperCardItem[] = [
     title: '智能洞察面板',
     description: '实时监控用户反馈、性能指标与对话热点，异常数据将被高亮并推送治理建议。',
     icon: '/system-default/icons/insight-gauge.svg',
-    iconColor: '#22d3ee',
     image: '/images/hero-bg.jpg',
     tags: [
       { label: '实时监控' },
@@ -93,15 +91,6 @@ const normalizeTags = (tags?: any): SuperCardTag[] => {
   return []
 }
 
-const gridClassMap: Record<number, string> = {
-  1: 'grid-cols-1',
-  2: 'grid-cols-1 md:grid-cols-2',
-  3: 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3',
-  4: 'grid-cols-1 md:grid-cols-2 lg:grid-cols-4',
-  5: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-5',
-  6: 'grid-cols-2 md:grid-cols-3 lg:grid-cols-6'
-}
-
 const alignmentClassMap: Record<string, string> = {
   left: 'is-align-left',
   center: 'is-align-center',
@@ -135,7 +124,6 @@ export const CyberSuperCardPreview: React.FC<{ component: TemplateComponent }> =
   const containerClass = widthOption === 'standard' ? 'max-w-screen-2xl mx-auto' : 'w-full'
   const backgroundClass =
     backgroundColorOption === 'transparent' ? 'cyber-super-card-shell--transparent' : 'cyber-super-card-shell--default'
-  const gridCols = gridClassMap[perRow] || gridClassMap[3]
   const gridTightClass = layoutMode === 'tight' ? 'cyber-super-card-grid--tight' : ''
   const visualModeClass =
     visualMode === 'image' ? 'cyber-super-card-grid--image-mode' : 'cyber-super-card-grid--icon-mode'
@@ -146,9 +134,10 @@ export const CyberSuperCardPreview: React.FC<{ component: TemplateComponent }> =
 
   return (
     <section className={containerClass}>
-      <div className={`cyber-super-card-shell ${backgroundClass} ${flowClass}`}>
+      <div className={`card-deck cyber-super-card-shell ${backgroundClass} ${flowClass}`}>
         <div
-          className={`cyber-super-card-grid grid ${gridCols} ${gridTightClass} ${visualModeClass} ${iconFrameClass} ${alignmentClass}`}
+          data-card-columns={perRow}
+          className={`cyber-super-card-grid ${gridTightClass} ${visualModeClass} ${iconFrameClass} ${alignmentClass}`}
         >
           {parsedCards.map((card, index) => {
             const contentAlignment = getCardAlignmentClass(alignment)
@@ -176,7 +165,7 @@ export const CyberSuperCardPreview: React.FC<{ component: TemplateComponent }> =
               >
                 {showImageVisual ? (
                   <div className="cyber-super-card__visual">
-                    <img src={card.image} alt={card.title || '赛博超级卡片'} className="cyber-super-card__visual-img" />
+                    <ContentImage sizes="(min-width: 1024px) 40vw, (min-width: 768px) 50vw, 100vw" src={showImageVisual} alt={card.title || '赛博超级卡片'} className="cyber-super-card__visual-img" />
                   </div>
                 ) : (
                   <div className="cyber-super-card__icon">

@@ -1,16 +1,16 @@
 .link-block {
   width: 100%;
+  container: links / inline-size;
 }
 
 .link-block__inner {
   position: relative;
-  padding: clamp(1.5rem, 3vw, 2.5rem);
+  padding: clamp(12px, 5cqi, 2.5rem);
   border-radius: 1.1rem;
-  background: var(--color-surface, #0f172a);
-  border: 1px solid rgba(var(--color-text-muted-rgb, 156, 163, 175), 0.15);
-  box-shadow: 0 18px 35px rgba(0, 0, 0, 0.25);
+  background: var(--semantic-panel-bg);
+  border: 1px solid var(--semantic-panel-border);
+  box-shadow: var(--shadow-sm);
   overflow: hidden;
-  transition: background-color 0.3s ease, border-color 0.3s ease;
 }
 
 .link-block--transparent .link-block__inner {
@@ -20,8 +20,10 @@
 }
 
 .link-block__title {
-  color: var(--color-text-primary, #f8fafc);
+  color: var(--color-text-primary);
   text-align: center;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
   margin-bottom: 1.5rem;
 }
 
@@ -56,34 +58,30 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0.9rem 2rem;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  min-height: 44px;
+  padding: .78em clamp(12px, 5cqi, 2rem);
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
   font-weight: 600;
   letter-spacing: 0.01em;
   border: 1px solid transparent;
-  color: var(--color-background, #ffffff);
-  background: var(--color-text-primary, #1f2937);
-  box-shadow:
-    0 10px 15px -3px rgba(0, 0, 0, 0.1),
-    0 4px 6px -4px rgba(0, 0, 0, 0.1);
+  color: var(--semantic-cta-primary-text);
+  background: var(--semantic-cta-primary-bg);
   transition:
-    background 0.3s ease,
-    color 0.3s ease,
-    transform 0.3s ease,
-    box-shadow 0.3s ease;
+    transform 0.22s ease,
+    box-shadow 0.22s ease;
 }
 
-/* 对齐 CTA：悬停时背景/文字互换 + 轻微放大 */
-.link-block__button:hover {
-  background: var(--color-surface, #ffffff);
-  color: var(--color-text-primary, #1f2937);
-  transform: scale(1.05);
-  box-shadow:
-    0 10px 15px -3px rgba(0, 0, 0, 0.18),
-    0 4px 6px -4px rgba(0, 0, 0, 0.12);
+.link-block__button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 4px;
 }
 
 .link-block__button--pill {
-  border-radius: 999px;
+  border-radius: 1.75em;
 }
 
 .link-block__button--rounded {
@@ -94,32 +92,41 @@
   border-radius: 0.5rem;
 }
 
-/* 统一对齐 CTA：以下变体不再单独控制颜色/悬停/阴影/动画 */
-.link-block__button--gradient,
-.link-block__button--solid,
+.link-block__button--gradient {
+  color: var(--color-primary-contrast);
+  background: var(--gradient-primary);
+}
+
 .link-block__button--outline {
-  color: var(--color-background, #ffffff);
-  background: var(--color-text-primary, #1f2937);
-  border-color: transparent;
+  color: var(--color-primary);
+  background: var(--color-surface);
+  border-color: currentColor;
+}
+
+.link-block__button--outline:hover {
+  background: var(--semantic-tag-bg);
+  color: var(--semantic-tag-text);
 }
 
 .link-block__button--glow {
-  box-shadow:
-    0 10px 15px -3px rgba(0, 0, 0, 0.1),
-    0 4px 6px -4px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 8px 20px -8px rgba(var(--color-primary-rgb), 0.48);
 }
 
-.link-block__button--hover-lift:hover,
-.link-block__button--hover-glow:hover,
-.link-block__button--hover-none:hover {
-  transform: scale(1.05);
-  box-shadow:
-    0 10px 15px -3px rgba(0, 0, 0, 0.18),
-    0 4px 6px -4px rgba(0, 0, 0, 0.12);
+.link-block__button--hover-glow:hover {
+  box-shadow: 0 0 0 4px rgba(var(--color-accent-rgb), 0.12),
+    0 6px 22px -5px rgba(var(--color-primary-rgb), 0.42);
 }
 
-@media (max-width: 768px) {
+@media (prefers-reduced-motion: no-preference) {
+  .link-block__button--hover-lift:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 24px -8px rgba(var(--color-primary-rgb), 0.45);
+  }
+}
+
+@container links (width < 30rem) {
   .link-block__grid {
-    justify-content: flex-start;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
   }
 }

@@ -1,4 +1,6 @@
-import React, { useLayoutEffect, useRef, useState } from 'react'
+import React from 'react'
+import { ContentImage } from './ContentImage'
+import styles from './ProductShowcaseCard.module.css'
 import { motion } from 'framer-motion'
 import { TemplateComponent } from '@/types/templates'
 import { HoverFX } from '@/components/motion'
@@ -14,7 +16,7 @@ export const ProductShowcaseCardPreview: React.FC<{ component: TemplateComponent
     backgroundColorOption = 'default',
     cards = []
   } = component.props
-  const hover = grabMotionSettings(component.props).hover
+  const { hover, hoverDuration } = grabMotionSettings(component.props)
 
   const cardsData = Array.isArray(cards) && cards.length > 0
     ? cards
@@ -32,194 +34,79 @@ export const ProductShowcaseCardPreview: React.FC<{ component: TemplateComponent
         }
       ]
 
-  const parsedPerRow = Number.isFinite(Number(cardsPerRow)) ? Math.max(1, Math.min(6, Number(cardsPerRow))) : 1
-  const gridCols =
-    parsedPerRow === 1
-      ? 'grid-cols-1'
-      : parsedPerRow === 2
-        ? 'grid-cols-1 md:grid-cols-2'
-        : parsedPerRow === 3
-          ? 'grid-cols-1 md:grid-cols-3'
-          : parsedPerRow === 4
-            ? 'grid-cols-1 md:grid-cols-4'
-            : parsedPerRow === 5
-              ? 'grid-cols-2 md:grid-cols-5'
-              : 'grid-cols-2 md:grid-cols-6'
-
-  const containerClass = `${widthOption === 'standard' ? 'max-w-screen-2xl mx-auto' : 'w-full'} px-4 md:px-6`
-  const textAlignClass = alignment === 'left' ? 'items-start text-left' : 'items-center text-center'
-  const buttonJustifyClass = alignment === 'left' ? 'justify-start' : 'justify-center'
-  const bgClass =
-    backgroundColorOption === 'transparent'
-      ? 'bg-theme-surfaceAlt/35 backdrop-blur-sm shadow-sm'
-      : 'bg-theme-surface shadow-lg'
-  const overlayFrom = backgroundColorOption === 'transparent' ? 'from-primary/8 via-primary/4' : 'from-primary/12 via-primary/7'
-  const accentBlur = backgroundColorOption === 'transparent' ? 'bg-primary/6' : 'bg-primary/9'
-  const accentTextBlur = backgroundColorOption === 'transparent' ? 'bg-theme-textPrimary/5' : 'bg-theme-textPrimary/8'
-
-  const eyebrowRefs = useRef<(HTMLDivElement | null)[]>([])
-  const titleRefs = useRef<(HTMLDivElement | null)[]>([])
-  const subtitleRefs = useRef<(HTMLDivElement | null)[]>([])
-  const badgeRefs = useRef<(HTMLDivElement | null)[]>([])
-  const [maxHeights, setMaxHeights] = useState({
-    eyebrow: 0,
-    title: 0,
-    subtitle: 0,
-    badge: 0
-  })
-
-  useLayoutEffect(() => {
-    const measure = () => {
-      const next = {
-        eyebrow: Math.max(0, ...eyebrowRefs.current.map(el => el?.getBoundingClientRect().height || 0)),
-        title: Math.max(0, ...titleRefs.current.map(el => el?.getBoundingClientRect().height || 0)),
-        subtitle: Math.max(0, ...subtitleRefs.current.map(el => el?.getBoundingClientRect().height || 0)),
-        badge: Math.max(0, ...badgeRefs.current.map(el => el?.getBoundingClientRect().height || 0))
-      }
-      setMaxHeights(next)
-    }
-
-    measure()
-    window.addEventListener('resize', measure)
-    return () => window.removeEventListener('resize', measure)
-  }, [cardsData])
+  // 配置值为每行上限。现有双机/单机款式不足一行时，依然居中且没有空列。
+  const columns = Math.max(1, Math.min(6, Math.floor(Number(cardsPerRow) || 1), cardsData.length))
+  const imageSizes = columns === 1 ? 'calc(100vw - 4rem)'
+    : `(min-width: 1280px) ${Math.ceil(100 / columns)}vw, (min-width: 1024px) ${Math.ceil(100 / Math.min(3, columns))}vw, (min-width: 768px) 50vw, calc(100vw - 4.5rem)`
+  const width = widthOption === 'standard' ? 'max-w-screen-2xl mx-auto' : 'w-full'
+  const textAlign = alignment === 'left' ? 'text-left' : `text-center ${styles.centered}`
+  const buttonAlign = alignment === 'left' ? 'justify-start' : 'justify-center'
+  const bgClass = backgroundColorOption === 'transparent' ? 'bg-theme-surface/90 md:bg-theme-surface/60 md:backdrop-blur-md' : 'bg-theme-surface'
 
   return (
-    <div className={containerClass}>
-      <div className="grid gap-6">
-        <div className={`grid ${gridCols} gap-6 items-stretch`}>
-          {cardsData.map((card, idx) => (
-            <HoverFX
-              key={idx}
-              hover={hover}
-              duration={grabMotionSettings(component.props).hoverDuration}
-              className={`relative overflow-hidden ${bgClass} px-6 md:px-10 pt-10 pb-0 shadow-md w-full flex flex-col`}
-            >
-              <>
-                <div className={`absolute inset-0 bg-gradient-to-b ${overlayFrom} to-transparent pointer-events-none`} />
-                <div className={`absolute -left-10 -top-6 w-44 h-44 ${accentBlur} blur-3xl rounded-full pointer-events-none`} />
-                <div className={`absolute -right-6 bottom-0 w-52 h-52 ${accentTextBlur} blur-3xl rounded-full pointer-events-none`} />
-              </>
-
-              <div className="relative flex flex-col h-full">
-                <div className={`flex flex-col gap-3 ${textAlignClass}`}>
-                  <div
-                    className="flex items-center justify-center"
-                    ref={(el) => {
-                      eyebrowRefs.current[idx] = el
-                    }}
-                    style={maxHeights.eyebrow ? { minHeight: `${maxHeights.eyebrow}px` } : undefined}
-                  >
-                    {card.eyebrow && (
-                      <span className="inline-flex items-center px-4 py-1 text-xs font-semibold rounded-full bg-primary/15 text-primary">
-                        {card.eyebrow}
-                      </span>
-                    )}
-                  </div>
-
-                  <div
-                    className="flex items-center justify-center"
-                    ref={(el) => {
-                      titleRefs.current[idx] = el
-                    }}
-                    style={maxHeights.title ? { minHeight: `${maxHeights.title}px` } : undefined}
-                  >
-                    {card.title && (
-                      <h2 className="text-3xl md:text-4xl font-bold leading-tight text-theme-textPrimary">
-                        {card.title}
-                      </h2>
-                    )}
-                  </div>
-
-                  <div
-                    className="flex items-center justify-center"
-                    ref={(el) => {
-                      subtitleRefs.current[idx] = el
-                    }}
-                    style={maxHeights.subtitle ? { minHeight: `${maxHeights.subtitle}px` } : undefined}
-                  >
-                    {card.subtitle && (
-                      <p className="text-lg md:text-xl text-theme-textSecondary leading-relaxed max-w-3xl">
-                        {card.subtitle}
-                      </p>
-                    )}
-                  </div>
-
-                  <div
-                    className="flex items-center justify-center"
-                    ref={(el) => {
-                      badgeRefs.current[idx] = el
-                    }}
-                    style={maxHeights.badge ? { minHeight: `${maxHeights.badge}px` } : undefined}
-                  >
-                    {card.badgeText && (
-                      <p className="text-sm text-theme-textSecondary leading-relaxed">{card.badgeText}</p>
-                    )}
-                  </div>
-
-                  {(card.primaryButtonText || card.secondaryButtonText) && (
-                    <div className={`flex flex-wrap gap-3 ${buttonJustifyClass}`}>
-                      {card.primaryButtonText && (
-                        <motion.a
-                          href={card.primaryButtonLink || '#'}
-                          className="inline-flex items-center justify-center px-6 py-3 rounded-full font-semibold shadow-md hover:shadow-primary/25 transition-[background-color,color,box-shadow] duration-200 bg-[var(--color-text-primary)] text-[var(--color-background)] hover:bg-[var(--color-background)] hover:text-[var(--color-text-primary)]"
-                          whileHover={{ y: -2, scale: 1.02 }}
-
-                          whileTap={{ scale: 0.97 }}
-
-                          transition={getHoverTransition(component.props)}
-                        >
-                          {card.primaryButtonText}
-                        </motion.a>
-                      )}
-                      {card.secondaryButtonText && (
-                        <motion.a
-                          href={card.secondaryButtonLink || '#'}
-                          className="inline-flex items-center justify-center px-6 py-3 rounded-full font-semibold border border-theme-divider hover:border-primary/80 transition-[background-color,color,border-color] duration-200 bg-[var(--color-surface-alt)] text-[var(--color-text-primary)] hover:bg-[var(--color-text-primary)] hover:text-[var(--color-surface-alt)]"
-                          whileHover={{ y: -2, scale: 1.02 }}
-
-                          whileTap={{ scale: 0.97 }}
-
-                          transition={getHoverTransition(component.props)}
-                        >
-                          {card.secondaryButtonText}
-                        </motion.a>
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex-1" />
-
-                <motion.div
-                  className={`relative w-full flex ${alignment === 'left' ? 'justify-start' : 'justify-center'} mt-auto`}
-                  initial={{ opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.5 }}
+    <div className={`card-deck product-deck ${width} px-2 sm:px-4 md:px-6`}>
+      <div className={textAlign} data-card-columns={columns}>
+        {cardsData.map((card, idx) => (
+          <HoverFX
+            key={idx}
+            hover={hover}
+            duration={hoverDuration}
+            className={`${styles.card} ${bgClass}`}
+          >
+            <div>
+              {card.eyebrow && (
+                <span className="inline-block max-w-full px-3 py-1 text-xs font-semibold rounded-full bg-semantic-tagBg text-semantic-tagText">
+                  {card.eyebrow}
+                </span>
+              )}
+            </div>
+            <div>
+              {card.title && <h2 className={`${styles.name} text-theme-textPrimary font-bold`} data-long={card.title.length > 30 || undefined}>{card.title}</h2>}
+            </div>
+            <div>
+              {card.subtitle && <p className="text-theme-textSecondary leading-relaxed">{card.subtitle}</p>}
+            </div>
+            <div>
+              {card.badgeText && <p className="text-sm text-theme-textSecondary leading-relaxed">{card.badgeText}</p>}
+            </div>
+            <div className={`flex flex-wrap items-center gap-2 md:gap-3 ${buttonAlign}`}>
+              {card.primaryButtonText && (
+                <motion.a
+                  href={card.primaryButtonLink || '#'}
+                  className={`${styles.button} bg-semantic-cta-primary text-semantic-cta-text`}
+                  whileHover={{ y: -2 }}
+                  whileTap={{ scale: 0.97 }}
+                  transition={getHoverTransition(component.props)}
                 >
-                  <div className="absolute inset-x-6 md:inset-x-16 bottom-0 h-20 bg-gradient-to-t from-black/8 via-primary/6 to-transparent blur-3xl pointer-events-none" />
-                  <div className="relative w-full max-w-4xl flex items-end justify-center">
-                    {card.image ? (
-                      <img
-                        src={card.image}
-                        alt={card.title || '产品图片'}
-                        className="w-full h-auto object-contain"
-                        onError={(e) => {
-                          const target = e.target as HTMLImageElement
-                          target.style.display = 'none'
-                        }}
-                      />
-                    ) : (
-                      <div className="w-full h-full border border-dashed border-theme-divider bg-theme-surfaceAlt flex items-center justify-center text-theme-textSecondary">
-                        {t('ui.noImage')}
-                      </div>
-                    )}
-                  </div>
-                </motion.div>
-              </div>
-            </HoverFX>
-          ))}
-        </div>
+                  {card.primaryButtonText}
+                </motion.a>
+              )}
+              {card.secondaryButtonText && (
+                <motion.a
+                  href={card.secondaryButtonLink || '#'}
+                  className={`${styles.button} bg-theme-surface text-theme-primary border border-theme-primary`}
+                  whileHover={{ y: -2 }}
+                  whileTap={{ scale: 0.97 }}
+                  transition={getHoverTransition(component.props)}
+                >
+                  {card.secondaryButtonText}
+                </motion.a>
+              )}
+            </div>
+            <div className={styles.visual}>
+              {card.image ? (
+                <ContentImage
+                  sizes={imageSizes}
+                  src={card.image}
+                  alt={card.title || '产品图片'}
+                  onError={e => { e.currentTarget.style.display = 'none' }}
+                />
+              ) : (
+                <div className="w-full p-8 bg-theme-surfaceAlt text-theme-textSecondary">{t('ui.noImage')}</div>
+              )}
+            </div>
+          </HoverFX>
+        ))}
       </div>
     </div>
   )

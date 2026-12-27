@@ -1,9 +1,12 @@
+import { getPublicSettings } from '@/lib/publicSettings'
+import { componentWidthPercent } from '@/lib/componentWidth'
+import { PageHtml, formatLegacyBody } from '@/components/PageHtml'
 import React, { useState, useEffect } from 'react'
 import { useRouter } from 'next/router'
 import type { GetServerSideProps } from 'next'
 import Head from 'next/head'
 import Layout from '@/components/Layout'
-import { motion, MotionConfig, useReducedMotion } from 'framer-motion'
+import { MotionConfig } from 'framer-motion'
 import { useSettings } from '@/contexts/SettingsContext'
 import { useLocale } from '@/i18n/LocaleProvider'
 import { applyLinkPrefix, localeToSuffix, prefixHtmlInternalLinks } from '@/i18n/localizeContent'
@@ -13,9 +16,11 @@ import { pagesApi } from '@/utils/api'
 import { formatDateTime } from '@/utils'
 import toast from 'react-hot-toast'
 import type { PageContent } from '@/types'
+import { isPagePublished } from '@/lib/pagePublication'
+import { visitorHeaders } from '@/lib/visitorHeaders'
+import { ContentImage } from '@/components/PageBuilder/previews/ContentImage'
 import { componentPreviews } from '@/components/PageBuilder/previews'
 import { Reveal } from '@/components/motion'
-import { Parallax } from '@/components/motion/Parallax'
 import { grabMotionSettings } from '@/styles/motion-presets'
 import { TemplateComponent } from '@/types/templates'
 
@@ -28,8 +33,6 @@ interface DynamicPageProps {
 export default function DynamicPage({ initialPage, initialError, initialSettings }: DynamicPageProps) {
   const { settings } = useSettings() || {}
   const { t } = useTranslation('common')
-  const reduceMotion = useReducedMotion()
-  const parallaxEnabled = !reduceMotion
   const router = useRouter()
   const { slug } = router.query
   const { locale, suffix } = useLocale()
@@ -44,10 +47,10 @@ export default function DynamicPage({ initialPage, initialError, initialSettings
   }, [initialPage, initialError])
 
   useEffect(() => {
-    if (slug && typeof slug === 'string' && page?.slug !== slug) {
+    if (slug && typeof slug === 'string' && initialPage?.slug !== slug && page?.slug !== slug) {
       fetchPage(slug)
     }
-  }, [slug, page?.slug])
+  }, [slug, page?.slug, initialPage?.slug])
 
   const fetchPage = async (pageSlug: string) => {
     try {
@@ -57,7 +60,7 @@ export default function DynamicPage({ initialPage, initialError, initialSettings
       const response = await pagesApi.getBySlug(pageSlug, locale)
 
       if (response.success) {
-        if (response.data.published) {
+        if (isPagePublished(response.data.published)) {
           const pageData = { ...response.data }
           if (pageData.template_data && typeof pageData.template_data === 'string') {
             try {
@@ -123,18 +126,19 @@ export default function DynamicPage({ initialPage, initialError, initialSettings
 
       if (!PreviewComponent) {
         return (
-          <div key={component.id || index} className="p-4 border border-red-300 rounded-lg bg-red-50 dark:bg-red-900 dark:bg-opacity-20">
-            <p className="text-red-600 dark:text-red-400">{t('page.unknownComponent')}: {component.type}</p>
+          <div key={component.id || index} className="p-4 border border-theme-error/40 rounded-lg bg-theme-surface">
+            <p className="text-theme-error">{t('page.unknownComponent')}: {component.type}</p>
           </div>
         )
       }
 
+      const widthStyle = { width: `${componentWidthPercent(component.props)}%`, marginInline: 'auto' }
       const motionCfg = grabMotionSettings(component.props)
 
       // 关闭「滚动显现」：区块完全静止显示，预览内部的进场动画一并禁用
       if (!motionCfg.reveal) {
         return (
-          <div key={component.id || index} className="mb-6">
+          <div key={component.id || index} className="page-component mb-6" style={widthStyle}>
             <MotionConfig reducedMotion="always">
               <PreviewComponent component={component} />
             </MotionConfig>
@@ -142,26 +146,16 @@ export default function DynamicPage({ initialPage, initialError, initialSettings
         )
       }
 
-      if (!parallaxEnabled || !motionCfg.parallax) {
-        return (
-          <Reveal
-            key={component.id || index}
-            config={component.props?.motion}
-            staggerDelay={index * 0.06}
-            className="mb-6"
-          >
-            <PreviewComponent component={component} />
-          </Reveal>
-        )
-      }
-
-      // 视差默认开启：给每个区块加一段随滚动缓慢移动的伴随视差（图片/文字错层）
       return (
-        <Parallax key={component.id || index} speed={motionCfg.parallaxSpeed} className="mb-6">
-          <Reveal config={component.props?.motion} staggerDelay={index * 0.06}>
-            <PreviewComponent component={component} />
-          </Reveal>
-        </Parallax>
+        <Reveal
+          key={component.id || index}
+          config={component.props?.motion}
+          staggerDelay={Math.min(index, 4) * 0.06}
+          className="page-component mb-6"
+          style={widthStyle}
+        >
+          <PreviewComponent component={component} />
+        </Reveal>
       )
     })
   }
@@ -171,8 +165,8 @@ export default function DynamicPage({ initialPage, initialError, initialSettings
       <Layout>
         <div className="min-h-screen flex items-center justify-center">
           <div className="text-center">
-            <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-tech-accent mx-auto mb-4" />
-            <p className="text-gray-600 dark:text-gray-400">{t('page.loading')}</p>
+            <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-theme-accent mx-auto mb-4" />
+            <p className="text-theme-textSecondary">{t('page.loading')}</p>
           </div>
         </div>
       </Layout>
@@ -188,15 +182,15 @@ export default function DynamicPage({ initialPage, initialError, initialSettings
         <div className="min-h-screen flex items-center justify-center">
           <div className="text-center py-12">
             <div className="text-6xl mb-4">🔍</div>
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
+            <h1 className="text-2xl font-bold text-theme-text mb-2">
               {t('page.notFound')}
             </h1>
-            <p className="text-gray-600 dark:text-gray-400 mb-6">
+            <p className="text-theme-textSecondary mb-6">
               {error || t('page.notFoundDesc')}
             </p>
             <button
               onClick={() => router.push('/')}
-              className="inline-flex items-center px-6 py-3 bg-tech-accent text-white rounded-lg hover:bg-tech-secondary transition-colors"
+              className="inline-flex items-center px-6 py-3 bg-semantic-cta-primary text-semantic-cta-text rounded-lg hover:shadow-md transition-shadow"
             >
               {t('page.backHome')}
             </button>
@@ -206,11 +200,13 @@ export default function DynamicPage({ initialPage, initialError, initialSettings
     )
   }
 
+  const visualComponents = page.template_data?.components
+  const isVisualPage = Array.isArray(visualComponents)
   const pageTitle = page.meta_title || page.title
   const pageDescription = page.meta_description || page.excerpt || settings?.site_description || ''
 
   return (
-    <Layout settings={initialSettings}>
+    <Layout settings={initialSettings} fullWidthContent={isVisualPage}>
       <Head>
         <title key="meta:title">{pageTitle}</title>
         <meta key="meta:description" name="description" content={pageDescription} />
@@ -233,60 +229,41 @@ export default function DynamicPage({ initialPage, initialError, initialSettings
 
       <div className="min-h-screen">
         <div className="w-full px-0 py-0">
-          <motion.article
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="w-full"
-          >
+          <article className="w-full">
             {page.featured_image && (
-              <motion.div
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: 0.2, duration: 0.6 }}
-                className="rounded-2xl overflow-hidden shadow-xl mb-6"
-              >
-                <img
+              <div className={`rounded-2xl overflow-hidden shadow-xl mb-6 ${isVisualPage ? 'w-[90%] mx-auto' : ''}`}>
+                <ContentImage
+                  loading="eager"
+                  fetchPriority="high"
+                  sizes="90vw"
                   src={page.featured_image}
                   alt={page.title}
-                  className="w-full h-[420px] object-cover"
+                  className="w-full h-[clamp(180px,46vw,420px)] object-cover"
                 />
-              </motion.div>
+              </div>
             )}
 
             {/* 主体内容 */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.35 }}
-              className="w-full space-y-8"
-            >
-              {page.template_data && Array.isArray((page.template_data as any).components)
-                ? renderVisualComponents((page.template_data as any).components)
+            <div className="w-full space-y-8">
+              {isVisualPage
+                ? renderVisualComponents(visualComponents)
                 : (
-                  <div
-                    className="prose prose-lg dark:prose-invert max-w-none"
-                    dangerouslySetInnerHTML={{
-                      __html: page.content?.replace(/\n/g, '<br>') || t('page.empty')
-                    }}
+                  <PageHtml
+                    className="prose prose-lg max-w-none"
+                    html={formatLegacyBody(page.content || t('page.empty'))}
                   />
                 )}
-            </motion.div>
+            </div>
 
             {page.show_updated_date && (
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.7 }}
-                className="flex items-center justify-end mt-10 pt-4 text-text-secondary"
-              >
+              <div className={`flex items-center justify-end mt-10 pt-4 text-text-secondary ${isVisualPage ? 'w-[90%] mx-auto' : ''}`}>
                 <Eye className="w-4 h-4 mr-2" />
                 <span className="text-sm">
                   {t('page.updatedAt')} {formatDateTime(page.updated_at)}
                 </span>
-              </motion.div>
+              </div>
             )}
-          </motion.article>
+          </article>
         </div>
       </div>
     </Layout>
@@ -302,34 +279,19 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
   const locale = ((context.req.headers['x-locale'] as string) || 'zh').toString()
   const apiBase = process.env.API_BASE_URL || 'http://localhost:3003'
   const url = `${apiBase}/api/pages/slug/${encodeURIComponent(slug)}?lang=${locale}`
-  const settingsUrl = `${apiBase}/api/settings?lang=${locale}`
 
   try {
-    const response = await fetch(url, {
-      headers: {
-        // 携带 cookie 便于登录状态预览未发布页面
-        cookie: context.req.headers.cookie || ''
-      }
-    })
-
+    const [response, initialSettings] = await Promise.all([
+      fetch(url, { headers: visitorHeaders(context.req) }),
+      getPublicSettings(locale)
+    ])
+    if (response.status === 404) return { notFound: true }
     const data = await response.json()
-
-    let initialSettings: any = null
-    try {
-      const settingsRes = await fetch(settingsUrl, {
-        headers: { cookie: context.req.headers.cookie || '' }
-      })
-      const settingsJson = await settingsRes.json()
-      if (settingsJson?.success && settingsJson?.data) {
-        initialSettings = settingsJson.data
-      }
-    } catch (err) {
-      console.warn('SSR 获取站点设置失败:', err)
-    }
 
     if (!data?.success || !data?.data) {
       return {
         props: {
+          initialLocale: locale,
           initialPage: null,
           initialError: data?.message || '页面不存在',
           initialSettings
@@ -338,6 +300,7 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
     }
 
     const pageData = data.data
+    if (!isPagePublished(pageData.published)) return { notFound: true }
     if (pageData.template_data && typeof pageData.template_data === 'string') {
       try {
         pageData.template_data = JSON.parse(pageData.template_data)
@@ -358,6 +321,7 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
 
     return {
       props: {
+        initialLocale: locale,
         initialPage: pageData,
         initialError: null,
         initialSettings
@@ -367,6 +331,7 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
     console.error('SSR 获取页面失败:', error)
     return {
       props: {
+        initialLocale: locale,
         initialPage: null,
         initialError: '加载页面时出错',
         initialSettings: null

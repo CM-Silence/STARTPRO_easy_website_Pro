@@ -1,28 +1,15 @@
 .cyber-showcase {
-  --cyber-primary: var(--color-primary, #3b82f6);
-  --cyber-primary-rgb: var(--color-primary-rgb, 59, 130, 246);
-  --cyber-accent: var(--color-accent, #0ea5e9);
-  --cyber-accent-rgb: var(--color-accent-rgb, 14, 165, 233);
-  --cyber-surface: var(--color-surface, #0f172a);
-  --cyber-surface-rgb: var(--color-surface-rgb, 15, 23, 42);
-  --cyber-surface-elevated: var(--color-surface-elevated, rgba(15, 23, 42, 0.9));
-  --cyber-border: rgba(148, 163, 184, 0.25);
-  --cyber-text: var(--color-text-on-dark, #f8fafc);
-  --cyber-text-muted-rgb: var(--color-text-muted-rgb, 226, 232, 240);
-  --cyber-text-dim: rgba(var(--cyber-text-muted-rgb), 0.82);
-  --cyber-text-on-light: var(--color-text-primary, #111827);
-  --cyber-text-on-light-rgb: var(--color-text-primary-rgb, 17, 24, 39);
   position: relative;
   padding: 3rem;
   border-radius: 1.5rem;
   overflow: hidden;
   border: none;
-  color: var(--cyber-text);
+  color: var(--color-text-primary);
 }
 
 .cyber-showcase--default {
-  background-color: var(--color-surface, #ffffff);
-  box-shadow: 0 25px 50px rgba(15, 23, 42, 0.08);
+  background-color: var(--semantic-panel-bg);
+  box-shadow: var(--shadow-sm);
   border-radius: 1.5rem;
 }
 
@@ -49,7 +36,7 @@
   font-size: 0.85rem;
   letter-spacing: 0.15em;
   text-transform: uppercase;
-  color: rgba(226, 232, 240, 0.75);
+  color: var(--color-text-muted);
   margin-bottom: 0.75rem;
 }
 
@@ -57,11 +44,11 @@
   font-size: clamp(1.5rem, 3vw, 2.5rem);
   font-weight: 700;
   line-height: 1.25;
-  color: var(--color-text-primary, #111827);
+  color: var(--color-text-primary);
 }
 
 .cyber-showcase__description {
-  color: var(--color-text-primary, #111827);
+  color: var(--color-text-secondary);
   line-height: 1.7;
 }
 
@@ -74,20 +61,20 @@
 .cyber-showcase__control {
   border-radius: 999px;
   padding: 0.85rem 1.2rem;
-  border: 1px solid var(--cyber-border);
-  background: rgba(var(--cyber-surface-rgb), 0.75);
-  color: var(--cyber-text-dim);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
   display: flex;
   align-items: center;
   gap: 0.6rem;
   font-weight: 500;
-  transition: all 0.25s ease;
+  transition: box-shadow 0.25s ease, border-color 0.25s ease;
   cursor: pointer;
 }
 
 .cyber-showcase__control:hover {
-  border-color: rgba(var(--cyber-accent-rgb), 0.6);
-  color: var(--cyber-text);
+  border-color: rgba(var(--color-accent-rgb), 0.6);
+  color: var(--color-text-primary);
 }
 
 .cyber-showcase__control-icon {
@@ -120,14 +107,15 @@
 }
 
 .cyber-showcase__control.is-active {
-  background: linear-gradient(
-    135deg,
-    rgba(var(--cyber-primary-rgb), 0.15),
-    rgba(var(--cyber-accent-rgb), 0.15)
-  );
-  border-color: rgba(var(--cyber-primary-rgb), 0.8);
-  color: var(--cyber-text);
-  box-shadow: 0 10px 30px rgba(var(--cyber-accent-rgb), 0.5);
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-primary-contrast);
+  box-shadow: 0 8px 24px -10px rgba(var(--color-primary-rgb), 0.48);
+}
+
+.cyber-showcase__control-icon svg, .cyber-showcase__caption-pill svg {
+  width: 1.1em;
+  height: 1.1em;
 }
 
 .cyber-showcase__control-label {
@@ -138,9 +126,9 @@
   flex: 1;
   min-height: auto;
   border-radius: 1.25rem;
-  background: rgba(var(--cyber-surface-rgb), 0.08);
+  background: var(--color-surface-alt);
   padding: 1.25rem;
-  border: 1px solid rgba(var(--cyber-surface-rgb), 0.15);
+  border: 1px solid var(--color-divider);
   position: relative;
   display: flex;
   align-items: center;
@@ -156,8 +144,8 @@
   height: auto;
   object-fit: contain;
   border-radius: 1rem;
-  border: 1px solid rgba(148, 163, 184, 0.35);
-  box-shadow: 0 15px 45px rgba(0, 0, 0, 0.4);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-md);
   transition: opacity 0.25s ease;
   position: relative;
   z-index: 1;
@@ -169,8 +157,8 @@
   width: 100%;
   height: 100%;
   border-radius: 1rem;
-  border: 1px dashed rgba(148, 163, 184, 0.35);
-  color: rgba(226, 232, 240, 0.7);
+  border: 1px dashed var(--color-border);
+  color: var(--color-text-secondary);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -190,9 +178,9 @@
   bottom: 1.5rem;
   padding: 0.85rem 1.1rem;
   border-radius: 1rem;
-  background: rgba(var(--color-surface-rgb, 255, 255, 255), 0.3);
-  border: 1px solid rgba(var(--color-text-muted-rgb, 156, 163, 175), 0.2);
-  color: #f8fafc;
+  background: var(--color-media-scrim);
+  border: 1px solid rgba(var(--color-on-media-rgb), 0.2);
+  color: var(--color-on-media);
   font-size: 0.9rem;
   z-index: 2;
   display: flex;
@@ -204,12 +192,12 @@
 .cyber-showcase__caption-label {
   font-weight: 600;
   font-size: 0.85rem;
-  color: rgba(248, 250, 252, 0.95);
+  color: inherit;
   margin-bottom: 0.1rem;
 }
 
 .cyber-showcase__caption-text {
-  color: rgba(248, 250, 252, 0.95);
+  color: inherit;
   font-size: 0.8rem;
   line-height: 1.5;
 }
@@ -220,23 +208,13 @@
   letter-spacing: 0.08em;
   padding: 0.2rem 0.7rem;
   border-radius: 999px;
-  background: rgba(var(--cyber-accent-rgb), 0.18);
-  border: 1px solid rgba(var(--cyber-accent-rgb), 0.35);
+  background: var(--color-media-scrim);
+  border: 1px solid rgba(var(--color-accent-rgb), 0.35);
 }
 
-.cyber-showcase--transparent .cyber-showcase__control {
+.cyber-showcase--transparent .cyber-showcase__visual {
   background: transparent;
-  border-color: var(--cyber-border);
-  color: var(--cyber-text);
-}
-
-.cyber-showcase--transparent .cyber-showcase__control-icon,
-.cyber-showcase--transparent .cyber-showcase__caption,
-.cyber-showcase--transparent .cyber-showcase__image {
-  background: transparent;
-  border-color: var(--cyber-border);
-  color: var(--cyber-text);
-  box-shadow: none;
+  border-color: transparent;
 }
 
 @media (max-width: 1024px) {
@@ -244,7 +222,23 @@
     padding: 2rem;
   }
 
-  .cyber-showcase__inner {
+  .cyber-showcase__inner,
+  .cyber-showcase.is-image-left .cyber-showcase__inner {
     flex-direction: column;
+  }
+}
+
+@media (max-width: 640px) {
+  .cyber-showcase { padding: 1.25rem; }
+  .cyber-showcase__visual { display: block; padding: 0.75rem; }
+  .cyber-showcase__caption {
+    position: static;
+    margin-top: 0.75rem;
+    background: var(--color-surface);
+    color: var(--color-text-primary);
+  }
+  .cyber-showcase__caption-pill {
+    background: var(--semantic-tag-bg);
+    color: var(--semantic-tag-text);
   }
 }

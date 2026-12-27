@@ -16,7 +16,7 @@ export const TeamGridPreview: React.FC<{ component: TemplateComponent }> = ({ co
 
   return (
     <div className={containerClass}>
-      <div className={`team-grid-preview p-8 rounded-xl ${backgroundColorOption === 'transparent' ? '' : 'bg-gradient-to-br from-color-background to-color-surface'}`}>
+      <div className={`card-deck team-grid-preview p-8 rounded-xl ${backgroundColorOption === 'transparent' ? '' : 'bg-gradient-to-br from-color-background to-color-surface'}`}>
       {title && (
         <motion.div
           className="team-grid-header text-center mb-16"
@@ -24,7 +24,7 @@ export const TeamGridPreview: React.FC<{ component: TemplateComponent }> = ({ co
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
         >
-          <h2 className="team-grid-title text-4xl md:text-5xl font-bold mb-6 text-text-primary">{title}</h2>
+          <h2 className="team-grid-title section-heading font-bold mb-6 text-text-primary">{title}</h2>
           {subtitle && (
             <p className="team-grid-subtitle text-xl text-text-secondary w-full leading-relaxed">
               {subtitle}
@@ -33,7 +33,7 @@ export const TeamGridPreview: React.FC<{ component: TemplateComponent }> = ({ co
         </motion.div>
       )}
 
-      <div className="team-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+      <div className="team-grid" data-card-columns="4">
         {members.map((member: any, index: number) => (
           <HoverFX
             key={index}
@@ -57,7 +57,7 @@ export const TeamGridPreview: React.FC<{ component: TemplateComponent }> = ({ co
                     }}
                   />
                 ) : (
-                  <span className="text-text-tertiary text-5xl">👤</span>
+                  <span className="text-text-muted text-5xl">👤</span>
                 )}
               </div>
               {hoverEnabled && (

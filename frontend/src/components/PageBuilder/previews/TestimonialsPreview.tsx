@@ -11,14 +11,14 @@ export const TestimonialsPreview: React.FC<{ component: TemplateComponent }> = (
   const componentClass = backgroundColorOption === 'transparent' ? 'testimonials-preview p-8 rounded-lg shadow-sm' : 'testimonials-preview bg-color-surface p-8 rounded-lg shadow-sm';
 return (
     <div className={containerClass}>
-      <div className={componentClass}>
+      <div className={`card-deck ${componentClass}`}>
       {title && (
         <div className="testimonials-header text-center mb-12">
           <h2 className="testimonials-title text-3xl font-bold mb-4 text-text-primary">{title}</h2>
           {subtitle && <p className="testimonials-subtitle text-lg text-text-secondary w-full">{subtitle}</p>}
         </div>
       )}
-      <div className="testimonials-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+      <div className="testimonials-grid" data-card-columns="3">
         {testimonials.map((testimonial: any, index: number) => (
           <div key={index} className="testimonial-card bg-color-background rounded-lg p-6 relative">
             <p className="testimonial-content text-text-secondary mb-6 italic">
@@ -39,7 +39,7 @@ return (
                     }}
                   />
                 ) : (
-                  <span className="text-text-tertiary">👤</span>
+                  <span className="text-text-muted">👤</span>
                 )}
               </div>
               <div>

@@ -59,7 +59,7 @@ export const TablePreview: React.FC<{ component: TemplateComponent }> = ({ compo
     <div className={containerClass}>
       <div className={`${shellClass} ${highlightClass}`.trim()}>
         {title && <h3 className="table-block__title text-2xl font-bold mb-4">{title}</h3>}
-        <div className="table-block__wrapper">
+        <div className="table-block__wrapper" role="region" aria-label={title || safeColumns[0]?.label} tabIndex={0}>
           <table className="table-block__table">
             <thead>
               <tr>

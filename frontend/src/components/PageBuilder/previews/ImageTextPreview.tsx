@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react'
+import React, { useState } from 'react'
+import { ContentImage } from './ContentImage'
 import { TemplateComponent } from '@/types/templates'
 
 export const ImageTextPreview: React.FC<{ component: TemplateComponent }> = ({ component }) => {
@@ -12,31 +13,7 @@ export const ImageTextPreview: React.FC<{ component: TemplateComponent }> = ({ c
     backgroundColorOption = 'default'
   } = component.props || {}
 
-  const [imageLoaded, setImageLoaded] = useState(false)
-  const [imageError, setImageError] = useState(false)
-
-  useEffect(() => {
-    if (!image) {
-      setImageLoaded(false)
-      setImageError(false)
-      return
-    }
-
-    setImageLoaded(false)
-    setImageError(false)
-
-    const img = new Image()
-    img.onload = () => {
-      setImageLoaded(true)
-      setImageError(false)
-    }
-    img.onerror = () => {
-      console.error('ImageText image failed to load:', image)
-      setImageLoaded(false)
-      setImageError(true)
-    }
-    img.src = image
-  }, [image])
+  const [failedImage, setFailedImage] = useState<string>()
 
   const containerClass = widthOption === 'standard' ? 'max-w-screen-2xl mx-auto' : 'w-full'
   const componentClass =
@@ -51,63 +28,41 @@ export const ImageTextPreview: React.FC<{ component: TemplateComponent }> = ({ c
     transition: 'width 200ms ease'
   }
 
-  const imageStyle: React.CSSProperties = {
-    width: '100%',
-    height: 'auto',
-    maxWidth: '100%',
-    objectFit: 'contain'
-  }
-
-  const textPaddingClass = widthOption === 'full' ? 'px-4 md:px-6 lg:px-8' : 'px-8'
-  const imagePaddingClass = widthOption === 'full' ? 'px-4 md:px-6 lg:px-8 pb-8' : 'px-8 pb-8'
+  const textPaddingClass = widthOption === 'full' ? 'px-4 md:px-6 lg:px-8' : 'px-4 md:px-8'
+  const imagePaddingClass = widthOption === 'full' ? 'px-4 md:px-6 lg:px-8 pb-8' : 'px-4 md:px-8 pb-5 md:pb-8'
   const alignClass = alignment === 'center' ? 'text-center' : alignment === 'right' ? 'text-right' : 'text-left'
 
   return (
     <div className={containerClass}>
       <div className={componentClass}>
         <div className="w-full">
-          <div className={`${textPaddingClass} pt-8 pb-4 ${alignClass}`}>
-            <h2 className="text-3xl font-bold text-text-primary mb-4">{title}</h2>
-            <p className="text-text-secondary leading-relaxed whitespace-pre-line">{description}</p>
+          <div className={`image-text-copy ${textPaddingClass} pt-5 md:pt-8 pb-4 ${alignClass}`}>
+            <h2 className="text-2xl md:text-3xl font-bold text-text-primary mb-3 md:mb-4 [overflow-wrap:anywhere]">{title}</h2>
+            <p className="text-text-secondary leading-relaxed whitespace-pre-line [overflow-wrap:anywhere]">{description}</p>
           </div>
 
           <div className={`${imagePaddingClass} flex justify-center`}>
             <div style={imageWrapperStyle} className="w-full transition-all duration-200">
               {image ? (
-                <>
-                  {!imageLoaded && !imageError && (
-                    <div className="w-full flex items-center justify-center py-16 animate-pulse text-text-tertiary">
-                      <div className="text-center">
-                        <div className="text-4xl mb-2 opacity-40">🖼️</div>
-                        <p>图片加载中...</p>
-                      </div>
-                    </div>
-                  )}
-                  <img
-                    src={image}
-                    alt={title}
-                    style={imageStyle}
-                    className={`w-full ${imageLoaded ? 'opacity-100' : 'opacity-0'}`}
-                    onLoad={() => {
-                      setImageLoaded(true)
-                      setImageError(false)
-                    }}
-                    onError={() => {
-                      setImageLoaded(false)
-                      setImageError(true)
-                    }}
-                  />
-                  {imageError && (
-                    <div className="w-full flex items-center justify-center py-16 text-text-tertiary">
+                failedImage !== image ? (
+                    <ContentImage
+                      src={image}
+                      alt={title}
+                      sizes="100vw"
+                      className="w-full h-auto object-contain"
+                      style={{ aspectRatio: 'auto 16 / 9' }}
+                      onError={() => setFailedImage(image)}
+                    />
+                  ) : (
+                    <div className="w-full flex items-center justify-center py-16 text-text-muted">
                       <div className="text-center">
                         <div className="text-4xl mb-2 opacity-40">⚠️</div>
                         <p>图片加载失败，请检查链接</p>
                       </div>
                     </div>
-                  )}
-                </>
+                )
               ) : (
-                <div className="w-full flex items-center justify-center py-16 border border-dashed border-gray-300 text-text-tertiary">
+                <div className="w-full flex items-center justify-center py-16 border border-dashed border-theme-border text-text-muted">
                   <div className="text-center">
                     <div className="text-4xl mb-2 opacity-40">🖼️</div>
                     <p>点击“编辑”上传图片</p>

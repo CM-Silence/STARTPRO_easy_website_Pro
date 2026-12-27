@@ -34,7 +34,7 @@
 }
 
 .text-block__panel--default {
-  background: var(--color-surface, #0f172a);
+  background: var(--color-surface);
 }
 
 .text-block__panel--transparent {
@@ -138,7 +138,7 @@
 .text-block .text-body pre,
 .text-block-content pre,
 .text-block-editor-modal .ck-content pre {
-  background: rgba(var(--color-text-muted-rgb), 0.08);
+  background: var(--color-surface-alt);
   border-radius: 0.75rem;
   padding: 1rem 1.25rem;
   overflow: auto;
@@ -194,7 +194,7 @@
 }
 
 .text-block-editor-modal .ck-content pre {
-  background: rgba(var(--color-text-muted-rgb), 0.08) !important;
+  background: var(--color-surface-alt) !important;
   border-radius: 0.75rem !important;
   padding: 1rem 1.25rem !important;
   overflow: auto !important;

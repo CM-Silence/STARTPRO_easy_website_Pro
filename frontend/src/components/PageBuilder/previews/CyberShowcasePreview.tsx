@@ -1,3 +1,5 @@
+import { getIconColorStyle, isAssetUrl, isInlineSvg, sanitizeInlineSvg } from './common'
+import { ContentImage } from './ContentImage'
 import React, { useEffect, useMemo, useState } from 'react'
 import { TemplateComponent } from '@/types/templates'
 
@@ -18,7 +20,6 @@ const FALLBACK_CONTROLS: ShowcaseControl[] = [
     label: '运营&反馈',
     title: '运营&反馈',
     icon: '✨',
-    iconColor: '#7dd3fc',
     image: '/images/banners/banner1.jpg',
     description: '采集关键运营指标并实时响应用户反馈。',
     imageDescription: '运营界面用流光特效展示任务状态与反馈列表。'
@@ -28,7 +29,6 @@ const FALLBACK_CONTROLS: ShowcaseControl[] = [
     label: '知识库',
     title: '知识库',
     icon: '🗂️',
-    iconColor: '#c084fc',
     image: '/images/banners/banner2.jpg',
     description: '沉淀知识案例，支撑多对话通道与流程编排。',
     imageDescription: '知识建模界面展示文档、标签与权限提示。'
@@ -38,60 +38,26 @@ const FALLBACK_CONTROLS: ShowcaseControl[] = [
     label: '智能自动化',
     title: '智能自动化',
     icon: '🤖',
-    iconColor: '#facc15',
     image: '/images/hero-bg.jpg',
     description: '组合 RPA 与 AI 模型，搭建自动化 SOP。',
     imageDescription: '流程脑图呈现数据流与执行节点的实时状态。'
   }
 ]
 
-const isAssetLike = (value?: string) => {
-  if (!value) return false
-  return value.startsWith('http://') || value.startsWith('https://') || value.startsWith('/') || value.startsWith('data:')
-}
-
-const isSvgAssetUrl = (value?: string) => {
-  if (!isAssetLike(value)) return false
-  if (!value) return false
-  const normalized = value.toLowerCase()
-  return normalized.includes('.svg') || normalized.startsWith('data:image/svg+xml')
-}
-
-const isSvgContent = (value?: string) => {
-  if (!value) return false
-  return value.trim().startsWith('<svg')
-}
-
-const applyAlphaToHex = (color: string, alpha: number) => {
-  if (!color || !color.startsWith('#')) return undefined
-  let hex = color.replace('#', '')
-  if (hex.length === 3) {
-    hex = hex
-      .split('')
-      .map(char => char + char)
-      .join('')
+const ShowcaseIcon = ({ icon, caption = false }: { icon: string; caption?: boolean }) => {
+  if (isInlineSvg(icon)) {
+    return <span dangerouslySetInnerHTML={{ __html: sanitizeInlineSvg(icon, true) }} />
   }
-  if (hex.length !== 6) return undefined
-  const r = parseInt(hex.substring(0, 2), 16)
-  const g = parseInt(hex.substring(2, 4), 16)
-  const b = parseInt(hex.substring(4, 6), 16)
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`
-}
-
-const normalizeSvgColor = (svg: string, color?: string) => {
-  if (!color) return svg
-  let processed = svg
-    .replace(/fill=(['"])(?!none).*?\1/gi, 'fill="currentColor"')
-    .replace(/stroke=(['"])(?!none).*?\1/gi, 'stroke="currentColor"')
-
-  if (!/fill=/i.test(processed)) {
-    processed = processed.replace('<svg', '<svg fill="currentColor"')
+  if (!isAssetUrl(icon)) return <>{icon}</>
+  if (/\.svg(?:$|[?#])|^data:image\/svg\+xml/i.test(icon)) {
+    return (
+      <span
+        className={`cyber-showcase__icon-mask ${caption ? 'caption' : ''}`}
+        style={{ WebkitMaskImage: `url(${icon})`, maskImage: `url(${icon})` }}
+      />
+    )
   }
-  if (!/stroke=/i.test(processed)) {
-    processed = processed.replace('<svg', '<svg stroke="currentColor"')
-  }
-
-  return processed
+  return <img src={icon} alt="" className={caption ? 'w-4 h-4 object-contain' : 'w-5 h-5 object-contain'} />
 }
 
 const cleanText = (value?: string) => (typeof value === 'string' ? value.trim() : '')
@@ -143,62 +109,22 @@ export const CyberShowcasePreview: React.FC<{ component: TemplateComponent }> = 
 
             <div className="cyber-showcase__controls">
               {showcaseControls.map((control, index) => {
-                const accent = control.iconColor?.trim() || ''
-                const labelStyle = accent ? ({ color: accent } as React.CSSProperties) : undefined
+                const active = index === activeIndex
+                const iconStyle = active ? undefined : getIconColorStyle({ iconColorMode: 'custom', iconColor: control.iconColor })
                 return (
                   <button
                     key={control.id || `${control.label}-${index}`}
                     type="button"
-                    className={`cyber-showcase__control ${index === activeIndex ? 'is-active' : ''}`}
+                    className={`cyber-showcase__control ${active ? 'is-active' : ''}`}
+                    aria-pressed={active}
                     onClick={() => setActiveIndex(index)}
                   >
                     {control.icon && (
-                      <span
-                        className="cyber-showcase__control-icon"
-                        style={
-                          accent
-                            ? ({
-                                color: accent
-                              } as React.CSSProperties)
-                            : undefined
-                        }
-                      >
-                        {isAssetLike(control.icon) ? (
-                          isSvgAssetUrl(control.icon) ? (
-                            <span
-                              className="cyber-showcase__icon-mask"
-                              style={
-                                accent
-                                  ? ({
-                                      backgroundColor: accent,
-                                      WebkitMaskImage: `url(${control.icon})`,
-                                      maskImage: `url(${control.icon})`
-                                    } as React.CSSProperties)
-                                  : ({
-                                      WebkitMaskImage: `url(${control.icon})`,
-                                      maskImage: `url(${control.icon})`
-                                    } as React.CSSProperties)
-                              }
-                            />
-                          ) : (
-                            <img
-                              src={control.icon}
-                              alt={control.label || '展示图标'}
-                              className="w-5 h-5 object-contain"
-                            />
-                          )
-                        ) : isSvgContent(control.icon) ? (
-                          <span
-                            dangerouslySetInnerHTML={{
-                              __html: normalizeSvgColor(control.icon, accent)
-                            }}
-                          />
-                        ) : (
-                          control.icon
-                        )}
+                      <span className="cyber-showcase__control-icon" style={iconStyle}>
+                        <ShowcaseIcon icon={control.icon} />
                       </span>
                     )}
-                    <span className="cyber-showcase__control-label" style={labelStyle}>
+                    <span className="cyber-showcase__control-label">
                       {control.label || `展示项${index + 1}`}
                     </span>
                   </button>
@@ -210,7 +136,8 @@ export const CyberShowcasePreview: React.FC<{ component: TemplateComponent }> = 
           <div className="cyber-showcase__visual">
             {activeItem?.image ? (
               <>
-                <img
+                <ContentImage
+                  sizes="(min-width: 768px) 65vw, 100vw"
                   src={activeItem.image}
                   alt={activeItem.label || `展示项${activeIndex + 1}`}
                   className="cyber-showcase__image"
@@ -218,47 +145,8 @@ export const CyberShowcasePreview: React.FC<{ component: TemplateComponent }> = 
                 {activeCaption && (
                   <div className="cyber-showcase__caption">
                     {activeItem.icon && (
-                      <span
-                        className="cyber-showcase__caption-pill"
-                        style={
-                          activeItem.iconColor
-                            ? ({
-                                borderColor: activeItem.iconColor,
-                                color: activeItem.iconColor,
-                                backgroundColor: applyAlphaToHex(activeItem.iconColor, 0.15)
-                              } as React.CSSProperties)
-                            : undefined
-                        }
-                      >
-                        {isAssetLike(activeItem.icon) && !isSvgContent(activeItem.icon) ? (
-                          isSvgAssetUrl(activeItem.icon) ? (
-                            <span
-                              className="cyber-showcase__icon-mask caption"
-                              style={
-                                activeItem.iconColor
-                                  ? ({
-                                      backgroundColor: activeItem.iconColor,
-                                      WebkitMaskImage: `url(${activeItem.icon})`,
-                                      maskImage: `url(${activeItem.icon})`
-                                    } as React.CSSProperties)
-                                  : ({
-                                      WebkitMaskImage: `url(${activeItem.icon})`,
-                                      maskImage: `url(${activeItem.icon})`
-                                    } as React.CSSProperties)
-                              }
-                            />
-                          ) : (
-                            <img src={activeItem.icon} alt="caption icon" className="w-4 h-4 object-contain" />
-                          )
-                        ) : isSvgContent(activeItem.icon) ? (
-                          <span
-                            dangerouslySetInnerHTML={{
-                              __html: normalizeSvgColor(activeItem.icon, activeItem.iconColor)
-                            }}
-                          />
-                        ) : (
-                          activeItem.icon
-                        )}
+                      <span className="cyber-showcase__caption-pill">
+                        <ShowcaseIcon icon={activeItem.icon} caption />
                       </span>
                     )}
                     <div>

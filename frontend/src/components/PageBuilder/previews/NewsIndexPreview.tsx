@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react'
+import { ContentImage } from './ContentImage'
 import { useLocale } from '@/i18n/LocaleProvider'
 import { useTranslation } from 'react-i18next'
 import { HoverFX } from '@/components/motion'
@@ -102,13 +103,14 @@ export const NewsIndexPreview: React.FC<NewsIndexProps> = ({ component }) => {
           </div>
         )}
 
-        <div className="px-4 sm:px-6">
+        <div className="news-index px-4 sm:px-6">
           <div className="mb-4">
             <input
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
               placeholder={t('news.indexSearch')}
-              className="w-full sm:w-80 px-4 py-2.5 border border-color-border rounded-lg bg-color-surface text-text-primary focus:outline-none focus:ring-1 focus:ring-tech-accent"
+              aria-label={t('news.indexSearch')}
+              className="w-full max-w-sm px-4 py-2.5 border border-theme-border rounded-lg bg-color-surface text-text-primary focus:outline-none focus:ring-1 focus:ring-theme-primary placeholder:text-text-muted"
             />
           </div>
 
@@ -122,22 +124,22 @@ export const NewsIndexPreview: React.FC<NewsIndexProps> = ({ component }) => {
                 const raw = n.link ? String(n.link) : ''
                 const href = raw && raw.startsWith('/') ? localize(raw) : raw
                 const cardInner = (
-                  <div className="flex gap-4 sm:gap-5">
-                    <div className="flex-shrink-0 w-28 h-24 sm:w-40 sm:h-32 overflow-hidden rounded-lg bg-color-surfaceAlt">
+                  <div className="news-index-row flex gap-3 sm:gap-5">
+                    <div className="news-index-image flex-shrink-0 aspect-video overflow-hidden rounded-lg bg-color-surfaceAlt">
                       {n.image ? (
-                        <img src={n.image} alt="" className="w-full h-full object-cover" />
+                        <ContentImage sizes="auto, (min-width: 640px) 160px, calc(100vw - 4rem)" src={n.image} alt="" className="w-full h-full object-cover" />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center text-4xl">📰</div>
                       )}
                     </div>
-                    <div className="min-w-0 flex-1 flex flex-col justify-center">
-                      <h3 className="text-lg sm:text-xl font-semibold text-text-primary mb-1 line-clamp-2">{n.title}</h3>
+                    <div className="min-w-0 flex-1 flex flex-col justify-center [overflow-wrap:anywhere]">
+                      <h3 className="text-lg sm:text-xl font-semibold text-text-primary mb-1">{n.title}</h3>
                       {n.summary && <p className="text-text-secondary text-sm line-clamp-2 mb-1">{n.summary}</p>}
-                      {n.date && <span className="text-xs text-text-tertiary">{String(n.date).slice(0, 10)}</span>}
+                      {n.date && <span className="text-xs text-text-muted">{String(n.date).slice(0, 10)}</span>}
                     </div>
                   </div>
                 )
-                const rowClass = 'rounded-xl border border-color-border p-3 h-full'
+                const rowClass = 'rounded-xl border border-theme-border bg-theme-surface p-3 h-full'
                 const content = href ? (
                   <a href={href} className="block h-full">{cardInner}</a>
                 ) : (
@@ -153,25 +155,24 @@ export const NewsIndexPreview: React.FC<NewsIndexProps> = ({ component }) => {
           )}
 
           {total > 0 && (
-            <div className="flex items-center mt-6 text-sm">
-              <div className="flex-1" />
+            <div className="news-index-pagination flex items-center mt-6 text-sm gap-y-3">
               <div className="flex items-center gap-1.5 flex-wrap justify-center max-w-full">
                 <button
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
                   disabled={page <= 1}
-                  className="w-8 h-8 inline-flex items-center justify-center rounded-lg border border-color-border bg-color-surface text-text-secondary hover:bg-color-surfaceAlt hover:text-tech-accent hover:shadow-md disabled:opacity-40 transition-all"
+                  className="w-8 h-8 inline-flex items-center justify-center rounded-lg border border-theme-border bg-color-surface text-text-secondary hover:bg-color-surfaceAlt hover:text-primary hover:shadow-md disabled:text-text-muted disabled:bg-theme-surfaceAlt disabled:cursor-not-allowed transition-shadow"
                 >‹</button>
                 {pageNumbers.map((p, i) =>
                   p === '…' ? (
-                    <span key={`e${i}`} className="w-8 inline-flex items-center justify-center select-none text-text-tertiary">…</span>
+                    <span key={`e${i}`} className="w-8 inline-flex items-center justify-center select-none text-text-muted">…</span>
                   ) : (
                     <button
                       key={p}
                       onClick={() => setPage(p)}
-                      className={`w-8 h-8 inline-flex items-center justify-center rounded-lg border transition-all ${
+                      className={`w-8 h-8 inline-flex items-center justify-center rounded-lg border transition-shadow ${
                         p === page
-                          ? 'bg-tech-accent text-white border-transparent hover:opacity-90'
-                          : 'border-color-border bg-color-surface text-text-secondary hover:bg-color-surfaceAlt hover:text-tech-accent hover:shadow-md'
+                          ? 'bg-semantic-cta-primary text-semantic-cta-text border-transparent'
+                          : 'border-theme-border bg-color-surface text-text-secondary hover:bg-color-surfaceAlt hover:text-primary hover:shadow-md'
                       }`}
                     >
                       {p}
@@ -181,13 +182,14 @@ export const NewsIndexPreview: React.FC<NewsIndexProps> = ({ component }) => {
                 <button
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                   disabled={page >= totalPages}
-                  className="w-8 h-8 inline-flex items-center justify-center rounded-lg border border-color-border bg-color-surface text-text-secondary hover:bg-color-surfaceAlt hover:text-tech-accent hover:shadow-md disabled:opacity-40 transition-all"
+                  className="w-8 h-8 inline-flex items-center justify-center rounded-lg border border-theme-border bg-color-surface text-text-secondary hover:bg-color-surfaceAlt hover:text-primary hover:shadow-md disabled:text-text-muted disabled:bg-theme-surfaceAlt disabled:cursor-not-allowed transition-shadow"
                 >›</button>
               </div>
-              <div className="flex-1 flex justify-end">
-                <div className="flex items-center gap-1">
+              <div className="max-w-full">
+                <div className="flex flex-wrap items-center justify-center gap-1">
                   <span className="text-text-secondary">{t('news.jump')}</span>
                   <input
+                    aria-label={t('news.jump')}
                     type="number"
                     min={1}
                     max={totalPages}
@@ -200,7 +202,7 @@ export const NewsIndexPreview: React.FC<NewsIndexProps> = ({ component }) => {
                         setJumpInput('')
                       }
                     }}
-                    className="w-14 px-2 py-1 rounded-lg border border-color-border bg-color-surface text-text-primary text-center focus:outline-none focus:ring-1 focus:ring-tech-accent"
+                    className="w-14 px-2 py-1 rounded-lg border border-theme-border bg-color-surface text-text-primary text-center focus:outline-none focus:ring-1 focus:ring-theme-primary placeholder:text-text-muted"
                   />
                   <button
                     onClick={() => {
@@ -208,7 +210,7 @@ export const NewsIndexPreview: React.FC<NewsIndexProps> = ({ component }) => {
                       setPage(v)
                       setJumpInput('')
                     }}
-                    className="w-8 h-8 inline-flex items-center justify-center rounded-lg bg-tech-accent text-white hover:opacity-90 hover:shadow-md transition-all"
+                    className="w-8 h-8 inline-flex items-center justify-center rounded-lg bg-semantic-cta-primary text-semantic-cta-text hover:shadow-md transition-shadow"
                   >›</button>
                 </div>
               </div>
