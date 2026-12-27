@@ -1,4 +1,3 @@
-# 轻量 CI：master 分支推送 / PR 时验证前端可构建，防止坏代码流入
 name: ci
 
 on:
@@ -7,17 +6,42 @@ on:
   pull_request:
 
 jobs:
-  frontend-build:
+  verify:
     runs-on: deploy
-    # Forgejo 经 Caddy 用本地自签 CA 提供 HTTPS，作业容器内 git 拉取需跳过证书校验
     env:
-      GIT_SSL_NO_VERIFY: 'true'
+      NPM_CONFIG_REGISTRY: https://registry.npmmirror.com
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: http.sslVerify
+      GIT_CONFIG_VALUE_0: 'true'
     steps:
+      - name: Trust the Forgejo certificate
+        shell: bash
+        env:
+          FORGEJO_CA_PEM: ${{ secrets.FORGEJO_CA_PEM }}
+        run: |
+          set -eu
+          test -z "${GIT_SSL_NO_VERIFY:-}"
+          bundle=$(mktemp)
+          cat /etc/ssl/certs/ca-certificates.crt > "$bundle"
+          printf '\n%s\n' "${FORGEJO_CA_PEM:-}" >> "$bundle"
+          curl --proto '=https' --cacert "$bundle" --max-time 15 -sS -I -o /dev/null "$GITHUB_SERVER_URL"
+          echo "GIT_SSL_CAINFO=$bundle" >> "$GITHUB_ENV"
+          echo "NODE_EXTRA_CA_CERTS=$bundle" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify release rollback
+        run: bash .forgejo/scripts/test-release.sh
+      - name: Test backend
+        working-directory: backend
+        run: |
+          npm ci
+          npm test
       - name: Build frontend
         working-directory: frontend
         run: |
-          set -e
-          npm config set registry https://registry.npmmirror.com
           npm ci
           npm run build

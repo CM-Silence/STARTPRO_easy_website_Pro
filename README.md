@@ -70,7 +70,9 @@
 
 ## 快速上手（本地体验）
 
-### 基础环境：Node.js ≥ 18、MySQL 8.0、nginx（可选）
+### 基础环境
+
+生产构建使用 Node.js 22.13 或更新的 22.x，数据库使用 MySQL 8.0。已有站点先按[部署指南](doc/06-部署与运维指南.md)检查 PM2 实际使用的 Node 版本和依赖；Nginx 可沿用现有配置。
 
 ```bash
 # 安装依赖（进入项目根目录）
@@ -93,7 +95,9 @@ cp .env.example .env && vim .env
 mysql -upailink -p pailink < ./init.sql
 ```
 
-> 无 seed：首次需自行在后台创建管理员账号与站点资料/页面。创建首页时其 URL（slug）必须为 `pages/home`，否则无法作为首页打开。
+首次部署请在服务器上设置临时环境变量 `PAILINK_BOOTSTRAP_PASSWORD`（至少 12 个字符，最多 72 字节），在项目根目录执行 `node backend/scripts/bootstrap-admin.js <用户名> <邮箱>`，随后清除此环境变量。命令只对用户表为空的数据库生效。登录后台后创建站点资料，首页 slug 填 `home`。
+
+已有站点升级请保留原 `.env`、用户和素材目录。后端启动时会执行待应用的增量迁移。发布前核对[账号与历史内容兼容说明](doc/09-认证升级.md)，发布与回滚步骤见[部署指南第 10 节](doc/06-部署与运维指南.md#10-forgejo-自动部署与回滚)。
 
 ### 启动服务
 

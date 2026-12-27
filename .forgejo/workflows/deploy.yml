@@ -1,18 +1,9 @@
-# 部署流水线：推送 v* tag 到 Forgejo 触发自动部署
-# Runner：Docker 模式，部署在 NAS（绿联，与 Forgejo 同机）；label `deploy` 映射到自建镜像
-# pailink-ci:node20（node:20-bookworm + rsync，已在 NAS 上构建）
-# 流程：构建前端 -> rsync 同步源码与产物 -> 服务器端 npm ci --omit=dev -> pm2 reload -> 健康检查
-#
-# ⚠ rsync --delete 会清理部署目录中仓库未跟踪的文件，仅以下内容受 --exclude 保护（严禁移除）：
-#   .env（后端配置）、backend/uploads/（用户上传）、node_modules/、.git/、.forgejo/
 name: deploy
 
 on:
   push:
-    tags:
-      - 'v*'
+    tags: ['v*']
 
-# 串行化：避免两个 tag 同时部署互相覆盖
 concurrency:
   group: pailink-deploy
   cancel-in-progress: false
@@ -20,86 +11,67 @@ concurrency:
 jobs:
   build-and-deploy:
     runs-on: deploy
-    # Forgejo 经 Caddy 用本地自签 CA 提供 HTTPS，作业容器内 git 拉取需跳过证书校验
     env:
-      GIT_SSL_NO_VERIFY: 'true'
+      NPM_CONFIG_REGISTRY: https://registry.npmmirror.com
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: http.sslVerify
+      GIT_CONFIG_VALUE_0: 'true'
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
+      - name: Trust the Forgejo certificate
+        shell: bash
+        env:
+          FORGEJO_CA_PEM: ${{ secrets.FORGEJO_CA_PEM }}
+        run: |
+          set -eu
+          test -z "${GIT_SSL_NO_VERIFY:-}"
+          bundle=$(mktemp)
+          cat /etc/ssl/certs/ca-certificates.crt > "$bundle"
+          printf '\n%s\n' "${FORGEJO_CA_PEM:-}" >> "$bundle"
+          curl --proto '=https' --cacert "$bundle" --max-time 15 -sS -I -o /dev/null "$GITHUB_SERVER_URL"
+          echo "GIT_SSL_CAINFO=$bundle" >> "$GITHUB_ENV"
+          echo "NODE_EXTRA_CA_CERTS=$bundle" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify release rollback
+        run: bash .forgejo/scripts/test-release.sh
+      - name: Test backend
+        working-directory: backend
+        run: |
+          npm ci
+          npm test
       - name: Build frontend
         working-directory: frontend
         run: |
-          set -e
-          npm config set registry https://registry.npmmirror.com
           npm ci
           npm run build
 
-      - name: Setup SSH
+      - name: Stage, activate and verify the release
+        shell: bash
         env:
           SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
-        run: |
-          set -e
-          mkdir -p ~/.ssh && chmod 700 ~/.ssh
-          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-          if [ -n "$KNOWN_HOSTS" ]; then
-            printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-          fi
-
-      - name: Upload release
-        env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
         run: |
-          set -e
-          SSH="ssh -i $HOME/.ssh/deploy_key -o StrictHostKeyChecking=accept-new -o BatchMode=yes"
-          # ⚠ -e 的参数必须整体加引号：$SSH 含空格，不加引号会被 bash 拆词，
-          # 导致 rsync 的 -i/-o 被 rsync 自己的选项吃掉，ssh 退化成无密钥的密码认证
-          RSH="ssh -i $HOME/.ssh/deploy_key -o StrictHostKeyChecking=accept-new -o BatchMode=yes"
-
-          # 服务器端备份当前 .next 供快速回滚
-          $SSH root@$DEPLOY_HOST '
-            set -e
-            cd /www/wwwroot/Pailink_OfficialWebsite
-            rm -rf frontend/.next.bak
-            [ -d frontend/.next ] && cp -a frontend/.next frontend/.next.bak || true
-            mkdir -p frontend backend/src backend/public backend/system-default
-          '
-
-          # --delete 清理旧文件；--exclude 同时保护服务器端同名路径不被删除
-          rsync -az --delete \
-            -e "$RSH" \
-            --exclude .git/ \
-            --exclude .forgejo/ \
-            --exclude .env \
-            --exclude backend/uploads/ \
-            --exclude node_modules/ \
-            ./ root@$DEPLOY_HOST:/www/wwwroot/Pailink_OfficialWebsite/
-
-      - name: Install prod deps and reload services
-        env:
-          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-        run: |
-          set -e
-          SSH="ssh -i $HOME/.ssh/deploy_key -o StrictHostKeyChecking=accept-new -o BatchMode=yes"
-          $SSH root@$DEPLOY_HOST '
-            set -e
-            cd /www/wwwroot/Pailink_OfficialWebsite/backend  && npm ci --omit=dev
-            cd /www/wwwroot/Pailink_OfficialWebsite/frontend && npm ci --omit=dev
-            pm2 reload pailink-backend
-            pm2 reload pailink-frontend
-          '
-
-      - name: Health check
-        env:
-          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-        run: |
-          set -e
-          SSH="ssh -i $HOME/.ssh/deploy_key -o StrictHostKeyChecking=accept-new -o BatchMode=yes"
-          $SSH root@$DEPLOY_HOST '
-            set -e
-            sleep 3
-            curl -fsS http://127.0.0.1:3001/ > /dev/null && echo "frontend OK"
-            curl -fsS http://127.0.0.1:3003/api/health > /dev/null && echo "backend OK"
-          '
+          set -euo pipefail
+          [[ $DEPLOY_HOST =~ ^[a-zA-Z0-9][a-zA-Z0-9.:-]*$ && -n $SSH_KEY && -n $KNOWN_HOSTS ]]
+          umask 077
+          sshdir=$(mktemp -d)
+          trap 'rm -f -- "$sshdir/key" "$sshdir/known_hosts"; rmdir -- "$sshdir"' EXIT
+          printf '%s\n' "$SSH_KEY" > "$sshdir/key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$sshdir/known_hosts"
+          ssh_opts=(-i "$sshdir/key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$sshdir/known_hosts")
+          remote="root@$DEPLOY_HOST"
+          store=/www/wwwroot/.pailink-releases
+          stage=$(ssh "${ssh_opts[@]}" "$remote" "umask 077; mkdir -p '$store' && chmod 700 '$store' && mktemp -d '$store/release.XXXXXXXXXX'")
+          [[ $stage =~ ^/www/wwwroot/\.pailink-releases/release\.[[:alnum:]]+$ ]]
+          echo "Staging in $stage"
+          printf -v rsh '%q ' ssh "${ssh_opts[@]}"
+          rsync -az -e "$rsh" --exclude='node_modules/' --exclude='/.git/' --exclude='.env*' \
+            --exclude='/backend/uploads/' --exclude='/.forgejo/' --exclude='/frontend/.next/cache/' \
+            backend frontend "$remote:$stage/incoming/"
+          rsync -az -e "$rsh" .forgejo/scripts/release.sh .forgejo/scripts/preflight.cjs "$remote:$stage/"
+          ssh "${ssh_opts[@]}" "$remote" "bash '$stage/release.sh' deploy"
