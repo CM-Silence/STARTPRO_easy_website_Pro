@@ -4,10 +4,9 @@ const helmet = require('helmet')
 const morgan = require('morgan')
 const compression = require('compression')
 const rateLimit = require('express-rate-limit')
+const fs = require('node:fs')
 const path = require('path')
 require('dotenv').config({ path: path.join(__dirname, '../../.env') })
-
-const { normalizeSystemDefaultSvgs } = require('./utils/svgNormalizer')
 
 const app = express()
 // Behind one reverse proxy; use numeric setting to keep rate-limit safe checks happy
@@ -27,14 +26,22 @@ app.use(helmet({
   },
 }))
 
-// CORS配置
-app.use(cors({
-  origin: '*', // 允许所有来源，用于调试
-  credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept'],
-  exposedHeaders: ['Content-Type', 'Authorization'],
-  optionsSuccessStatus: 200
+// Keep public API consumers on wildcard CORS. Only explicitly configured web
+// origins get credentialed cross-origin responses (same-origin needs no CORS).
+const credentialOrigins = new Set((process.env.CORS_ORIGIN || '').split(',')
+  .map(origin => origin.trim()).filter(origin => /^https?:\/\/[^/?#\s]+$/i.test(origin)))
+if (credentialOrigins.size) app.use((req, res, next) => { res.vary('Origin'); next() })
+app.use(cors((req, callback) => {
+  const origin = req.get('Origin')
+  const trusted = credentialOrigins.has(origin)
+  callback(null, {
+    origin: trusted ? origin : '*',
+    credentials: trusted,
+    methods: ['GET', 'HEAD', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept'],
+    exposedHeaders: ['Content-Type', 'Authorization'],
+    optionsSuccessStatus: 200
+  })
 }))
 
 // 压缩响应
@@ -43,90 +50,39 @@ app.use(compression())
 // 日志记录
 app.use(morgan('combined'))
 
-// 创建一个智能限流中间件
-const createRateLimiter = () => {
-  // 通用限流（未认证请求）
-  const generalLimiter = rateLimit({
-    windowMs: 1 * 60 * 1000, // 1分钟
-    max: 1000, // 限制每个IP最多1000个请求
-    message: {
-      success: false,
-      message: '请求过于频繁，请稍后再试'
-    }
-  })
+const { getJwtSecret } = require('./config/jwt')
+const { optionalAuthenticateToken } = require('./middleware/auth')
+getJwtSecret()
 
-  // 管理员用户限流（更宽松）
-  const adminLimiter = rateLimit({
-    windowMs: 1 * 60 * 1000, // 1分钟
-    max: 10000, // 管理员限制每个IP最多10000个请求
-    message: {
-      success: false,
-      message: '请求过于频繁，请稍后再试'
-    }
-  })
+const limiter = (max, skip) => rateLimit({
+  windowMs: 60_000,
+  max,
+  skip,
+  message: { success: false, message: '请求过于频繁，请稍后再试' }
+})
 
-  // 普通用户限流
-  const userLimiter = rateLimit({
-    windowMs: 1 * 60 * 1000, // 1分钟
-    max: 1000, // 普通用户限制每个IP最多1000个请求
-    message: {
-      success: false,
-      message: '请求过于频繁，请稍后再试'
-    }
-  })
+// Bound database-backed identity lookups before resolving the role.
+app.use('/api', limiter(10_000, () => false), optionalAuthenticateToken,
+  limiter(1_000, (req) => req.user?.role === 'admin'))
 
-  return (req, res, next) => {
-    const authHeader = req.headers['authorization']
-    const token = authHeader && authHeader.split(' ')[1]
-
-    // 如果没有token，使用通用限流
-    if (!token) {
-      return generalLimiter(req, res, next)
-    }
-
-    // 验证token获取用户角色
-    const jwt = require('jsonwebtoken')
-    try {
-      const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your-secret-key')
-      const db = require('./config/database')
-
-      db.execute('SELECT role FROM users WHERE id = ?', [decoded.userId])
-        .then(([users]) => {
-          if (users.length > 0 && users[0].role === 'admin') {
-            // 管理员用户使用宽松限流
-            adminLimiter(req, res, next)
-          } else {
-            // 普通用户使用普通限流
-            userLimiter(req, res, next)
-          }
-        })
-        .catch(() => {
-          // 数据库错误时使用通用限流
-          generalLimiter(req, res, next)
-        })
-    } catch (error) {
-      // token无效时使用通用限流
-      generalLimiter(req, res, next)
-    }
-  }
-}
-
-// 为所有API路由应用智能限流
-app.use('/api/', createRateLimiter())
-
-// 解析JSON和URL编码的数据
-// app.use(express.json({ limit: '10mb' }))
-// app.use(express.urlencoded({ extended: true, limit: '10mb' }))
-app.use(express.json({ limit: '500mb' }))
-app.use(express.urlencoded({ extended: true, limit: '500mb' }))
+const publicLimit = process.env.API_BODY_LIMIT || '1mb'
+const editorLimit = process.env.EDITOR_BODY_LIMIT || '32mb'
+const bodyParsers = (limit) => [express.json({ limit }), express.urlencoded({ extended: true, limit })]
+const editorParsers = bodyParsers(editorLimit)
+app.use(['/api/pages', '/api/docs', '/api/settings', '/api/news', '/api/navigation', '/api/ai'], (req, res, next) => {
+  if (!['admin', 'editor'].includes(req.user?.role)) return next()
+  editorParsers[0](req, res, (err) => err ? next(err) : editorParsers[1](req, res, next))
+})
+app.use('/api', ...bodyParsers(publicLimit))
 
 // 静态文件服务
 const uploadsDir = path.join(__dirname, '../uploads')
 const systemDefaultDir = path.join(__dirname, '../system-default')
-app.use('/uploads', express.static(uploadsDir))
+const { guardAssetRead } = require('./utils/assetPaths')
+app.use('/uploads', guardAssetRead(uploadsDir), express.static(uploadsDir))
 // 为系统默认素材提供一个经过 /uploads 前缀的访问路径，兼容前端现有代理规则
-app.use('/uploads/system-default', express.static(systemDefaultDir))
-app.use('/system-default', express.static(systemDefaultDir))
+app.use('/uploads/system-default', guardAssetRead(systemDefaultDir), express.static(systemDefaultDir))
+app.use('/system-default', guardAssetRead(systemDefaultDir), express.static(systemDefaultDir))
 
 // 数据库连接
 const db = require('./config/database')
@@ -151,15 +107,11 @@ const keycloakRoutes = require('./routes/keycloak')
 const usersRoutes = require('./routes/users')
 const authMethodsRoutes = require('./routes/auth-methods')
 
-normalizeSystemDefaultSvgs()
-  .then(summary => {
-    if (summary.modified > 0) {
-      console.log(`[SVG] Normalized ${summary.modified}/${summary.scanned} system-default SVG assets`)
-    }
-  })
-  .catch(error => {
-    console.warn('[SVG] Failed to normalize system-default SVGs:', error.message)
-  })
+if (process.env.NORMALIZE_SYSTEM_SVGS === 'true') {
+  require('./utils/svgNormalizer').normalizeSystemDefaultSvgs()
+    .then(summary => console.log(`[SVG] Normalized ${summary.modified}/${summary.scanned} system-default SVG assets`))
+    .catch(error => console.warn('[SVG] Failed to normalize system-default SVGs:', error.message))
+}
 
 // Keycloak SSO 路由需先于 /api/auth 挂载（路径前缀更具体）
 app.use('/api/auth/keycloak', keycloakRoutes)
@@ -182,7 +134,15 @@ app.use('/api/users', usersRoutes)
 app.use('/api/auth-methods', authMethodsRoutes)
 
 // 健康检查端点
+// Keep the value loaded by this process even while a newer release is staged.
+let releaseId
+try {
+  releaseId = fs.readFileSync(path.join(__dirname, '.pailink-release'), 'utf8').trim()
+} catch (error) {
+  if (error.code !== 'ENOENT') throw error
+}
 app.get('/api/health', (req, res) => {
+  if (releaseId) res.set('X-Pailink-Release', releaseId)
   res.json({
     success: true,
     message: 'API服务运行正常',
@@ -238,7 +198,7 @@ app.use((err, req, res, next) => {
   // 默认错误
   res.status(err.status || 500).json({
     success: false,
-    message: err.message || '服务器内部错误'
+    message: err.status && err.status < 500 ? err.message : '服务器内部错误'
   })
 })
 
