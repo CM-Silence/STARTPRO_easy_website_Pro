@@ -1,5 +1,7 @@
 const express = require('express')
-const multer = require('multer')
+const { assetChild, resolveAssetPath, InvalidAssetPath } = require('../utils/assetPaths')
+const { createAssetIndex } = require('../utils/assetIndex')
+const { createAssetUploader } = require('../utils/assetUpload')
 const path = require('path')
 const fs = require('fs')
 const crypto = require('crypto')
@@ -20,7 +22,7 @@ const DEFAULT_UPLOAD_PREFERENCES = {
 }
 
 const MAX_COMPRESS_MEGAPIXELS = 40
-const MAX_COMPRESS_CONCURRENCY = Number(process.env.IMAGE_COMPRESS_CONCURRENCY || 2)
+const MAX_COMPRESS_CONCURRENCY = Math.max(1, parseInt(process.env.IMAGE_COMPRESS_CONCURRENCY, 10) || 2)
 let compressActive = 0
 const compressQueue = []
 
@@ -148,7 +150,6 @@ const maybeCompressUploadedImage = async ({ filePath, mimetype, filename, level 
     return { applied: false, reason: 'larger_after_compress', originalSize: originalStat.size, finalSize: originalStat.size }
   }
 
-  await fs.promises.unlink(filePath).catch(() => {})
   await fs.promises.rename(tmpPath, filePath)
 
   return { applied: true, originalSize: originalStat.size, finalSize: tmpStat.size, level: normalizedLevel }
@@ -179,7 +180,9 @@ for (const dir of [imagesDir, filesDir]) {
 const decodeOriginalName = (name = '') => {
   try {
     // 将 latin1 字符串转回 Buffer 再按 UTF-8 解码
-    return Buffer.from(name, 'latin1').toString('utf8')
+    if (/[^\u0000-\u00ff]/.test(name)) return name
+    const decoded = Buffer.from(name, 'latin1').toString('utf8')
+    return decoded.includes('\uFFFD') ? name : decoded
   } catch (error) {
     console.warn('Failed to decode original filename, fallback to raw value:', name, error)
     return name
@@ -212,16 +215,8 @@ const generateFileName = (originalName = '', folderPath, targetDir) => {
 }
 
 // 生成文件URL
-const getFileUrl = (filename, folder, mimetype) => {
-  console.log('getFileUrl called with:', { filename, folder, mimetype });
-  // 处理具体文件夹
-  if (folder && folder !== 'root') {
-    return `/uploads/${folder}/${filename}`;
-  }
-
-  // 处理根目录 - 所有文件都直接放在根目录
-  return `/uploads/${filename}`;
-}
+const getFileUrl = (filename, folder) =>
+  folder && folder !== 'root' ? `/uploads/${folder}/${filename}` : `/uploads/${filename}`
 
 // 生成完整URL（动态使用主机名，避免硬编码）
 const getFullUrl = (req, fileUrl) => {
@@ -229,93 +224,20 @@ const getFullUrl = (req, fileUrl) => {
   return `${baseUrl}${fileUrl}`
 }
 
-// 获取文件夹路径 - 最简版本
-const getFolderPath = (folderPath) => {
-  if (!folderPath || folderPath === 'root') {
-    return null;
-  }
+const uploadsIndex = createAssetIndex(uploadsDir, { ttlMs: 5000, siblingsFirst: true })
 
-  // 处理任意用户上传目录路径
-  // 确保路径在 uploads 目录下，防止路径遍历攻击
-  const resolvedPath = path.resolve(uploadsDir, folderPath);
-
-  // 安全检查：确保路径在 uploads 目录内（简化版本）
-  const uploadsResolved = path.resolve(uploadsDir);
-  if (!resolvedPath.startsWith(uploadsResolved)) {
-    console.warn('Security warning: Attempted path traversal detected:', folderPath);
-    return null;
-  }
-
-  // 确保目录存在
-  if (!fs.existsSync(resolvedPath)) {
-    try {
-      fs.mkdirSync(resolvedPath, { recursive: true });
-    } catch (error) {
-      console.error('Failed to create directory:', resolvedPath, error);
-      return null;
-    }
-  }
-
-  return resolvedPath;
+function resolveExistingFolderPath(folder) {
+  const dir = resolveAssetPath(uploadsDir, !folder || folder === 'root' ? '' : folder)
+  return fs.lstatSync(dir, { throwIfNoEntry: false })?.isDirectory() ? dir : null
 }
 
-const resolveExistingFolderPath = (folderPath) => {
-  if (!folderPath || folderPath === 'root') {
-    return uploadsDir
+router.use((req, res, next) => {
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
+    res.once('finish', () => {
+      if (res.statusCode < 300) uploadsIndex.invalidate()
+    })
   }
-
-  const resolvedPath = path.resolve(uploadsDir, folderPath)
-  const uploadsResolved = path.resolve(uploadsDir)
-  if (!resolvedPath.startsWith(uploadsResolved)) {
-    console.warn('Security warning: Attempted path traversal detected:', folderPath)
-    return null
-  }
-
-  if (!fs.existsSync(resolvedPath)) {
-    return null
-  }
-
-  return resolvedPath
-}
-
-// 获取文件类型目录 - 简化版本
-const getFileTypeDir = (mimetype, folderPath) => {
-  // 如果指定了具体文件夹路径，直接返回
-  const specificFolder = getFolderPath(folderPath)
-  if (specificFolder) {
-    return specificFolder
-  }
-
-  // 否则保存到根 uploads 目录
-  return uploadsDir
-}
-
-// 图片上传配置
-const imageStorage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    const folder = req.body.folder || 'root'
-    const destinationDir = getFileTypeDir(file.mimetype, folder)
-    cb(null, destinationDir)
-  },
-  filename: (req, file, cb) => {
-    const folder = req.body.folder || 'root'
-    const destinationDir = getFileTypeDir(file.mimetype, folder)
-    cb(null, generateFileName(file.originalname, folder, destinationDir))
-  }
-})
-
-// 文件上传配置
-const fileStorage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    const folder = req.body.folder || 'root'
-    const destinationDir = getFileTypeDir(file.mimetype, folder)
-    cb(null, destinationDir)
-  },
-  filename: (req, file, cb) => {
-    const folder = req.body.folder || 'root'
-    const destinationDir = getFileTypeDir(file.mimetype, folder)
-    cb(null, generateFileName(file.originalname, folder, destinationDir))
-  }
+  next()
 })
 
 // 图片文件过滤器
@@ -366,108 +288,45 @@ const fileFilter = (req, file, cb) => {
   }
 }
 
-// 创建multer实例
-const uploadImage = multer({
-  storage: imageStorage,
-  fileFilter: imageFilter,
-  limits: {
-    files: 1
+const uploader = createAssetUploader(uploadsDir, {
+  imageMb: process.env.UPLOAD_IMAGE_MAX_MB,
+  fileMb: process.env.UPLOAD_FILE_MAX_MB,
+  maxActive: process.env.UPLOAD_MAX_CONCURRENT
+})
+const singleFile = uploader({ fileFilter, nameFor: generateFileName })
+const multipleImages = uploader({ image: true, multiple: true, fileFilter: imageFilter, nameFor: generateFileName })
+const singleImage = uploader({
+  image: true, fileFilter: imageFilter, nameFor: generateFileName,
+  async prepare(file, filename) {
+    const prefs = await loadUploadPreferences()
+    file.compression = { applied: false, reason: 'disabled' }
+    if (Number(prefs.image_compress_enabled) !== 1) return
+    try {
+      file.compression = await runWithCompressLimit(() => maybeCompressUploadedImage({
+        filePath: file.path, filename, mimetype: file.mimetype, level: prefs.image_compress_level
+      }))
+      file.size = (await fs.promises.stat(file.path)).size
+    } catch (error) {
+      file.compression = { applied: false, reason: 'compress_error' }
+    } finally {
+      await fs.promises.unlink(file.path + '.tmp').catch(() => {})
+    }
   }
 })
 
-const uploadFile = multer({
-  storage: fileStorage,
-  fileFilter: fileFilter,
-  limits: {
-    files: 1
+function describeUpload(req, file) {
+  const url = getFileUrl(file.filename, req.body.folder)
+  return {
+    filename: file.filename, originalName: file.originalname, size: file.size,
+    url, fullUrl: getFullUrl(req, url)
   }
-})
+}
 
-// 上传图片
-router.post('/image', authenticateToken, requireEditor, (req, res) => {
-
-  uploadImage.single('file')(req, res, (err) => {
-    if (err) {
-      if (err instanceof multer.MulterError) {
-        if (err.code === 'LIMIT_FILE_SIZE') {
-          return res.status(400).json({
-            success: false,
-            message: '图片文件大小不能超过5MB'
-          })
-        }
-      }
-
-      return res.status(400).json({
-        success: false,
-        message: err.message || '上传失败'
-      })
-    }
-
-    if (!req.file) {
-      return res.status(400).json({
-        success: false,
-        message: '请选择要上传的图片文件'
-      })
-    }
-
-    console.log('DEBUG: Upload image request body after multer:', req.body)
-
-    const folder = req.body.folder || 'root';
-    const fileUrl = getFileUrl(req.file.filename, folder, req.file.mimetype);
-
-    ;(async () => {
-      const prefs = await loadUploadPreferences()
-      const enabled = Number(prefs.image_compress_enabled) === 1
-      const level = prefs.image_compress_level || 'medium'
-
-      let compression = enabled ? { applied: false } : { applied: false, reason: 'disabled' }
-      if (enabled) {
-        try {
-          compression = await runWithCompressLimit(() =>
-            maybeCompressUploadedImage({
-              filePath: req.file.path,
-              mimetype: req.file.mimetype,
-              filename: req.file.filename,
-              level
-            })
-          )
-        } catch (e) {
-          compression = { applied: false, reason: 'compress_error' }
-        }
-      }
-
-      const finalStat = await fs.promises.stat(req.file.path).catch(() => null)
-
-      res.json({
-        success: true,
-        message:
-          enabled && compression.reason === 'too_large'
-            ? '图片上传成功（图片过大，已跳过压缩）'
-            : '图片上传成功',
-        data: {
-          filename: req.file.filename,
-          originalName: req.file.originalname,
-          size: finalStat ? finalStat.size : req.file.size,
-          url: fileUrl,
-          fullUrl: getFullUrl(req, fileUrl),
-          compression
-        }
-      })
-    })().catch((error) => {
-      console.error('Upload post-process failed:', error)
-      res.json({
-        success: true,
-        message: '图片上传成功',
-        data: {
-          filename: req.file.filename,
-          originalName: req.file.originalname,
-          size: req.file.size,
-          url: fileUrl,
-          fullUrl: getFullUrl(req, fileUrl),
-          compression: { applied: false, reason: 'post_process_failed' }
-        }
-      })
-    })
+router.post('/image', authenticateToken, requireEditor, singleImage, (req, res) => {
+  res.json({
+    success: true,
+    message: req.file.compression.reason === 'too_large' ? '图片上传成功（图片过大，已跳过压缩）' : '图片上传成功',
+    data: { ...describeUpload(req, req.file), compression: req.file.compression }
   })
 })
 
@@ -496,235 +355,35 @@ router.put('/preferences', authenticateToken, requireEditor, async (req, res) =>
   }
 })
 
-// 上传文件
-router.post('/file', authenticateToken, requireEditor, (req, res) => {
+router.post('/file', authenticateToken, requireEditor, singleFile, (req, res) => {
+  res.json({ success: true, message: '文件上传成功', data: { ...describeUpload(req, req.file), mimetype: req.file.mimetype } })
+})
 
-  uploadFile.single('file')(req, res, (err) => {
-    if (err) {
-      if (err instanceof multer.MulterError) {
-        if (err.code === 'LIMIT_FILE_SIZE') {
-          return res.status(400).json({
-            success: false,
-            message: '文件大小不能超过10MB'
-          })
-        }
-      }
-      
-      return res.status(400).json({
-        success: false,
-        message: err.message || '上传失败'
-      })
-    }
-
-    if (!req.file) {
-      return res.status(400).json({
-        success: false,
-        message: '请选择要上传的文件'
-      })
-    }
-
-    const folder = req.body.folder || 'root';
-    const fileUrl = getFileUrl(req.file.filename, folder, req.file.mimetype);
-
-    res.json({
-      success: true,
-      message: '文件上传成功',
-      data: {
-        filename: req.file.filename,
-        originalName: req.file.originalname,
-        size: req.file.size,
-        mimetype: req.file.mimetype,
-        url: fileUrl,
-        fullUrl: getFullUrl(req, fileUrl)
-      }
-    })
+router.post('/images', authenticateToken, requireEditor, multipleImages, (req, res) => {
+  res.json({
+    success: true, message: '成功上传' + req.files.length + '个图片文件',
+    data: req.files.map(file => describeUpload(req, file))
   })
 })
 
-// 多图片上传
-router.post('/images', authenticateToken, requireEditor, (req, res) => {
-  const uploadMultipleImages = multer({
-    storage: imageStorage,
-    fileFilter: imageFilter,
-    limits: {
-      files: 10 // 最多10个文件
-    }
-  }).array('files', 10)
-
-  uploadMultipleImages(req, res, (err) => {
-    if (err) {
-      if (err instanceof multer.MulterError) {
-        if (err.code === 'LIMIT_FILE_SIZE') {
-          return res.status(400).json({
-            success: false,
-            message: '图片文件大小不能超过5MB'
-          })
-        }
-        if (err.code === 'LIMIT_FILE_COUNT') {
-          return res.status(400).json({
-            success: false,
-            message: '最多只能上传10个文件'
-          })
-        }
-      }
-      
-      return res.status(400).json({
-        success: false,
-        message: err.message || '上传失败'
-      })
-    }
-
-    if (!req.files || req.files.length === 0) {
-      return res.status(400).json({
-        success: false,
-        message: '请选择要上传的图片文件'
-      })
-    }
-
-    const uploadedFiles = req.files.map(file => {
-      const folder = req.body.folder || 'root';
-      const fileUrl = getFileUrl(file.filename, folder, file.mimetype)
-      return {
-        filename: file.filename,
-        originalName: file.originalname,
-        size: file.size,
-        url: fileUrl,
-        fullUrl: getFullUrl(req, fileUrl)
-      }
-    })
-    
-    res.json({
-      success: true,
-      message: `成功上传${uploadedFiles.length}个图片文件`,
-      data: uploadedFiles
-    })
-  })
-})
-
-// 获取上传的文件列表
-router.get('/files', authenticateToken, requireEditor, async (req, res) => {
+router.get('/files', authenticateToken, requireEditor, async (req, res, next) => {
   try {
-    let { type = 'all', folder = 'root', page = 1, limit = 20, search = '' } = req.query
-    // SVG目录显示更多文件
-    if (folder === 'svg') {
-      limit = 50
-    }
-    const offset = (page - 1) * limit
-
-    const searchTerm = (typeof search === 'string' ? search : '').trim().toLowerCase()
-
-    // 递归收集目录及全部子目录下的文件绝对路径
-    const collectFilesRecursive = (dir) => {
-      const out = []
-      if (!fs.existsSync(dir)) return out
-      for (const item of fs.readdirSync(dir, { withFileTypes: true })) {
-        const fullPath = path.join(dir, item.name)
-        if (item.isDirectory()) {
-          out.push(...collectFilesRecursive(fullPath))
-        } else {
-          out.push(fullPath)
-        }
-      }
-      return out
-    }
-
-    // 根据文件夹参数确定目标目录
-    let targetDir = uploadsDir
-    let baseUrl = '/uploads'
-
-    if (folder !== 'root') {
-      // 使用统一的 getFolderPath 函数来确定目标目录
-      const resolvedTargetDir = getFolderPath(folder)
-
-      if (resolvedTargetDir) {
-        targetDir = resolvedTargetDir
-        baseUrl = `/uploads/${folder}`
-      } else {
-        // 如果 getFolderPath 返回 null，使用根 uploads 目录
-        targetDir = uploadsDir
-        baseUrl = `/uploads/${folder}`
-      }
-    } else {
-      // 根目录
-      targetDir = uploadsDir
-      baseUrl = '/uploads'
-    }
-
-    // 获取文件列表（不递归，只获取当前目录）
-    const getFilesInDirectory = (dir, baseUrl) => {
-      const files = []
-      if (!fs.existsSync(dir)) {
-        return files
-      }
-
-      const items = fs.readdirSync(dir, { withFileTypes: true })
-
-      for (const item of items) {
-        if (!item.isDirectory()) {
-          const fullPath = path.join(dir, item.name)
-          const relativePath = path.relative(uploadsDir, fullPath)
-          const url = `${baseUrl}/${item.name}`.replace('//', '/')
-
-          const stats = fs.statSync(fullPath)
-          files.push({
-            name: item.name,
-            path: relativePath,
-            url,
-            size: stats.size,
-            modified: stats.mtime,
-            type: path.extname(item.name).substring(1) || 'unknown'
-          })
-        }
-      }
-
-      return files
-    }
-
-    const files = searchTerm
-      ? // 搜索模式：递归当前目录及全部子目录，全量过滤后再分页
-        collectFilesRecursive(targetDir)
-          .filter((fullPath) => path.basename(fullPath).toLowerCase().includes(searchTerm))
-          .map((fullPath) => {
-            const relativePath = path.relative(uploadsDir, fullPath).split(path.sep).join('/')
-            const stats = fs.statSync(fullPath)
-            return {
-              name: path.basename(fullPath),
-              path: relativePath,
-              url: `/uploads/${relativePath}`,
-              size: stats.size,
-              modified: stats.mtime,
-              type: path.extname(fullPath).substring(1) || 'unknown'
-            }
-          })
-      : getFilesInDirectory(targetDir, baseUrl)
-
-    // 按修改时间排序
-    files.sort((a, b) => new Date(b.modified) - new Date(a.modified))
-
-    // 分页
-    const total = files.length
-    const paginatedFiles = files.slice(offset, offset + parseInt(limit))
-
-    res.json({
-      success: true,
-      data: paginatedFiles,
-      meta: {
-        current_page: parseInt(page),
-        per_page: parseInt(limit),
-        total,
-        total_pages: Math.ceil(total / limit),
-        has_next: page < Math.ceil(total / limit),
-        has_prev: page > 1,
-        current_folder: folder
-      }
-    })
-  } catch (error) {
-    console.error('获取文件列表失败:', error)
-    res.status(500).json({
-      success: false,
-      message: '获取文件列表失败'
-    })
-  }
+    const { folder = 'root', search = '' } = req.query
+    const relative = folder === 'root' ? '' : folder
+    resolveAssetPath(uploadsDir, relative)
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1)
+    const limit = folder === 'svg' ? 50 : Math.max(1, parseInt(req.query.limit, 10) || 20)
+    const term = typeof search === 'string' ? search.trim().toLowerCase() : ''
+    const { rows, total } = await uploadsIndex.page(relative, term, page, limit)
+    const totalPages = Math.ceil(total / limit)
+    res.json({ success: true, data: rows.map(file => ({
+      ...file, path: term ? file.path : path.normalize(file.path),
+      url: '/uploads/' + file.path, type: path.extname(file.name).substring(1) || 'unknown'
+    })), meta: {
+      current_page: page, per_page: limit, total, total_pages: totalPages,
+      has_next: page < totalPages, has_prev: page > 1, current_folder: folder
+    } })
+  } catch (error) { next(error) }
 })
 
 // 删除文件
@@ -752,7 +411,7 @@ router.delete('/file/:filename', authenticateToken, requireEditor, async (req, r
       targetDir = resolvedTargetDir
     }
 
-    const filePath = path.join(targetDir, filename)
+    const filePath = assetChild(uploadsDir, targetDir, filename)
 
     if (!fs.existsSync(filePath)) {
       return res.status(404).json({
@@ -768,6 +427,7 @@ router.delete('/file/:filename', authenticateToken, requireEditor, async (req, r
       message: '文件删除成功'
     })
   } catch (error) {
+    if (error instanceof InvalidAssetPath) return res.status(400).json({ success: false, message: error.message })
     console.error('删除文件失败:', error)
     res.status(500).json({
       success: false,
@@ -778,35 +438,16 @@ router.delete('/file/:filename', authenticateToken, requireEditor, async (req, r
 
 router.get('/storage', authenticateToken, requireEditor, async (req, res) => {
   try {
-    const getDirectorySize = (dirPath) => {
-      let totalSize = 0
-      let fileCount = 0
-
-      if (!fs.existsSync(dirPath)) {
-        return { size: 0, count: 0 }
+    const { files } = await uploadsIndex.snapshot()
+    const imagesInfo = { size: 0, count: 0 }
+    const filesInfo = { size: 0, count: 0 }
+    for (const file of files) {
+      const group = file.path.startsWith('images/') ? imagesInfo : file.path.startsWith('files/') ? filesInfo : null
+      if (group) {
+        group.count++
+        group.size += file.size
       }
-
-      const items = fs.readdirSync(dirPath, { withFileTypes: true })
-
-      for (const item of items) {
-        const fullPath = path.join(dirPath, item.name)
-
-        if (item.isDirectory()) {
-          const subDir = getDirectorySize(fullPath)
-          totalSize += subDir.size
-          fileCount += subDir.count
-        } else {
-          const stats = fs.statSync(fullPath)
-          totalSize += stats.size
-          fileCount++
-        }
-      }
-
-      return { size: totalSize, count: fileCount }
     }
-
-    const imagesInfo = getDirectorySize(imagesDir)
-    const filesInfo = getDirectorySize(filesDir)
     const totalSize = imagesInfo.size + filesInfo.size
     const totalCount = imagesInfo.count + filesInfo.count
 
@@ -871,8 +512,8 @@ router.put('/file/rename', authenticateToken, requireEditor, async (req, res) =>
       targetDir = resolvedTargetDir
     }
 
-    const sourcePath = path.join(targetDir, filename)
-    const targetPath = path.join(targetDir, newFilename)
+    const sourcePath = assetChild(uploadsDir, targetDir, filename)
+    const targetPath = assetChild(uploadsDir, targetDir, newFilename)
 
     if (!fs.existsSync(sourcePath)) {
       return res.status(404).json({
@@ -904,6 +545,7 @@ router.put('/file/rename', authenticateToken, requireEditor, async (req, res) =>
       }
     })
   } catch (error) {
+    if (error instanceof InvalidAssetPath) return res.status(400).json({ success: false, message: error.message })
     console.error('重命名文件失败:', error)
     res.status(500).json({
       success: false,
@@ -944,8 +586,9 @@ router.delete('/files/batch', authenticateToken, requireEditor, async (req, res)
     const deletedFiles = []
     const errors = []
 
-    for (const filename of filenames) {
-      const filePath = path.join(targetDir, filename)
+    const paths = filenames.map(filename => assetChild(uploadsDir, targetDir, filename))
+    for (const [index, filename] of filenames.entries()) {
+      const filePath = paths[index]
 
       if (!fs.existsSync(filePath)) {
         errors.push({ filename, reason: '文件不存在' })
@@ -969,6 +612,7 @@ router.delete('/files/batch', authenticateToken, requireEditor, async (req, res)
       }
     })
   } catch (error) {
+    if (error instanceof InvalidAssetPath) return res.status(400).json({ success: false, message: error.message })
     console.error('批量删除文件失败:', error)
     res.status(500).json({
       success: false,
@@ -979,52 +623,11 @@ router.delete('/files/batch', authenticateToken, requireEditor, async (req, res)
 
 router.get('/folders', authenticateToken, requireEditor, async (req, res) => {
   try {
-    const folders = []
-
-    // 添加根目录
-    folders.push({ id: 'root', name: 'root', path: 'root', type: 'root' })
-
-    // 扫描 uploads 目录结构
-    const scanDirectory = (dirPath, basePath, parentId) => {
-      if (!fs.existsSync(dirPath)) return []
-
-      const result = []
-      let directoryItems = []
-      try {
-        directoryItems = fs.readdirSync(dirPath, { withFileTypes: true })
-          .filter(item => item.isDirectory())
-      } catch (error) {
-        console.error('Error reading directory:', dirPath, error)
-        return result
-      }
-
-      const items = directoryItems.map(dir => {
-        const dirName = dir.name
-        const fullPath = basePath ? `${basePath}/${dirName}` : dirName
-        const fullId = parentId ? `${parentId}_${dirName}` : dirName
-        return {
-          id: fullId,
-          name: dirName,
-          path: fullPath,
-          type: 'folder'
-        }
-      })
-
-      result.push(...items)
-
-      // Recursively scan subdirectories
-      for (const item of items) {
-        const subDirPath = path.join(dirPath, item.name)
-        const subItems = scanDirectory(subDirPath, item.path, item.id)
-        result.push(...subItems)
-      }
-
-      return result
+    const index = await uploadsIndex.snapshot()
+    const folders = [{ id: 'root', name: 'root', path: 'root', type: 'root' }]
+    for (const folder of index.folders) {
+      folders.push({ ...folder, id: 'uploads_' + folder.path.replace(/\//g, '_'), type: 'folder' })
     }
-
-    // 扫描 uploads 目录（用户可操作）
-    const uploadsItems = scanDirectory(uploadsDir, '', 'uploads')
-    folders.push(...uploadsItems)
 
     res.json({
       success: true,
@@ -1071,7 +674,7 @@ router.post('/folder', authenticateToken, requireEditor, async (req, res) => {
       parentDir = resolvedParent
     }
 
-    const targetDir = path.join(parentDir, name)
+    const targetDir = assetChild(uploadsDir, parentDir, name)
 
     if (fs.existsSync(targetDir)) {
       return res.status(400).json({
@@ -1095,6 +698,7 @@ router.post('/folder', authenticateToken, requireEditor, async (req, res) => {
       }
     })
   } catch (error) {
+    if (error instanceof InvalidAssetPath) return res.status(400).json({ success: false, message: error.message })
     console.error('创建文件夹失败:', error)
     res.status(500).json({
       success: false,
@@ -1124,7 +728,7 @@ router.put('/folder/rename', authenticateToken, requireEditor, async (req, res) 
     }
 
     const sourcePath = resolveExistingFolderPath(folderPath)
-    if (!sourcePath) {
+    if (!sourcePath || sourcePath === uploadsDir) {
       return res.status(404).json({
         success: false,
         message: '源文件夹不存在'
@@ -1132,7 +736,7 @@ router.put('/folder/rename', authenticateToken, requireEditor, async (req, res) 
     }
 
     const parentDir = path.dirname(sourcePath)
-    const targetPath = path.join(parentDir, newFolderName)
+    const targetPath = assetChild(uploadsDir, parentDir, newFolderName)
 
     if (fs.existsSync(targetPath)) {
       return res.status(400).json({
@@ -1157,6 +761,7 @@ router.put('/folder/rename', authenticateToken, requireEditor, async (req, res) 
       }
     })
   } catch (error) {
+    if (error instanceof InvalidAssetPath) return res.status(400).json({ success: false, message: error.message })
     console.error('重命名文件夹失败:', error)
     res.status(500).json({
       success: false,
@@ -1197,7 +802,7 @@ router.post('/file/copy', authenticateToken, requireEditor, async (req, res) => 
       sourceDir = resolvedSourceDir
     }
 
-    const sourcePath = path.join(sourceDir, sourceFilename)
+    const sourcePath = assetChild(uploadsDir, sourceDir, sourceFilename)
 
     if (!fs.existsSync(sourcePath)) {
       return res.status(404).json({
@@ -1218,7 +823,7 @@ router.post('/file/copy', authenticateToken, requireEditor, async (req, res) => 
       targetDir = resolvedTargetDir
     }
 
-    const targetPath = path.join(targetDir, targetFilename)
+    const targetPath = assetChild(uploadsDir, targetDir, targetFilename)
 
     if (fs.existsSync(targetPath)) {
       return res.status(400).json({
@@ -1227,7 +832,7 @@ router.post('/file/copy', authenticateToken, requireEditor, async (req, res) => 
       })
     }
 
-    fs.copyFileSync(sourcePath, targetPath)
+    await fs.promises.copyFile(sourcePath, targetPath, fs.constants.COPYFILE_EXCL)
 
     const url = targetFolder && targetFolder !== 'root'
       ? `/uploads/${targetFolder}/${targetFilename}`
@@ -1243,6 +848,7 @@ router.post('/file/copy', authenticateToken, requireEditor, async (req, res) => 
       }
     })
   } catch (error) {
+    if (error instanceof InvalidAssetPath) return res.status(400).json({ success: false, message: error.message })
     console.error('复制文件失败:', error)
     res.status(500).json({
       success: false,
@@ -1308,7 +914,7 @@ router.post('/folder/copy', authenticateToken, requireEditor, async (req, res) =
       fs.mkdirSync(targetParentDir, { recursive: true })
     }
 
-    const targetPath = path.join(targetParentDir, targetFolderName)
+    const targetPath = assetChild(uploadsDir, targetParentDir, targetFolderName)
 
     // 检查目标文件夹是否已存在
     if (fs.existsSync(targetPath)) {
@@ -1318,30 +924,23 @@ router.post('/folder/copy', authenticateToken, requireEditor, async (req, res) =
       })
     }
 
-    // 递归复制文件夹
-    const copyFolderRecursive = (src, dest) => {
-      if (!fs.existsSync(dest)) {
-        fs.mkdirSync(dest, { recursive: true })
-      }
-
-      const items = fs.readdirSync(src, { withFileTypes: true })
-      for (const item of items) {
-        const srcPath = path.join(src, item.name)
-        const destPath = path.join(dest, item.name)
-
-        if (item.isDirectory()) {
-          copyFolderRecursive(srcPath, destPath)
-        } else {
-          fs.copyFileSync(srcPath, destPath)
-        }
-      }
+    const subpath = path.relative(sourceDir, targetPath)
+    if (!subpath || (subpath !== '..' && !subpath.startsWith('..' + path.sep) && !path.isAbsolute(subpath))) {
+      return res.status(400).json({ success: false, message: '文件夹不能复制到自身目录内' })
     }
-
-    copyFolderRecursive(sourceDir, targetPath)
+    // Copy only regular files and directories. A deployed symlink must never
+    // pull another filesystem tree into the public uploads directory.
+    await fs.promises.cp(sourceDir, targetPath, {
+      recursive: true, force: false, errorOnExist: true,
+      filter: async src => {
+        const entry = await fs.promises.lstat(src)
+        return !path.basename(src).startsWith('.pailink-upload-') && (entry.isFile() || entry.isDirectory())
+      }
+    })
 
     // 构建新的路径
     let newFolderPath
-    if (targetParentPath) {
+    if (targetParentPath && targetParentPath !== 'root') {
       newFolderPath = `${targetParentPath}/${targetFolderName}`
     } else {
       newFolderPath = targetFolderName
@@ -1356,6 +955,7 @@ router.post('/folder/copy', authenticateToken, requireEditor, async (req, res) =
       }
     })
   } catch (error) {
+    if (error instanceof InvalidAssetPath) return res.status(400).json({ success: false, message: error.message })
     console.error('复制文件夹失败:', error)
     res.status(500).json({
       success: false,
@@ -1396,7 +996,7 @@ router.post('/file/move', authenticateToken, requireEditor, async (req, res) => 
       sourceDir = resolvedSourceDir
     }
 
-    const sourcePath = path.join(sourceDir, sourceFilename)
+    const sourcePath = assetChild(uploadsDir, sourceDir, sourceFilename)
 
     if (!fs.existsSync(sourcePath)) {
       return res.status(404).json({
@@ -1417,7 +1017,7 @@ router.post('/file/move', authenticateToken, requireEditor, async (req, res) => 
       targetDir = resolvedTargetDir
     }
 
-    const targetPath = path.join(targetDir, targetFilename)
+    const targetPath = assetChild(uploadsDir, targetDir, targetFilename)
 
     if (fs.existsSync(targetPath)) {
       return res.status(400).json({
@@ -1442,6 +1042,7 @@ router.post('/file/move', authenticateToken, requireEditor, async (req, res) => 
       }
     })
   } catch (error) {
+    if (error instanceof InvalidAssetPath) return res.status(400).json({ success: false, message: error.message })
     console.error('移动文件失败:', error)
     res.status(500).json({
       success: false,
@@ -1497,7 +1098,7 @@ router.post('/folder/move', authenticateToken, requireEditor, async (req, res) =
       targetParentDir = resolvedParent
     }
 
-    const targetPath = path.join(targetParentDir, targetFolderName)
+    const targetPath = assetChild(uploadsDir, targetParentDir, targetFolderName)
 
     if (fs.existsSync(targetPath)) {
       return res.status(400).json({
@@ -1521,6 +1122,7 @@ router.post('/folder/move', authenticateToken, requireEditor, async (req, res) =
       }
     })
   } catch (error) {
+    if (error instanceof InvalidAssetPath) return res.status(400).json({ success: false, message: error.message })
     console.error('移动文件夹失败:', error)
     res.status(500).json({
       success: false,
@@ -1541,8 +1143,7 @@ router.delete('/folder', authenticateToken, requireEditor, async (req, res) => {
       })
     }
 
-    const decodedFolderPath = decodeURIComponent(folderPath)
-    const targetPath = resolveExistingFolderPath(decodedFolderPath)
+    const targetPath = resolveExistingFolderPath(folderPath)
 
     if (!targetPath || !fs.existsSync(targetPath)) {
       return res.status(404).json({
@@ -1566,6 +1167,7 @@ router.delete('/folder', authenticateToken, requireEditor, async (req, res) => {
       message: '文件夹删除成功'
     })
   } catch (error) {
+    if (error instanceof InvalidAssetPath) return res.status(400).json({ success: false, message: error.message })
     console.error('删除文件夹失败:', error)
     res.status(500).json({
       success: false,
