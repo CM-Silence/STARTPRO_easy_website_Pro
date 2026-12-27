@@ -25,13 +25,12 @@ export default function EditVisualPage() {
         ...pageData,
         template_data: JSON.stringify({
           components: pageData.components,
-          template_id: pageData.template_id || null,
-          theme_id: pageData.theme_id || 'tech-blue'
+          template_id: pageData.template_id || null
         })
       }
       
       delete formData.components // 移除临时字段
-      delete formData.theme_id // 移除临时字段，已保存在template_data中
+      delete formData.theme_id
 
       const response = await pagesApi.update(id, formData)
       
@@ -59,7 +58,6 @@ export default function EditVisualPage() {
     published: false,
     category: 'general',
     components: [],
-    theme_id: 'tech-blue',
     template_id: null,
     lang
   };

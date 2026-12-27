@@ -29,7 +29,7 @@ export function HeroEditor({ formData, handleFieldChange }: HeroEditorProps) {
               name="hero-align"
               checked={align === 'center'}
               onChange={() => handleFieldChange('contentAlign', 'center')}
-              className="text-tech-accent focus:ring-tech-accent border-theme-divider"
+              className="text-theme-accent focus:ring-theme-accent border-theme-divider"
             />
             居中
           </label>
@@ -39,7 +39,7 @@ export function HeroEditor({ formData, handleFieldChange }: HeroEditorProps) {
               name="hero-align"
               checked={align === 'left'}
               onChange={() => handleFieldChange('contentAlign', 'left')}
-              className="text-tech-accent focus:ring-tech-accent border-theme-divider"
+              className="text-theme-accent focus:ring-theme-accent border-theme-divider"
             />
             左对齐
           </label>
@@ -56,7 +56,7 @@ export function HeroEditor({ formData, handleFieldChange }: HeroEditorProps) {
           step={0.05}
           value={overlay}
           onChange={(e) => handleFieldChange('overlayOpacity', Number(e.target.value))}
-          className="w-full accent-tech-accent"
+          className="w-full accent-theme-accent"
         />
         <p className="text-xs text-theme-textSecondary">数值越低背景图越清晰，文字对比度随之降低。</p>
       </div>
@@ -68,7 +68,7 @@ export function HeroEditor({ formData, handleFieldChange }: HeroEditorProps) {
           type="checkbox"
           checked={formData.enableKenBurns !== false}
           onChange={(e) => handleFieldChange('enableKenBurns', e.target.checked)}
-          className="rounded border-theme-divider text-tech-accent focus:ring-tech-accent"
+          className="rounded border-theme-divider text-theme-accent focus:ring-theme-accent"
         />
       </label>
     </div>

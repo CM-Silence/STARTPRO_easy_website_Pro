@@ -12,7 +12,7 @@ const VideoEditor: React.FC<VideoEditorProps> = ({ formData, handleFieldChange, 
   return (
     <div className="mb-6 bg-theme-surface p-4 space-y-4">
       <div className="flex items-center gap-2">
-        <Clapperboard className="w-4 h-4 text-tech-accent" />
+        <Clapperboard className="w-4 h-4 text-theme-accent" />
         <h4 className="font-medium text-theme-textPrimary">视频资源</h4>
       </div>
       <p className="text-xs text-theme-textSecondary">从素材库选择或粘贴可播放的视频地址</p>
@@ -23,7 +23,7 @@ const VideoEditor: React.FC<VideoEditorProps> = ({ formData, handleFieldChange, 
           type="url"
           value={formData.videoUrl || ''}
           onChange={(e) => handleFieldChange('videoUrl', e.target.value)}
-          className="w-full px-3 py-2 border border-theme-divider bg-theme-surfaceAlt theme-input focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+          className="w-full px-3 py-2 border border-theme-divider bg-theme-surfaceAlt theme-input focus:ring-2 focus:ring-theme-accent focus:border-transparent"
           placeholder="如 /uploads/demo.mp4 或 https://example.com/video.mp4"
         />
         <p className="text-xs text-theme-textSecondary">
@@ -42,7 +42,7 @@ const VideoEditor: React.FC<VideoEditorProps> = ({ formData, handleFieldChange, 
             <button
               type="button"
               onClick={() => window.open(formData.videoUrl, '_blank')}
-              className="inline-flex items-center gap-1 px-3 py-2 text-xs text-blue-700 bg-blue-50 hover:bg-blue-100 transition-colors"
+              className="inline-flex items-center gap-1 px-3 py-2 text-xs text-theme-info bg-theme-surfaceAlt hover:bg-theme-surface transition-colors"
             >
               <ExternalLink className="w-4 h-4" />
               <span>预览视频</span>
@@ -80,7 +80,7 @@ const VideoEditor: React.FC<VideoEditorProps> = ({ formData, handleFieldChange, 
             type="url"
             value={formData.poster || ''}
             onChange={(e) => handleFieldChange('poster', e.target.value)}
-            className="w-full sm:flex-1 max-w-full px-3 py-2 bg-theme-surfaceAlt theme-input focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+            className="w-full sm:flex-1 max-w-full px-3 py-2 bg-theme-surfaceAlt theme-input focus:ring-2 focus:ring-theme-accent focus:border-transparent"
             placeholder="可选：视频封面图片 URL"
           />
           <button
@@ -95,7 +95,7 @@ const VideoEditor: React.FC<VideoEditorProps> = ({ formData, handleFieldChange, 
             <button
               type="button"
               onClick={() => window.open(formData.poster, '_blank')}
-              className="flex items-center gap-1 px-3 py-2 text-xs text-blue-700 bg-blue-50 hover:bg-blue-100 transition-colors sm:flex-none"
+              className="flex items-center gap-1 px-3 py-2 text-xs text-theme-info bg-theme-surfaceAlt hover:bg-theme-surface transition-colors sm:flex-none"
             >
               <ExternalLink className="w-4 h-4" />
               <span>预览</span>
@@ -120,7 +120,7 @@ const VideoEditor: React.FC<VideoEditorProps> = ({ formData, handleFieldChange, 
                   type="checkbox"
                   checked={checked}
                   onChange={(e) => handleFieldChange(option.key, e.target.checked)}
-                  className="rounded border-theme-divider text-tech-accent focus:ring-tech-accent"
+                  className="rounded border-theme-divider text-theme-accent focus:ring-theme-accent"
                 />
                 <span>{option.label}</span>
               </label>

@@ -1,3 +1,6 @@
+import { normalizeColor } from '@/styles/themeColors'
+import { useEditorTheme } from '@/components/PageBuilder/hooks/useEditorTheme'
+import { sanitizeInlineSvg } from '../previews/common'
 import React from 'react'
 import { Plus, Trash2, Image as ImageIcon } from 'lucide-react'
 import { AssetPickerTarget } from '../hooks/useAssetPicker'
@@ -29,25 +32,26 @@ const StatsSectionEditor: React.FC<StatsSectionEditorProps> = ({
   textColorMode,
   textColor
 }) => {
+  const theme = useEditorTheme()
   const mode = textColorMode === 'solid' ? 'solid' : 'gradient'
-  const color = textColor || '#0ea5e9'
+  const color = normalizeColor(textColor, theme.colors.text.primary)
 
   return (
     <div className="mb-6">
       <div className="flex items-center justify-between mb-3">
-        <h4 className="font-medium text-gray-900 dark:text-white">统计数据</h4>
+        <h4 className="font-medium text-theme-text">统计数据</h4>
         <button
           onClick={onAdd}
-          className="flex items-center space-x-1 px-3 py-1 text-sm bg-tech-accent text-white rounded-lg hover:bg-tech-secondary transition-colors"
+          className="flex items-center space-x-1 px-3 py-1 text-sm bg-semantic-cta-primary text-semantic-cta-text rounded-lg hover:shadow-md transition-shadow"
         >
           <Plus className="w-3 h-3" />
           <span>新增数据</span>
         </button>
       </div>
       <div className="mb-4 flex flex-wrap gap-3 items-center">
-        <span className="text-xs font-medium text-gray-700 dark:text-gray-300">数值颜色</span>
+        <span className="text-xs font-medium text-theme-text">数值颜色</span>
         <div className="flex items-center gap-2">
-          <label className="flex items-center gap-1 text-xs text-gray-700 dark:text-gray-300">
+          <label className="flex items-center gap-1 text-xs text-theme-text">
             <input
               type="radio"
               checked={mode === 'gradient'}
@@ -55,7 +59,7 @@ const StatsSectionEditor: React.FC<StatsSectionEditorProps> = ({
             />
             渐变
           </label>
-          <label className="flex items-center gap-1 text-xs text-gray-700 dark:text-gray-300">
+          <label className="flex items-center gap-1 text-xs text-theme-text">
             <input
               type="radio"
               checked={mode === 'solid'}
@@ -74,21 +78,21 @@ const StatsSectionEditor: React.FC<StatsSectionEditorProps> = ({
             />
             <input
               type="text"
-              value={color}
+              value={textColor || ''}
               onChange={(e) => onFieldChange('textColor', e.target.value)}
               className="w-32 min-w-0 px-2 py-1 text-sm rounded theme-input"
-              placeholder="#0ea5e9"
+              placeholder="跟随主题"
             />
           </div>
         )}
       </div>
 
       {stats.map((stat: any, index: number) => (
-        <div key={index} className="p-3 border border-gray-200 dark:border-gray-700 rounded-lg space-y-2 mb-3">
+        <div key={index} className="p-3 border border-theme-divider rounded-lg space-y-2 mb-3">
           <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-gray-700 dark:text-gray-300">数据 {index + 1}</span>
+            <span className="text-sm font-medium text-theme-text">数据 {index + 1}</span>
             {renderMoveControls?.(index)}
-            <button onClick={() => onRemove(index)} className="p-1 text-red-500 hover:text-red-700">
+            <button onClick={() => onRemove(index)} className="p-1 text-theme-error hover:bg-theme-surfaceAlt">
               <Trash2 className="w-3 h-3" />
             </button>
           </div>
@@ -99,7 +103,7 @@ const StatsSectionEditor: React.FC<StatsSectionEditorProps> = ({
                 <div className="flex flex-wrap items-center gap-2">
                   {isAssetUrl(stat.icon) ? (
                     <>
-                      <div className="w-10 h-10 border border-gray-200 rounded flex items-center justify-center bg-white dark:bg-gray-800">
+                      <div className="w-10 h-10 border border-theme-divider rounded flex items-center justify-center bg-theme-surface">
                         <img
                           src={stat.icon}
                           alt="图标预览"
@@ -110,19 +114,17 @@ const StatsSectionEditor: React.FC<StatsSectionEditorProps> = ({
                           }}
                         />
                       </div>
-                      <span className="text-xs text-gray-500 dark:text-gray-400">资源预览</span>
+                      <span className="text-xs text-theme-textSecondary">资源预览</span>
                     </>
                   ) : isSvgMarkup(stat.icon) ? (
                     <>
                       <div
                         className="w-8 h-8 flex items-center justify-center"
                         dangerouslySetInnerHTML={{
-                          __html: stat.icon
-                            .replace(/width=\"[^\"]*\"/g, 'width=\"100%\"')
-                            .replace(/height=\"[^\"]*\"/g, 'height=\"100%\"')
+                          __html: sanitizeInlineSvg(stat.icon)
                         }}
                       />
-                      <span className="text-xs text-gray-500 dark:text-gray-400">SVG 图标</span>
+                      <span className="text-xs text-theme-textSecondary">SVG 图标</span>
                     </>
                   ) : null}
                 </div>
@@ -136,7 +138,7 @@ const StatsSectionEditor: React.FC<StatsSectionEditorProps> = ({
                   className="w-full px-2 py-1 text-sm rounded theme-input"
                 />
               )}
-              <div className="text-xs text-gray-500 dark:text-gray-400">支持 emoji、SVG 或上传图片</div>
+              <div className="text-xs text-theme-textSecondary">支持 emoji、SVG 或上传图片</div>
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
@@ -151,7 +153,7 @@ const StatsSectionEditor: React.FC<StatsSectionEditorProps> = ({
 
             <div className="space-y-3">
               <div className="space-y-1">
-                <label className="text-xs font-medium text-gray-700 dark:text-gray-300">数值</label>
+                <label className="text-xs font-medium text-theme-text">数值</label>
                 <input
                   type="text"
                   value={stat.value || ''}
@@ -161,7 +163,7 @@ const StatsSectionEditor: React.FC<StatsSectionEditorProps> = ({
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-medium text-gray-700 dark:text-gray-300">标签</label>
+                <label className="text-xs font-medium text-theme-text">标签</label>
                 <input
                   type="text"
                   value={stat.label || ''}

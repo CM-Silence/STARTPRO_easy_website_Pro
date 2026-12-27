@@ -29,7 +29,7 @@ const ComponentLibrary: React.FC<{
     <div className="space-y-6">
       {sortedCategories.map(category => (
         <div key={category}>
-          <h4 className="font-semibold text-gray-700 dark:text-gray-300 mb-2 text-sm uppercase tracking-wide">
+          <h4 className="font-semibold text-theme-text mb-2 text-sm uppercase tracking-wide">
             {category}
           </h4>
           <div className="space-y-2">
@@ -62,7 +62,7 @@ const ComponentLibraryItem: React.FC<{
   return (
     <div
       ref={drag as any}
-      className={`p-3 border border-gray-200 dark:border-gray-700 rounded-lg cursor-move hover:border-tech-accent transition-colors ${
+      className={`p-3 border border-theme-divider rounded-lg cursor-move hover:border-theme-accent transition-colors ${
         isDragging ? 'opacity-50' : ''
       }`}
       onClick={() => onAdd(definition.type)}
@@ -71,14 +71,14 @@ const ComponentLibraryItem: React.FC<{
         <span className="text-xl">{definition.icon}</span>
         <div className="flex-1 min-w-0">
           <div className="flex items-baseline justify-between">
-            <h4 className="font-medium text-gray-900 dark:text-white text-sm truncate">
+            <h4 className="font-medium text-theme-text text-sm truncate">
               {definition.name}
             </h4>
-            <span className="text-xs text-gray-500 dark:text-gray-400 ml-2 whitespace-nowrap">
+            <span className="text-xs text-theme-textSecondary ml-2 whitespace-nowrap">
               {definition.category}
             </span>
           </div>
-          <p className="text-xs text-gray-600 dark:text-gray-400 mt-1 line-clamp-2">
+          <p className="text-xs text-theme-textSecondary mt-1 line-clamp-2">
             {definition.description}
           </p>
         </div>

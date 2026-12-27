@@ -1,3 +1,5 @@
+import { normalizeColor } from '@/styles/themeColors'
+import { useEditorTheme } from '@/components/PageBuilder/hooks/useEditorTheme'
 import React, { useState, useEffect } from 'react'
 import { X, Settings, Plus, Trash2, Image as ImageIcon } from 'lucide-react'
 import { TemplateComponent } from '@/types/templates'
@@ -19,6 +21,7 @@ import { IconColorControls } from './editors/common/IconColorControls'
 import { CyberEffectsEditor } from './editors/common/CyberEffectsEditor'
 import { MotionEffectsEditor } from './editors/common/MotionEffectsEditor'
 import AiAssistModal from './AiAssistModal'
+import { BannerHeightControl } from './editors/BannerHeightControl'
 import { aiApi } from '@/utils/api'
 import { LOGO_SCROLL_MIN_HEIGHT, LOGO_SCROLL_MAX_HEIGHT, resolveLogoScrollHeight } from '@/lib/logoScroll'
 
@@ -61,13 +64,13 @@ const ICON_COLOR_COMPONENTS = new Set([
   'timeline',
   'cyber-timeline'
 ])
-const DEFAULT_ICON_COLOR = '#0ea5e9'
 
 const ComponentEditor = ({
   component,
   onUpdate,
   onClose
 }: ComponentEditorProps) => {
+  const theme = useEditorTheme()
   const componentDefinition = componentDefinitions.find(def => def.type === component.type);
   const [formData, setFormData] = useState<any>(component.props)
   const logoScrollHeight = resolveLogoScrollHeight(formData)
@@ -115,7 +118,7 @@ const ComponentEditor = ({
 
   const handleIconColorModeChange = (mode: 'default' | 'custom') => {
     if (mode === 'custom' && (!formData.iconColor || typeof formData.iconColor !== 'string')) {
-      handleFieldChange('iconColor', DEFAULT_ICON_COLOR)
+      handleFieldChange('iconColor', theme.colors.accent)
     }
     handleFieldChange('iconColorMode', mode)
   }
@@ -149,8 +152,7 @@ const ComponentEditor = ({
   const renderIconColorControls = () => {
     if (!supportsIconColorControls) return null
     const iconColorMode: 'default' | 'custom' = formData.iconColorMode === 'custom' ? 'custom' : 'default'
-    const iconColorValue: string =
-      typeof formData.iconColor === 'string' && formData.iconColor.trim() ? formData.iconColor : '#0ea5e9'
+    const iconColorValue = typeof formData.iconColor === 'string' ? formData.iconColor : ''
     return (
       <IconColorControls
         iconColorMode={iconColorMode}
@@ -248,7 +250,7 @@ const ComponentEditor = ({
       if (shouldRenderField) {
         return (
           <div key={key} className="mb-4">
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+            <label htmlFor={key === 'imageHeightMode' ? 'media-height-mode' : undefined} className="block text-sm font-medium text-theme-text mb-2">
               {key === 'title' && '标题'}
               {key === 'subtitle' && '副标题'}
               {key === 'content' && '内容'}
@@ -267,7 +269,7 @@ const ComponentEditor = ({
               {key === 'widthOption' && '宽度设置'}
               {key === 'backgroundColorOption' && '背景模式'}
               {key === 'imagePosition' && '图片位置'}
-              {key === 'imageHeightMode' && '图片高度模式'}
+              {key === 'imageHeightMode' && fieldDef?.label}
               {key === 'alignment' && '文字对齐方式'}
               {key === 'titleColorMode' && '标题颜色模式'}
               {key === 'customTitleColor' && '自定义标题颜色'}
@@ -280,43 +282,42 @@ const ComponentEditor = ({
               <div className="flex items-center space-x-3">
                 <input
                   type="color"
-                  value={
-                    typeof formData[key] === 'string' && formData[key].trim()
-                      ? formData[key]
-                      : '#ffffff'
-                  }
+                  value={normalizeColor(formData[key], key === 'customButtonColor'
+                    ? theme.semantic.ctaPrimaryText
+                    : key === 'customSubtitleColor' ? theme.colors.text.secondary : theme.colors.text.primary)}
                   onChange={(e) => handleFieldChange(key, e.target.value)}
-                  className="h-10 w-16 rounded border border-gray-300 dark:border-gray-600 bg-transparent cursor-pointer"
+                  className="h-10 w-16 rounded border border-theme-border bg-transparent cursor-pointer"
                 />
                 <input
                   type="text"
                   value={formData[key] || ''}
                   onChange={(e) => handleFieldChange(key, e.target.value)}
-                  placeholder="如 #2563eb 或 rgba(...)"
-                  className="flex-1 min-w-0 px-3 py-2 rounded-lg theme-input focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+                  placeholder="留空跟随主题"
+                  className="flex-1 min-w-0 px-3 py-2 rounded-lg theme-input focus:ring-2 focus:ring-theme-accent focus:border-transparent"
                 />
               </div>
             ) : key === 'backgroundColor' ? (
               <div className="flex items-center space-x-3">
                 <input
                   type="color"
-                  value={formData[key] || '#3B82F6'}
+                  value={normalizeColor(formData[key], theme.semantic.heroBg)}
                   onChange={(e) => handleFieldChange(key, e.target.value)}
-                  className="w-16 h-12 border border-gray-300 dark:border-gray-600 rounded-lg"
+                  className="w-16 h-12 border border-theme-border rounded-lg"
                 />
                 <input
                   type="text"
-                  value={formData[key] || '#3B82F6'}
+                  value={formData[key] || ''}
                   onChange={(e) => handleFieldChange(key, e.target.value)}
-                  className="w-32 min-w-0 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg  theme-input focus:ring-2 focus:ring-tech-accent focus:border-transparent"
-                  placeholder="#3B82F6"
+                  className="w-32 min-w-0 px-3 py-2 border border-theme-border rounded-lg  theme-input focus:ring-2 focus:ring-theme-accent focus:border-transparent"
+                  placeholder="跟随主题"
                 />
               </div>
             ) : hasOptions ? (
               <select
+                id={key === 'imageHeightMode' ? 'media-height-mode' : undefined}
                 value={formData[key] || (fieldDef ? fieldDef.value : '')}
                 onChange={(e) => handleFieldChange(key, e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg  theme-input focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+                className="w-full px-3 py-2 border border-theme-border rounded-lg  theme-input focus:ring-2 focus:ring-theme-accent focus:border-transparent"
               >
                 {fieldDef?.options?.map((option: any) => (
                   <option key={option.value} value={option.value}>
@@ -329,7 +330,7 @@ const ComponentEditor = ({
                 value={formData[key] || ''}
                 onChange={(e) => handleFieldChange(key, e.target.value)}
                 rows={4}
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg  theme-input focus:ring-2 focus:ring-tech-accent focus:border-transparent resize-none"
+                className="w-full px-3 py-2 border border-theme-border rounded-lg  theme-input focus:ring-2 focus:ring-theme-accent focus:border-transparent resize-none"
                 placeholder={`输入${key === 'content' ? '内容（支持HTML）' : key === 'description' ? '描述' : '副标题'}`}
               />
             ) : key === 'src' || key === 'backgroundImage' || key === 'image' ? (
@@ -347,19 +348,22 @@ const ComponentEditor = ({
                   type="url"
                   value={formData[key] || ''}
                   onChange={(e) => handleFieldChange(key, e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg  theme-input focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+                  className="w-full px-3 py-2 border border-theme-border rounded-lg  theme-input focus:ring-2 focus:ring-theme-accent focus:border-transparent"
                   placeholder="输入链接地址，例如 /about 或 https://example.com"
                 />
-                <p className="text-xs text-gray-500 dark:text-gray-400">可使用相对路径或完整URL</p>
+                <p className="text-xs text-theme-textSecondary">可使用相对路径或完整URL</p>
               </div>
             ) : (
               <input
                 type="text"
                 value={formData[key] || ''}
                 onChange={(e) => handleFieldChange(key, e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg  theme-input focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+                className="w-full px-3 py-2 border border-theme-border rounded-lg  theme-input focus:ring-2 focus:ring-theme-accent focus:border-transparent"
                 placeholder={`请输入${key === 'title' ? '标题' : key === 'buttonText' ? '按钮文字' : key === 'alt' ? '图片描述' : key === 'image' ? '图片URL' : '内容'}`}
               />
+            )}
+            {key === 'imageHeightMode' && component.type === 'banner-carousel' && formData.imageHeightMode === 'custom' && (
+              <BannerHeightControl value={formData.bannerHeight} onChange={(height) => handleFieldChange('bannerHeight', height)} />
             )}
           </div>
         )
@@ -419,13 +423,13 @@ const ComponentEditor = ({
   return (
     <>
       <div className="h-full flex flex-col">
-        <div className="p-4 border-b border-gray-200 dark-border-gray-700 flex-shrink-0">
+        <div className="p-4 border-b border-theme-divider flex-shrink-0">
           <div className="flex items-center justify-between">
             <div className="flex items-centre space-x-2">
-              <Settings className="w-5 h-5 text-tech-accent" />
+              <Settings className="w-5 h-5 text-theme-accent" />
               <div>
-                <h3 className="font-semibold text-gray-900 dark:text-white">{getComponentName(component.type)}</h3>
-                <p className="text-sm text-gray-600 dark:text-gray-400">编辑组件属性</p>
+                <h3 className="font-semibold text-theme-text">{getComponentName(component.type)}</h3>
+                <p className="text-sm text-theme-textSecondary">编辑组件属性</p>
               </div>
             </div>
             <div className="flex items-center gap-2">
@@ -433,12 +437,12 @@ const ComponentEditor = ({
                 <button
                   type="button"
                   onClick={() => setIsAiModalOpen(true)}
-                  className="px-3 py-1.5 rounded-lg bg-tech-accent text-white text-sm hover:bg-tech-secondary transition-colors"
+                  className="px-3 py-1.5 rounded-lg bg-semantic-cta-primary text-semantic-cta-text text-sm hover:shadow-md transition-shadow"
                 >
                   AI 生成
                 </button>
               )}
-              <button onClick={onClose} className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
+              <button onClick={onClose} className="p-1 text-theme-textMuted hover:text-theme-text">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -483,14 +487,14 @@ const ComponentEditor = ({
             <div className="mb-6">
               <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
                 <div>
-                  <h4 className="font-medium text-gray-900 dark:text-white">Logo 列表</h4>
-                  <p className="text-xs text-gray-500 dark:text-gray-400">支持批量导入或单个上传，可补充替代文本。</p>
+                  <h4 className="font-medium text-theme-text">Logo 列表</h4>
+                  <p className="text-xs text-theme-textSecondary">支持批量导入或单个上传，可补充替代文本。</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
                     onClick={() => addArrayItem('logos', { image: '', alt: '' })}
-                    className="flex items-center space-x-1 px-3 py-1 text-sm bg-tech-accent text-white rounded-lg hover:bg-tech-secondary transition-colors"
+                    className="flex items-center space-x-1 px-3 py-1 text-sm bg-semantic-cta-primary text-semantic-cta-text rounded-lg hover:shadow-md transition-shadow"
                   >
                     <Plus className="w-3 h-3" />
                     <span>新增 Logo</span>
@@ -509,7 +513,7 @@ const ComponentEditor = ({
               {component.type === 'logo-scroll' && (
                 <div className="grid grid-cols-1 gap-4 mb-4">
                   <div>
-                    <label htmlFor="logo-scroll-height" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Logo 高度</label>
+                    <label htmlFor="logo-scroll-height" className="block text-sm font-medium text-theme-text mb-1">Logo 高度</label>
                     <div className="flex items-center gap-3">
                       <input
                         id="logo-scroll-height"
@@ -520,19 +524,19 @@ const ComponentEditor = ({
                         value={logoScrollHeight}
                         aria-valuetext={`${logoScrollHeight}px`}
                         onChange={(e) => handleFieldChange('height', Number(e.target.value))}
-                        className="flex-1 min-w-0 h-6 accent-tech-accent cursor-pointer"
+                        className="flex-1 min-w-0 h-6 accent-theme-accent cursor-pointer"
                       />
-                      <output htmlFor="logo-scroll-height" className="w-14 shrink-0 text-right text-sm font-medium text-gray-700 dark:text-gray-300 tabular-nums">
+                      <output htmlFor="logo-scroll-height" className="w-14 shrink-0 text-right text-sm font-medium text-theme-text tabular-nums">
                         {logoScrollHeight}px
                       </output>
                     </div>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">滚动速度</label>
+                    <label className="block text-sm font-medium text-theme-text mb-1">滚动速度</label>
                     <select
                       value={formData.scrollSpeed || 'slow'}
                       onChange={(e) => handleFieldChange('scrollSpeed', e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg  theme-input focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+                      className="w-full px-3 py-2 border border-theme-border rounded-lg  theme-input focus:ring-2 focus:ring-theme-accent focus:border-transparent"
                     >
                       <option value="slow">慢</option>
                       <option value="fast">快</option>
@@ -542,20 +546,20 @@ const ComponentEditor = ({
               )}
 
               {(formData.logos || []).length === 0 && (
-                <p className="text-sm text-gray-500 dark:text-gray-400 mb-3">还没有 Logo，可点击上方按钮快速导入。</p>
+                <p className="text-sm text-theme-textSecondary mb-3">还没有 Logo，可点击上方按钮快速导入。</p>
               )}
 
               {(formData.logos || []).map((logo: any, index: number) => (
-                <div key={`${logo.image || 'logo'}-${index}`} className="p-3 border border-gray-200 dark:border-gray-700 rounded-lg space-y-3 mb-3">
+                <div key={`${logo.image || 'logo'}-${index}`} className="p-3 border border-theme-divider rounded-lg space-y-3 mb-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Logo {index + 1}</span>
+                    <span className="text-sm font-medium text-theme-text">Logo {index + 1}</span>
                     {makeArrayMoveControls(moveArrayItem, 'logos', (formData.logos || []).length)?.(index)}
-                    <button onClick={() => removeArrayItem('logos', index)} className="p-1 text-red-500 hover:text-red-700">
+                    <button onClick={() => removeArrayItem('logos', index)} className="p-1 text-theme-error hover:bg-theme-surfaceAlt">
                       <Trash2 className="w-3 h-3" />
                     </button>
                   </div>
                   <div className="flex flex-col gap-3 sm:flex-row">
-                    <div className="w-28 h-28 sm:w-32 sm:h-32 border border-dashed border-gray-300 dark:border-gray-600 rounded-lg flex items-center justify-center bg-white dark:bg-gray-800 overflow-hidden">
+                    <div className="w-28 h-28 sm:w-32 sm:h-32 border border-dashed border-theme-border rounded-lg flex items-center justify-center bg-theme-surface overflow-hidden">
                       {logo.image ? (
                         <img
                           key={`${logo.image}-${index}`}
@@ -568,7 +572,7 @@ const ComponentEditor = ({
                           }}
                         />
                       ) : (
-                        <span className="text-xs text-gray-400 dark:text-gray-500">暂无图片</span>
+                        <span className="text-xs text-theme-textMuted">暂无图片</span>
                       )}
                     </div>
                     <div className="flex-1 space-y-2">
@@ -577,7 +581,7 @@ const ComponentEditor = ({
                         value={logo.image || ''}
                         onChange={(e) => handleArrayFieldChange('logos', index, 'image', e.target.value)}
                         placeholder="Logo 图片 URL"
-                        className="w-full px-2 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded  theme-input focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+                        className="w-full px-2 py-1 text-sm border border-theme-border rounded  theme-input focus:ring-2 focus:ring-theme-accent focus:border-transparent"
                       />
                       <div className="flex flex-wrap gap-2">
                         <button
@@ -596,7 +600,7 @@ const ComponentEditor = ({
                         value={logo.alt || ''}
                         onChange={(e) => handleArrayFieldChange('logos', index, 'alt', e.target.value)}
                         placeholder="替代文本 / 说明"
-                        className="w-full px-2 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded  theme-input focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+                        className="w-full px-2 py-1 text-sm border border-theme-border rounded  theme-input focus:ring-2 focus:ring-theme-accent focus:border-transparent"
                       />
                     </div>
                   </div>
@@ -650,7 +654,7 @@ const ComponentEditor = ({
                 title: '新的标题',
                 label: '新的功能',
                 icon: '✨',
-                iconColor: '#60a5fa',
+                iconColor: '',
                 image: '',
                 description: '',
                 imageDescription: ''
@@ -694,7 +698,7 @@ const ComponentEditor = ({
                   title: '新的卡片',
                   description: '',
                   icon: '✨',
-                  iconColor: '#0ea5e9',
+                  iconColor: '',
                   image: '',
                   tags: [],
                   link: ''
@@ -710,7 +714,7 @@ const ComponentEditor = ({
         )}
 
         {Object.keys(formData).length === 0 && (
-          <div className="text-center py-8 text-gray-500 dark:text-gray-400">该组件暂无可编辑内容</div>
+          <div className="text-center py-8 text-theme-textSecondary">该组件暂无可编辑内容</div>
         )}
       </div>
       </div>

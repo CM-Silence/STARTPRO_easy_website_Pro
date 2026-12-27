@@ -154,7 +154,7 @@ const TableEditorLauncher: React.FC<TableEditorLauncherProps> = ({
           </div>
           <button
             onClick={() => setIsOpen(true)}
-            className="px-3 py-2 text-xs font-semibold rounded-lg bg-tech-accent text-white hover:bg-tech-secondary transition-colors"
+            className="px-3 py-2 text-xs font-semibold rounded-lg bg-semantic-cta-primary text-semantic-cta-text hover:shadow-md transition-shadow"
           >
             打开表格编辑器
           </button>
@@ -164,7 +164,7 @@ const TableEditorLauncher: React.FC<TableEditorLauncherProps> = ({
       {isOpen && (
         <div
           className="fixed inset-0 z-50 flex flex-col backdrop-blur-sm"
-          style={{ backgroundColor: 'rgba(var(--color-background-rgb, 15, 23, 42), 0.78)' }}
+          style={{ backgroundColor: 'rgba(var(--color-background-rgb), 0.78)' }}
         >
           <div className="flex items-center justify-between px-5 py-3 border-b border-semantic-panelBorder bg-semantic-panel/95">
             <div>
@@ -180,7 +180,7 @@ const TableEditorLauncher: React.FC<TableEditorLauncherProps> = ({
               </button>
               <button
                 onClick={handleSave}
-                className="inline-flex items-center gap-2 px-4 py-2 text-sm rounded-lg bg-tech-accent text-white hover:bg-tech-secondary"
+                className="inline-flex items-center gap-2 px-4 py-2 text-sm rounded-lg bg-semantic-cta-primary text-semantic-cta-text hover:shadow-md"
               >
                 <Save className="w-4 h-4" />
                 保存表格
@@ -200,14 +200,14 @@ const TableEditorLauncher: React.FC<TableEditorLauncherProps> = ({
               <div className="flex flex-wrap items-center gap-3 px-5 py-2 border-b border-semantic-panelBorder bg-semantic-panel/90">
                 <button
                   onClick={handleAddColumn}
-                  className="inline-flex items-center gap-2 px-4 py-2 text-sm rounded-lg bg-tech-accent text-white hover:bg-tech-secondary"
+                  className="inline-flex items-center gap-2 px-4 py-2 text-sm rounded-lg bg-semantic-cta-primary text-semantic-cta-text hover:shadow-md"
                 >
                   <Plus className="w-3 h-3" />
                   新增列
                 </button>
                 <button
                   onClick={handleAddRow}
-                  className="inline-flex items-center gap-2 px-4 py-2 text-sm rounded-lg bg-tech-accent text-white hover:bg-tech-secondary"
+                  className="inline-flex items-center gap-2 px-4 py-2 text-sm rounded-lg bg-semantic-cta-primary text-semantic-cta-text hover:shadow-md"
                 >
                   <Plus className="w-3 h-3" />
                   新增行
@@ -232,7 +232,7 @@ const TableEditorLauncher: React.FC<TableEditorLauncherProps> = ({
                       type="checkbox"
                       checked={shouldHighlightHeader}
                       onChange={(e) => onStyleChange('highlightHeader', e.target.checked)}
-                      className="rounded border-theme-divider text-tech-accent focus:ring-tech-accent"
+                      className="rounded border-theme-divider text-theme-accent focus:ring-theme-accent"
                     />
                     表头强调
                   </label>
@@ -241,7 +241,7 @@ const TableEditorLauncher: React.FC<TableEditorLauncherProps> = ({
                       type="checkbox"
                       checked={Boolean(highlightFirstColumn)}
                       onChange={(e) => onStyleChange('highlightFirstColumn', e.target.checked)}
-                      className="rounded border-theme-divider text-tech-accent focus:ring-tech-accent"
+                      className="rounded border-theme-divider text-theme-accent focus:ring-theme-accent"
                     />
                     首列强调
                   </label>
@@ -288,7 +288,7 @@ const TableEditorLauncher: React.FC<TableEditorLauncherProps> = ({
                                 <button
                                   onClick={() => handleRemoveColumn(colIndex)}
                                   onMouseDown={(event) => event.stopPropagation()}
-                                  className="p-1 text-red-500 hover:text-red-600"
+                                  className="p-1 text-theme-error hover:bg-theme-surfaceAlt"
                                   aria-label="删除列"
                                 >
                                   <Trash2 className="w-3 h-3" />
@@ -323,7 +323,7 @@ const TableEditorLauncher: React.FC<TableEditorLauncherProps> = ({
                               <span>{rowIndex + 1}</span>
                               <button
                                 onClick={() => handleRemoveRow(rowIndex)}
-                                className="p-1 text-red-500 hover:text-red-600"
+                                className="p-1 text-theme-error hover:bg-theme-surfaceAlt"
                                 aria-label="删除行"
                               >
                                 <Trash2 className="w-3 h-3" />

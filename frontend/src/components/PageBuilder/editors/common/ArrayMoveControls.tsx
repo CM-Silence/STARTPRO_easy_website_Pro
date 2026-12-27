@@ -17,7 +17,7 @@ export const ArrayMoveControls: React.FC<ArrayMoveControlsProps> = ({ onUp, onDo
       title="上移"
       disabled={isFirst}
       onClick={onUp}
-      className="p-1 text-gray-500 hover:text-tech-accent disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+      className="p-1 text-theme-textSecondary hover:text-theme-accent disabled:cursor-not-allowed disabled:bg-theme-surfaceAlt disabled:text-theme-textMuted transition-colors"
     >
       <ArrowUp className="w-3.5 h-3.5" />
     </button>
@@ -26,7 +26,7 @@ export const ArrayMoveControls: React.FC<ArrayMoveControlsProps> = ({ onUp, onDo
       title="下移"
       disabled={isLast}
       onClick={onDown}
-      className="p-1 text-gray-500 hover:text-tech-accent disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+      className="p-1 text-theme-textSecondary hover:text-theme-accent disabled:cursor-not-allowed disabled:bg-theme-surfaceAlt disabled:text-theme-textMuted transition-colors"
     >
       <ArrowDown className="w-3.5 h-3.5" />
     </button>

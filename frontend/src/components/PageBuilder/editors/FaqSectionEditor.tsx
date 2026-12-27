@@ -13,10 +13,10 @@ const FaqSectionEditor: React.FC<FaqSectionEditorProps> = ({ faqs, onAdd, onChan
   return (
     <div className="mb-6">
       <div className="flex items-center justify-between mb-3">
-        <h4 className="font-medium text-gray-900 dark:text-white">FAQ 列表</h4>
+        <h4 className="font-medium text-theme-text">FAQ 列表</h4>
         <button
           onClick={onAdd}
-          className="flex items-center space-x-1 px-3 py-1 text-sm bg-tech-accent text-white rounded-lg hover:bg-tech-secondary transition-colors"
+          className="flex items-center space-x-1 px-3 py-1 text-sm bg-semantic-cta-primary text-semantic-cta-text rounded-lg hover:shadow-md transition-shadow"
         >
           <Plus className="w-3 h-3" />
           <span>新增问题</span>
@@ -24,15 +24,15 @@ const FaqSectionEditor: React.FC<FaqSectionEditorProps> = ({ faqs, onAdd, onChan
       </div>
 
       {faqs.map((faq: any, index: number) => (
-        <div key={index} className="p-3 border border-gray-200 dark:border-gray-700 rounded-lg space-y-2 mb-3">
+        <div key={index} className="p-3 border border-theme-divider rounded-lg space-y-2 mb-3">
           <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+            <span className="text-sm font-medium text-theme-text">
               问题 {index + 1}
             </span>
             {renderMoveControls?.(index)}
             <button
               onClick={() => onRemove(index)}
-              className="p-1 text-red-500 hover:text-red-700"
+              className="p-1 text-theme-error hover:bg-theme-surfaceAlt"
             >
               <Trash2 className="w-3 h-3" />
             </button>

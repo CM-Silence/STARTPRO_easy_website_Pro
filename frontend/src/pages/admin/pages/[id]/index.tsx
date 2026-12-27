@@ -1,3 +1,4 @@
+import { PageHtml, formatLegacyBody } from '@/components/PageHtml'
 import React, { useState, useEffect } from 'react'
 import { useRouter } from 'next/router'
 import AdminLayout from '@/components/AdminLayout'
@@ -70,8 +71,8 @@ export default function ViewPagePage() {
       <AdminLayout title="查看页面" description="正在加载页面数据...">
         <div className="flex items-center justify-center h-64">
           <div className="flex items-center space-x-3">
-            <Loader className="w-6 h-6 text-tech-accent animate-spin" />
-            <span className="text-gray-600 dark:text-gray-400">正在加载页面数据...</span>
+            <Loader className="w-6 h-6 text-theme-accent animate-spin" />
+            <span className="text-theme-textSecondary">正在加载页面数据...</span>
           </div>
         </div>
       </AdminLayout>
@@ -82,11 +83,11 @@ export default function ViewPagePage() {
     return (
       <AdminLayout title="页面不存在">
         <div className="text-center py-12">
-          <FileText className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
+          <FileText className="w-12 h-12 text-theme-textMuted mx-auto mb-4" />
+          <h3 className="text-lg font-medium text-theme-text mb-2">
             页面不存在
           </h3>
-          <p className="text-gray-600 dark:text-gray-400">
+          <p className="text-theme-textSecondary">
             请检查页面ID是否正确
           </p>
         </div>
@@ -114,15 +115,15 @@ export default function ViewPagePage() {
           <div className="flex items-center space-x-4">
             <button
               onClick={() => router.push('/admin/pages')}
-              className="p-2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 transition-colors"
+              className="p-2 text-theme-textSecondary hover:text-theme-text transition-colors"
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
             <div>
-              <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
+              <h1 className="text-2xl font-bold text-theme-text">
                 {pageData.title}
               </h1>
-              <p className="text-gray-600 dark:text-gray-400 mt-1">
+              <p className="text-theme-textSecondary mt-1">
                 页面详情信息
               </p>
             </div>
@@ -165,20 +166,20 @@ export default function ViewPagePage() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.1 }}
-              className="bg-white dark:bg-tech-light rounded-lg border border-gray-200 dark:border-gray-700 p-6"
+              className="bg-theme-surface rounded-lg border border-theme-divider p-6"
             >
               <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center space-x-3">
-                  <FileText className="w-5 h-5 text-tech-accent" />
-                  <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+                  <FileText className="w-5 h-5 text-theme-accent" />
+                  <h2 className="text-lg font-semibold text-theme-text">
                     基本信息
                   </h2>
                 </div>
                 
                 <span className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium ${
                   pageData.published 
-                    ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400'
-                    : 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-400'
+                    ? 'bg-theme-surfaceAlt text-theme-success'
+                    : 'bg-theme-surfaceAlt text-theme-warning'
                 }`}>
                   {pageData.published ? '已发布' : '草稿'}
                 </span>
@@ -187,31 +188,31 @@ export default function ViewPagePage() {
               <div className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    <label className="block text-sm font-medium text-theme-text mb-2">
                       页面标题
                     </label>
-                    <p className="text-gray-900 dark:text-white font-medium">
+                    <p className="text-theme-text font-medium">
                       {pageData.title}
                     </p>
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    <label className="block text-sm font-medium text-theme-text mb-2">
                       URL别名
                     </label>
                     <div className="flex items-center space-x-2">
-                      <Globe className="w-4 h-4 text-gray-400" />
-                      <code className="text-sm text-tech-accent bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded">
+                      <Globe className="w-4 h-4 text-theme-textMuted" />
+                      <code className="text-sm text-theme-accent bg-theme-surfaceAlt px-2 py-1 rounded">
                         /{pageData.slug}
                       </code>
                     </div>
                   </div>
                   
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    <label className="block text-sm font-medium text-theme-text mb-2">
                       页面分类
                     </label>
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400">
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-semantic-tagBg text-semantic-tagText">
                       {pageData.category === 'general' ? '一般页面' : 
                        pageData.category === 'product' ? '产品服务' :
                        pageData.category === 'about' ? '关于我们' :
@@ -223,10 +224,10 @@ export default function ViewPagePage() {
                   </div>
                   
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    <label className="block text-sm font-medium text-theme-text mb-2">
                       排序值
                     </label>
-                    <p className="text-gray-900 dark:text-white font-medium">
+                    <p className="text-theme-text font-medium">
                       {pageData.sort_order || 0}
                     </p>
                   </div>
@@ -234,10 +235,10 @@ export default function ViewPagePage() {
 
                 {pageData.excerpt && (
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    <label className="block text-sm font-medium text-theme-text mb-2">
                       页面摘要
                     </label>
-                    <p className="text-gray-900 dark:text-white bg-gray-50 dark:bg-gray-800 p-3 rounded-lg">
+                    <p className="text-theme-text bg-theme-surfaceAlt p-3 rounded-lg">
                       {pageData.excerpt}
                     </p>
                   </div>
@@ -250,19 +251,19 @@ export default function ViewPagePage() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.2 }}
-              className="bg-white dark:bg-tech-light rounded-lg border border-gray-200 dark:border-gray-700 p-6"
+              className="bg-theme-surface rounded-lg border border-theme-divider p-6"
             >
               <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center space-x-3">
-                  <FileText className="w-5 h-5 text-tech-accent" />
-                  <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+                  <FileText className="w-5 h-5 text-theme-accent" />
+                  <h2 className="text-lg font-semibold text-theme-text">
                     页面内容
                   </h2>
                 </div>
                 
                 <button
                   onClick={() => setShowContent(!showContent)}
-                  className="inline-flex items-center text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+                  className="inline-flex items-center text-sm text-theme-textSecondary hover:text-theme-text"
                 >
                   {showContent ? (
                     <>
@@ -279,17 +280,13 @@ export default function ViewPagePage() {
               </div>
 
               {showContent ? (
-                <div className="prose dark:prose-invert max-w-none">
-                  <div 
-                    dangerouslySetInnerHTML={{ 
-                      __html: (generatedContent || pageData.content)?.replace(/\n/g, '<br>') || '暂无内容' 
-                    }}
-                  />
+                <div className="prose max-w-none">
+                  <PageHtml html={formatLegacyBody(generatedContent || pageData.content || '暂无内容')} />
                 </div>
               ) : (
                 <div className="text-center py-8">
-                  <EyeOff className="w-12 h-12 text-gray-300 mx-auto mb-2" />
-                  <p className="text-gray-500 dark:text-gray-400">内容已隐藏</p>
+                  <EyeOff className="w-12 h-12 text-theme-textMuted mx-auto mb-2" />
+                  <p className="text-theme-textSecondary">内容已隐藏</p>
                 </div>
               )}
             </motion.div>
@@ -302,36 +299,36 @@ export default function ViewPagePage() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.3 }}
-              className="bg-white dark:bg-tech-light rounded-lg border border-gray-200 dark:border-gray-700 p-6"
+              className="bg-theme-surface rounded-lg border border-theme-divider p-6"
             >
               <div className="flex items-center space-x-3 mb-4">
-                <Calendar className="w-5 h-5 text-tech-accent" />
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                <Calendar className="w-5 h-5 text-theme-accent" />
+                <h3 className="text-lg font-semibold text-theme-text">
                   页面信息
                 </h3>
               </div>
 
               <div className="space-y-3">
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-gray-600 dark:text-gray-400">创建时间</span>
-                  <span className="text-gray-900 dark:text-white">
+                  <span className="text-theme-textSecondary">创建时间</span>
+                  <span className="text-theme-text">
                     {formatDateTime(pageData.created_at)}
                   </span>
                 </div>
                 
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-gray-600 dark:text-gray-400">更新时间</span>
-                  <span className="text-gray-900 dark:text-white">
+                  <span className="text-theme-textSecondary">更新时间</span>
+                  <span className="text-theme-text">
                     {formatDateTime(pageData.updated_at)}
                   </span>
                 </div>
 
                 {(pageData as any).created_by_name && (
                   <div className="flex items-center justify-between text-sm">
-                    <span className="text-gray-600 dark:text-gray-400">创建者</span>
+                    <span className="text-theme-textSecondary">创建者</span>
                     <div className="flex items-center space-x-1">
-                      <User className="w-3 h-3 text-gray-400" />
-                      <span className="text-gray-900 dark:text-white">
+                      <User className="w-3 h-3 text-theme-textMuted" />
+                      <span className="text-theme-text">
                         {(pageData as any).created_by_name}
                       </span>
                     </div>
@@ -346,16 +343,16 @@ export default function ViewPagePage() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.4 }}
-                className="bg-white dark:bg-tech-light rounded-lg border border-gray-200 dark:border-gray-700 p-6"
+                className="bg-theme-surface rounded-lg border border-theme-divider p-6"
               >
                 <div className="flex items-center space-x-3 mb-4">
-                  <Image className="w-5 h-5 text-tech-accent" />
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                  <Image className="w-5 h-5 text-theme-accent" />
+                  <h3 className="text-lg font-semibold text-theme-text">
                     特色图片
                   </h3>
                 </div>
 
-                <div className="aspect-video bg-gray-100 dark:bg-gray-800 rounded-lg overflow-hidden">
+                <div className="aspect-video bg-theme-surfaceAlt rounded-lg overflow-hidden">
                   <img
                     src={pageData.featured_image}
                     alt={pageData.title}
@@ -375,11 +372,11 @@ export default function ViewPagePage() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.5 }}
-                className="bg-white dark:bg-tech-light rounded-lg border border-gray-200 dark:border-gray-700 p-6"
+                className="bg-theme-surface rounded-lg border border-theme-divider p-6"
               >
                 <div className="flex items-center space-x-3 mb-4">
-                  <Settings className="w-5 h-5 text-tech-accent" />
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                  <Settings className="w-5 h-5 text-theme-accent" />
+                  <h3 className="text-lg font-semibold text-theme-text">
                     SEO信息
                   </h3>
                 </div>
@@ -387,10 +384,10 @@ export default function ViewPagePage() {
                 <div className="space-y-4">
                   {pageData.meta_title && (
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                      <label className="block text-sm font-medium text-theme-text mb-2">
                         SEO标题
                       </label>
-                      <p className="text-sm text-gray-900 dark:text-white bg-gray-50 dark:bg-gray-800 p-2 rounded">
+                      <p className="text-sm text-theme-text bg-theme-surfaceAlt p-2 rounded">
                         {pageData.meta_title}
                       </p>
                     </div>
@@ -398,10 +395,10 @@ export default function ViewPagePage() {
 
                   {pageData.meta_description && (
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                      <label className="block text-sm font-medium text-theme-text mb-2">
                         SEO描述
                       </label>
-                      <p className="text-sm text-gray-900 dark:text-white bg-gray-50 dark:bg-gray-800 p-2 rounded">
+                      <p className="text-sm text-theme-text bg-theme-surfaceAlt p-2 rounded">
                         {pageData.meta_description}
                       </p>
                     </div>

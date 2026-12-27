@@ -1,8 +1,7 @@
+import { normalizeColor } from '@/styles/themeColors'
+import { useEditorTheme } from '@/components/PageBuilder/hooks/useEditorTheme'
 import React from 'react'
 import { Palette } from 'lucide-react'
-
-const ICON_COLOR_PRESETS = ['#0ea5e9', '#6366f1', '#10b981', '#f97316', '#f43f5e']
-const DEFAULT_ICON_COLOR = '#0ea5e9'
 
 interface IconColorControlsProps {
   iconColorMode: 'default' | 'custom'
@@ -17,17 +16,19 @@ export const IconColorControls: React.FC<IconColorControlsProps> = ({
   onModeChange,
   onColorChange
 }) => {
-  const colorValue = iconColor?.trim() || DEFAULT_ICON_COLOR
+  const theme = useEditorTheme()
+  const presets = Array.from(new Set([theme.colors.accent, theme.colors.primary, theme.colors.secondary, ...theme.visual.series]))
+  const colorValue = normalizeColor(iconColor, theme.colors.accent)
 
   return (
-    <div className="mb-6 bg-white rounded-lg border border-gray-200 p-4 shadow-sm">
+    <div className="mb-6 bg-theme-surface rounded-lg border border-theme-divider p-4 shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 mb-1">
-            <Palette className="w-4 h-4 text-tech-accent" />
-            <h4 className="font-medium text-gray-900">图标颜色</h4>
+            <Palette className="w-4 h-4 text-theme-accent" />
+            <h4 className="font-medium text-theme-text">图标颜色</h4>
           </div>
-          <p className="text-xs text-gray-500 break-words">
+          <p className="text-xs text-theme-textSecondary break-words">
             统一覆盖当前组件的图标颜色，支持 currentColor 的 SVG
           </p>
         </div>
@@ -37,8 +38,8 @@ export const IconColorControls: React.FC<IconColorControlsProps> = ({
             onClick={() => onModeChange('default')}
             className={`px-3 py-1 text-xs whitespace-nowrap rounded-full border ${
               iconColorMode === 'default'
-                ? 'bg-tech-accent text-white border-tech-accent'
-                : 'text-gray-600 border-gray-300 hover:border-tech-accent hover:text-tech-accent'
+                ? 'bg-semantic-cta-primary text-semantic-cta-text border-semantic-cta-primary'
+                : 'text-theme-textSecondary border-theme-border hover:border-theme-accent hover:text-theme-accent'
             }`}
           >
             保持原色
@@ -48,8 +49,8 @@ export const IconColorControls: React.FC<IconColorControlsProps> = ({
             onClick={() => onModeChange('custom')}
             className={`px-3 py-1 text-xs whitespace-nowrap rounded-full border ${
               iconColorMode === 'custom'
-                ? 'bg-tech-accent text-white border-tech-accent'
-                : 'text-gray-600 border-gray-300 hover:border-tech-accent hover:text-tech-accent'
+                ? 'bg-semantic-cta-primary text-semantic-cta-text border-semantic-cta-primary'
+                : 'text-theme-textSecondary border-theme-border hover:border-theme-accent hover:text-theme-accent'
             }`}
           >
             统一颜色
@@ -62,27 +63,28 @@ export const IconColorControls: React.FC<IconColorControlsProps> = ({
           <div className="flex flex-wrap items-center gap-3">
             <input
               type="color"
+              aria-label="图标颜色"
               value={colorValue}
               onChange={(e) => onColorChange(e.target.value)}
-              className="w-14 h-10 rounded border border-gray-300 p-0"
+              className="w-14 h-10 rounded border border-theme-border p-0"
             />
             <input
               type="text"
-              value={colorValue}
+              value={iconColor}
               onChange={(e) => onColorChange(e.target.value)}
-              className="w-32 min-w-0 px-3 py-2 border border-gray-300 rounded theme-input focus:ring-2 focus:ring-tech-accent focus:border-transparent"
-              placeholder="#0ea5e9"
+              className="w-32 min-w-0 px-3 py-2 border border-theme-border rounded theme-input focus:ring-2 focus:ring-theme-accent focus:border-transparent"
+              placeholder="跟随主题"
             />
           </div>
           <div className="flex items-center gap-2 flex-wrap">
-            {ICON_COLOR_PRESETS.map((preset) => (
+            {presets.map((preset) => (
               <button
                 key={preset}
                 type="button"
                 onClick={() => onColorChange(preset)}
                 className={`w-8 h-8 rounded-full border-2 ${
                   colorValue.toLowerCase() === preset.toLowerCase()
-                    ? 'border-tech-accent'
+                    ? 'border-theme-surface ring-2 ring-theme-accent'
                     : 'border-transparent'
                 }`}
                 style={{ backgroundColor: preset }}

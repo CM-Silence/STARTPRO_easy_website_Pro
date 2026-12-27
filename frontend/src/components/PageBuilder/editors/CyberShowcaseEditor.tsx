@@ -1,3 +1,6 @@
+import { normalizeColor } from '@/styles/themeColors'
+import { useEditorTheme } from '@/components/PageBuilder/hooks/useEditorTheme'
+import { sanitizeInlineSvg } from '../previews/common'
 import React from 'react'
 import { Plus, Trash2, Image as ImageIcon, ExternalLink } from 'lucide-react'
 import { AssetPickerTarget } from '../hooks/useAssetPicker'
@@ -23,19 +26,20 @@ const CyberShowcaseEditor: React.FC<CyberShowcaseEditorProps> = ({
   isAssetUrl,
   isSvgMarkup
 }) => {
+  const theme = useEditorTheme()
   return (
     <div className="mb-6">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
         <div>
-          <h4 className="font-medium text-gray-900 dark:text-white">按钮与展示图片</h4>
-          <p className="text-xs text-gray-500 dark:text-gray-400">
+          <h4 className="font-medium text-theme-text">按钮与展示图片</h4>
+          <p className="text-xs text-theme-textSecondary">
             设置按钮文字 / 图标与展示图片，实现一一对应的切换效果。
           </p>
         </div>
         <button
           type="button"
           onClick={onAdd}
-          className="flex items-center space-x-1 px-3 py-1 text-sm bg-tech-accent text-white rounded-lg hover:bg-tech-secondary transition-colors"
+          className="flex items-center space-x-1 px-3 py-1 text-sm bg-semantic-cta-primary text-semantic-cta-text rounded-lg hover:shadow-md transition-shadow"
         >
           <Plus className="w-3 h-3" />
           <span>新增展示项</span>
@@ -43,7 +47,7 @@ const CyberShowcaseEditor: React.FC<CyberShowcaseEditorProps> = ({
       </div>
 
       {controls.length === 0 && (
-        <div className="text-sm text-gray-500 dark:text-gray-400 border border-dashed border-gray-300 dark:border-gray-600 rounded-lg px-4 py-6 text-center">
+        <div className="text-sm text-theme-textSecondary border border-dashed border-theme-border rounded-lg px-4 py-6 text-center">
           当前还没有展示项，点击「新增展示项」开始配置。
         </div>
       )}
@@ -55,12 +59,12 @@ const CyberShowcaseEditor: React.FC<CyberShowcaseEditorProps> = ({
             className="p-4 border border-theme-divider rounded-lg bg-theme-surface shadow-sm"
           >
             <div className="flex items-center justify-between mb-3">
-              <h5 className="font-medium text-gray-900 dark:text-white">展示项 {index + 1}</h5>
+              <h5 className="font-medium text-theme-text">展示项 {index + 1}</h5>
               {renderMoveControls?.(index)}
               <button
                 type="button"
                 onClick={() => onRemove(index)}
-                className="text-xs text-red-500 hover:text-red-600 flex items-center space-x-1"
+                className="text-xs text-theme-error hover:bg-theme-surfaceAlt flex items-center space-x-1"
               >
                 <Trash2 className="w-3 h-3" />
                 <span>删除</span>
@@ -70,26 +74,26 @@ const CyberShowcaseEditor: React.FC<CyberShowcaseEditorProps> = ({
             <div className="space-y-3">
               <div className="grid gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">
+                  <label className="block text-xs font-medium text-theme-textSecondary mb-1">
                     展示标题
                   </label>
                   <input
                     type="text"
                     value={control.title || ''}
                     onChange={(e) => onChange(index, 'title', e.target.value)}
-                    className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg theme-input focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+                    className="w-full px-3 py-2 text-sm border border-theme-border rounded-lg theme-input focus:ring-2 focus:ring-theme-accent focus:border-transparent"
                     placeholder="每个展示项的专属标题"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">
+                  <label className="block text-xs font-medium text-theme-textSecondary mb-1">
                     展示描述
                   </label>
                   <textarea
                     value={control.description || ''}
                     onChange={(e) => onChange(index, 'description', e.target.value)}
                     rows={3}
-                    className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg theme-input focus:ring-2 focus:ring-tech-accent focus:border-transparent resize-none"
+                    className="w-full px-3 py-2 text-sm border border-theme-border rounded-lg theme-input focus:ring-2 focus:ring-theme-accent focus:border-transparent resize-none"
                     placeholder="为当前展示项单独填写描述"
                   />
                 </div>
@@ -97,20 +101,20 @@ const CyberShowcaseEditor: React.FC<CyberShowcaseEditorProps> = ({
 
               <div className="space-y-4">
                 <div>
-                  <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">
+                  <label className="block text-xs font-medium text-theme-textSecondary mb-1">
                     按钮文字
                   </label>
                   <input
                     type="text"
                     value={control.label || ''}
                     onChange={(e) => onChange(index, 'label', e.target.value)}
-                    className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg theme-input focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+                    className="w-full px-3 py-2 text-sm border border-theme-border rounded-lg theme-input focus:ring-2 focus:ring-theme-accent focus:border-transparent"
                     placeholder="例如：运营&反馈"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">
+                  <label className="block text-xs font-medium text-theme-textSecondary mb-1">
                     按钮图标
                   </label>
                   <div className="space-y-2">
@@ -118,7 +122,7 @@ const CyberShowcaseEditor: React.FC<CyberShowcaseEditorProps> = ({
                       type="text"
                       value={control.icon || ''}
                       onChange={(e) => onChange(index, 'icon', e.target.value)}
-                      className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg theme-input focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+                      className="w-full px-3 py-2 text-sm border border-theme-border rounded-lg theme-input focus:ring-2 focus:ring-theme-accent focus:border-transparent"
                       placeholder="emoji / SVG / 图片 URL"
                     />
                     <div className="flex flex-col gap-2">
@@ -133,22 +137,20 @@ const CyberShowcaseEditor: React.FC<CyberShowcaseEditorProps> = ({
                         <span>素材库</span>
                       </button>
                       {(isAssetUrl(control.icon) || isSvgMarkup(control.icon)) && (
-                        <div className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
+                        <div className="flex items-center gap-2 text-xs text-theme-textSecondary">
                           <span className="whitespace-nowrap">图标预览</span>
                           {isAssetUrl(control.icon) && (
                             <img
                               src={control.icon}
                               alt="按钮图标"
-                              className="w-10 h-10 rounded border border-gray-200 dark:border-gray-700 object-contain bg-white dark:bg-gray-900"
+                              className="w-10 h-10 rounded border border-theme-divider object-contain bg-theme-surface"
                             />
                           )}
                           {!isAssetUrl(control.icon) && isSvgMarkup(control.icon) && (
                             <div
-                              className="w-10 h-10 border border-gray-200 dark:border-gray-700 rounded flex items-center justify-center bg-white dark:bg-gray-900"
+                              className="w-10 h-10 border border-theme-divider rounded flex items-center justify-center bg-theme-surface"
                               dangerouslySetInnerHTML={{
-                                __html: control.icon
-                                  .replace(/width="[^"]*"/g, 'width="100%"')
-                                  .replace(/height="[^"]*"/g, 'height="100%"')
+                                __html: sanitizeInlineSvg(control.icon)
                               }}
                             />
                           )}
@@ -156,20 +158,20 @@ const CyberShowcaseEditor: React.FC<CyberShowcaseEditorProps> = ({
                       )}
                     </div>
                     <div className="space-y-1">
-                      <label className="text-xs font-medium text-gray-500 dark:text-gray-400">图标颜色</label>
+                      <label className="text-xs font-medium text-theme-textSecondary">图标颜色</label>
                       <div className="flex items-center gap-2">
                         <input
                           type="color"
-                          value={control.iconColor || '#60a5fa'}
+                          value={normalizeColor(control.iconColor, theme.colors.accent)}
                           onChange={(e) => onChange(index, 'iconColor', e.target.value)}
-                          className="w-12 h-10 border border-gray-300 dark:border-gray-600 rounded-lg"
+                          className="w-12 h-10 border border-theme-border rounded-lg"
                         />
                         <input
                           type="text"
-                          value={control.iconColor || '#60a5fa'}
+                          value={control.iconColor || ''}
                           onChange={(e) => onChange(index, 'iconColor', e.target.value)}
-                          className="flex-1 min-w-0 px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg theme-input focus:ring-2 focus:ring-tech-accent focus:border-transparent"
-                          placeholder="#60A5FA"
+                          className="flex-1 min-w-0 px-3 py-2 text-sm border border-theme-border rounded-lg theme-input focus:ring-2 focus:ring-theme-accent focus:border-transparent"
+                          placeholder="跟随主题"
                         />
                       </div>
                     </div>
@@ -178,14 +180,14 @@ const CyberShowcaseEditor: React.FC<CyberShowcaseEditorProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">
+                <label className="block text-xs font-medium text-theme-textSecondary mb-1">
                   展示图片
                 </label>
                 <input
                   type="url"
                   value={control.image || ''}
                   onChange={(e) => onChange(index, 'image', e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg theme-input focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+                  className="w-full px-3 py-2 text-sm border border-theme-border rounded-lg theme-input focus:ring-2 focus:ring-theme-accent focus:border-transparent"
                   placeholder="https://"
                 />
                 <div className="flex flex-col gap-2 mt-2 sm:flex-row sm:flex-wrap sm:items-center">
@@ -203,7 +205,7 @@ const CyberShowcaseEditor: React.FC<CyberShowcaseEditorProps> = ({
                     <button
                       type="button"
                       onClick={() => window.open(control.image, '_blank')}
-                      className="flex items-center space-x-1 px-2 py-1 text-xs bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-200 rounded hover:bg-blue-200 dark:hover:bg-blue-800"
+                      className="flex items-center space-x-1 px-2 py-1 text-xs bg-semantic-tagBg text-semantic-tagText rounded hover:shadow-sm"
                     >
                       <ExternalLink className="w-3 h-3" />
                       <span>预览</span>
@@ -211,14 +213,14 @@ const CyberShowcaseEditor: React.FC<CyberShowcaseEditorProps> = ({
                   )}
                 </div>
                 <div className="mt-3">
-                  <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">
+                  <label className="block text-xs font-medium text-theme-textSecondary mb-1">
                     图片描述（可选）
                   </label>
                   <textarea
                     value={control.imageDescription || ''}
                     onChange={(e) => onChange(index, 'imageDescription', e.target.value)}
                     rows={2}
-                    className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg theme-input focus:ring-2 focus:ring-tech-accent focus:border-transparent resize-none"
+                    className="w-full px-3 py-2 text-sm border border-theme-border rounded-lg theme-input focus:ring-2 focus:ring-theme-accent focus:border-transparent resize-none"
                     placeholder="描述图片需要强调的内容"
                   />
                 </div>

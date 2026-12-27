@@ -21,7 +21,7 @@ const RawHtmlEditor: React.FC<RawHtmlEditorProps> = ({ component, formData, hand
           type="text"
           value={baseClass}
           onChange={(e) => handleFieldChange('className', e.target.value)}
-          className="w-full px-3 py-2 theme-input border border-theme-divider bg-theme-surfaceAlt focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+          className="w-full px-3 py-2 theme-input border border-theme-divider bg-theme-surfaceAlt focus:ring-2 focus:ring-theme-accent focus:border-transparent"
           placeholder="例如：raw-html-block"
         />
         <p className="text-xs text-theme-textSecondary mt-1">
@@ -35,7 +35,7 @@ const RawHtmlEditor: React.FC<RawHtmlEditorProps> = ({ component, formData, hand
           value={formData.html || ''}
           onChange={(e) => handleFieldChange('html', e.target.value)}
           rows={10}
-          className="w-full px-3 py-2 theme-input border border-theme-divider bg-theme-surfaceAlt focus:ring-2 focus:ring-tech-accent focus:border-transparent font-mono text-sm"
+          className="w-full px-3 py-2 theme-input border border-theme-divider bg-theme-surfaceAlt focus:ring-2 focus:ring-theme-accent focus:border-transparent font-mono text-sm"
           placeholder="<section class='raw-html-block'>...</section>"
         />
         <p className="text-xs text-theme-textSecondary mt-1">

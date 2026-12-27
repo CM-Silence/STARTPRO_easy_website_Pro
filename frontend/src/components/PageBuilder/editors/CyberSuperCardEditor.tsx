@@ -1,3 +1,5 @@
+import { normalizeColor } from '@/styles/themeColors'
+import { useEditorTheme } from '@/components/PageBuilder/hooks/useEditorTheme'
 import React from 'react'
 import { Plus, Trash2, Image as ImageIcon, ArrowUpRight } from 'lucide-react'
 import { AssetPickerTarget } from '../hooks/useAssetPicker'
@@ -58,8 +60,8 @@ const TogglePill: React.FC<{
     onClick={onClick}
     className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
       active
-        ? 'bg-tech-accent text-white border-tech-accent shadow-sm'
-        : 'border-theme-divider text-theme-textSecondary hover:text-white hover:border-tech-accent'
+        ? 'bg-semantic-cta-primary text-semantic-cta-text border-semantic-cta-primary shadow-sm'
+        : 'border-theme-divider text-theme-textSecondary hover:text-theme-text hover:border-theme-accent'
     }`}
   >
     {label}
@@ -78,6 +80,7 @@ const CyberSuperCardEditor: React.FC<CyberSuperCardEditorProps> = ({
   isAssetUrl,
   isSvgMarkup
 }) => {
+  const theme = useEditorTheme()
   const { cardsPerRow, layoutMode, visualMode, alignment } = settings
 
   const handleTagChange = (cardIndex: number, tags: SuperCardTag[]) => {
@@ -114,15 +117,15 @@ const CyberSuperCardEditor: React.FC<CyberSuperCardEditorProps> = ({
       <section className="p-4 bg-theme-surface rounded-lg border border-theme-divider shadow-sm space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h4 className="font-medium text-gray-900 dark:text-white">全局样式设置</h4>
-            <p className="text-xs text-gray-500 dark:text-gray-400">
+            <h4 className="font-medium text-theme-text">全局样式设置</h4>
+            <p className="text-xs text-theme-textSecondary">
               控制列数、布局、对齐方式以及悬停/流光等效果
             </p>
           </div>
           <button
             type="button"
             onClick={onAdd}
-            className="inline-flex items-center gap-1 px-3 py-1 text-xs font-medium rounded bg-tech-accent text-white hover:bg-tech-secondary"
+            className="inline-flex items-center gap-1 px-3 py-1 text-xs font-medium rounded bg-semantic-cta-primary text-semantic-cta-text hover:shadow-md"
           >
             <Plus className="w-3 h-3" />
             新增卡片
@@ -131,7 +134,7 @@ const CyberSuperCardEditor: React.FC<CyberSuperCardEditorProps> = ({
 
         <div className="space-y-4">
           <div className="space-y-2">
-            <label className="text-xs font-medium text-gray-600 dark:text-gray-300">单行卡片数（1-6）</label>
+            <label className="text-xs font-medium text-theme-textSecondary">单行卡片数（1-6）</label>
             <div className="flex items-center gap-3">
               <input
                 type="range"
@@ -139,16 +142,16 @@ const CyberSuperCardEditor: React.FC<CyberSuperCardEditorProps> = ({
                 max={6}
                 value={clampCardsPerRow(cardsPerRow)}
                 onChange={(e) => onSettingsChange('cardsPerRow', clampCardsPerRow(Number(e.target.value)))}
-                className="flex-1 accent-tech-accent"
+                className="flex-1 accent-theme-accent"
               />
-              <span className="text-sm font-semibold text-gray-900 dark:text-white w-6 text-center">
+              <span className="text-sm font-semibold text-theme-text w-6 text-center">
                 {clampCardsPerRow(cardsPerRow)}
               </span>
             </div>
           </div>
 
           <div className="space-y-2">
-            <label className="text-xs font-medium text-gray-600 dark:text-gray-300">卡片布局</label>
+            <label className="text-xs font-medium text-theme-textSecondary">卡片布局</label>
             <div className="flex flex-wrap gap-2">
               <TogglePill
                 active={layoutMode === 'default'}
@@ -164,7 +167,7 @@ const CyberSuperCardEditor: React.FC<CyberSuperCardEditorProps> = ({
           </div>
 
           <div className="space-y-2">
-            <label className="text-xs font-medium text-gray-600 dark:text-gray-300">图标模式</label>
+            <label className="text-xs font-medium text-theme-textSecondary">图标模式</label>
             <div className="flex flex-wrap gap-2">
               <TogglePill
                 active={visualMode === 'icon'}
@@ -184,7 +187,7 @@ const CyberSuperCardEditor: React.FC<CyberSuperCardEditorProps> = ({
       {/* 卡片列表 */}
       <div className="space-y-4">
         {cards.length === 0 && (
-          <div className="text-sm text-gray-500 dark:text-gray-400 border border-dashed border-theme-divider rounded-lg px-4 py-6 text-center">
+          <div className="text-sm text-theme-textSecondary border border-dashed border-theme-divider rounded-lg px-4 py-6 text-center">
             还没有赛博卡片，点击上方“新增卡片”开始配置。
           </div>
         )}
@@ -196,14 +199,14 @@ const CyberSuperCardEditor: React.FC<CyberSuperCardEditorProps> = ({
             <div key={card.id || index} className="p-4 border border-theme-divider rounded-lg bg-theme-surface shadow-sm">
               <div className="flex items-start justify-between gap-3 mb-3">
                 <div>
-                  <h5 className="font-medium text-gray-900 dark:text-white">卡片 {index + 1}</h5>
-                  <p className="text-xs text-gray-500 dark:text-gray-400">每张卡片都可以设置自己的图标、描述与标签</p>
+                  <h5 className="font-medium text-theme-text">卡片 {index + 1}</h5>
+                  <p className="text-xs text-theme-textSecondary">每张卡片都可以设置自己的图标、描述与标签</p>
                 </div>
                 {renderMoveControls?.(index)}
                 <button
                   type="button"
                   onClick={() => onRemove(index)}
-                  className="inline-flex items-center gap-1 text-xs text-red-500 hover:text-red-600"
+                  className="inline-flex items-center gap-1 text-xs text-theme-error hover:bg-theme-surfaceAlt"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   删除
@@ -212,35 +215,35 @@ const CyberSuperCardEditor: React.FC<CyberSuperCardEditorProps> = ({
 
               <div className="space-y-3">
                 <div className="space-y-1">
-                  <label className="block text-xs font-medium text-gray-700 dark:text-gray-300">标题</label>
+                  <label className="block text-xs font-medium text-theme-text">标题</label>
                   <input
                     type="text"
                     value={card.title || ''}
                     onChange={(e) => onChange(index, 'title', e.target.value)}
-                    className="w-full px-3 py-2 border border-theme-divider rounded theme-input focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+                    className="w-full px-3 py-2 border border-theme-divider rounded theme-input focus:ring-2 focus:ring-theme-accent focus:border-transparent"
                     placeholder="请输入标题"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="block text-xs font-medium text-gray-700 dark:text-gray-300">描述</label>
+                  <label className="block text-xs font-medium text-theme-text">描述</label>
                   <textarea
                     value={card.description || ''}
                     onChange={(e) => onChange(index, 'description', e.target.value)}
                     rows={3}
-                    className="w-full px-3 py-2 border border-theme-divider rounded theme-input focus:ring-2 focus:ring-tech-accent focus:border-transparent resize-none"
+                    className="w-full px-3 py-2 border border-theme-divider rounded theme-input focus:ring-2 focus:ring-theme-accent focus:border-transparent resize-none"
                     placeholder="请输入描述"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="block text-xs font-medium text-gray-700 dark:text-gray-300">链接（可选）</label>
+                  <label className="block text-xs font-medium text-theme-text">链接（可选）</label>
                   <div className="flex items-center gap-2">
                     <input
                       type="url"
                       value={card.link || ''}
                       onChange={(e) => onChange(index, 'link', e.target.value)}
-                      className="w-full px-3 py-2 border border-theme-divider rounded theme-input focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+                      className="w-full px-3 py-2 border border-theme-divider rounded theme-input focus:ring-2 focus:ring-theme-accent focus:border-transparent"
                       placeholder="https://example.com"
                     />
                     {card.link && <ArrowUpRight className="w-4 h-4 text-theme-textSecondary" />}
@@ -248,13 +251,13 @@ const CyberSuperCardEditor: React.FC<CyberSuperCardEditorProps> = ({
                 </div>
 
                 <div className="space-y-1">
-                  <label className="block text-xs font-medium text-gray-700 dark:text-gray-300">图标 / Emoji / SVG</label>
+                  <label className="block text-xs font-medium text-theme-text">图标 / Emoji / SVG</label>
                   <div className="flex flex-col sm:flex-row sm:items-center gap-2">
                     <input
                       type="text"
                       value={card.icon || ''}
                       onChange={(e) => onChange(index, 'icon', e.target.value)}
-                      className="w-full sm:flex-1 px-3 py-2 border border-theme-divider rounded theme-input focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+                      className="w-full sm:flex-1 px-3 py-2 border border-theme-divider rounded theme-input focus:ring-2 focus:ring-theme-accent focus:border-transparent"
                       placeholder="可以填 emoji、内联 SVG 或素材库 URL"
                     />
                     <button
@@ -269,32 +272,32 @@ const CyberSuperCardEditor: React.FC<CyberSuperCardEditorProps> = ({
                 </div>
 
                 <div className="space-y-1">
-                  <label className="block text-xs font-medium text-gray-700 dark:text-gray-300">图标颜色</label>
+                  <label className="block text-xs font-medium text-theme-text">图标颜色</label>
                   <div className="flex items-center gap-2 flex-wrap">
                     <input
                       type="color"
-                      value={card.iconColor || '#0ea5e9'}
+                      value={normalizeColor(card.iconColor, theme.colors.accent)}
                       onChange={(e) => onChange(index, 'iconColor', e.target.value)}
                       className="w-12 h-10 border border-theme-divider rounded"
                     />
                     <input
                       type="text"
-                      value={card.iconColor || '#0ea5e9'}
+                      value={card.iconColor || ''}
                       onChange={(e) => onChange(index, 'iconColor', e.target.value)}
-                      className="w-32 min-w-0 px-3 py-2 border border-theme-divider rounded theme-input focus:ring-2 focus:ring-tech-accent focus:border-transparent"
-                      placeholder="#0ea5e9"
+                      className="w-32 min-w-0 px-3 py-2 border border-theme-divider rounded theme-input focus:ring-2 focus:ring-theme-accent focus:border-transparent"
+                      placeholder="跟随主题"
                     />
                   </div>
                 </div>
 
                 <div className="space-y-1">
-                  <label className="block text-xs font-medium text-gray-700 dark:text-gray-300">大图模式下的图片</label>
+                  <label className="block text-xs font-medium text-theme-text">大图模式下的图片</label>
                   <div className="flex flex-col sm:flex-row sm:items-center gap-2">
                     <input
                       type="url"
                       value={card.image || ''}
                       onChange={(e) => onChange(index, 'image', e.target.value)}
-                      className="w-full sm:flex-1 px-3 py-2 border border-theme-divider rounded theme-input focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+                      className="w-full sm:flex-1 px-3 py-2 border border-theme-divider rounded theme-input focus:ring-2 focus:ring-theme-accent focus:border-transparent"
                       placeholder="请输入图片 URL"
                     />
                     <button
@@ -312,11 +315,11 @@ const CyberSuperCardEditor: React.FC<CyberSuperCardEditorProps> = ({
               {/* 标签 */}
               <div className="mt-3 space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-medium text-gray-700 dark:text-gray-300">标签</label>
+                  <label className="text-xs font-medium text-theme-text">标签</label>
                   <button
                     type="button"
                     onClick={() => addTag(index)}
-                    className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded border border-theme-divider text-theme-textSecondary hover:text-white hover:border-tech-accent"
+                    className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded border border-theme-divider text-theme-textSecondary hover:text-theme-text hover:border-theme-accent"
                   >
                     <Plus className="w-3 h-3" />
                     新增标签
@@ -329,7 +332,7 @@ const CyberSuperCardEditor: React.FC<CyberSuperCardEditorProps> = ({
                         type="text"
                         value={tag.label}
                         onChange={(e) => updateTagLabel(index, tagIndex, e.target.value)}
-                        className="min-w-[60px] px-2 py-2 border border-theme-divider rounded theme-input focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+                        className="min-w-[60px] px-2 py-2 border border-theme-divider rounded theme-input focus:ring-2 focus:ring-theme-accent focus:border-transparent"
                         placeholder="标签"
                       />
                       <button
@@ -337,7 +340,7 @@ const CyberSuperCardEditor: React.FC<CyberSuperCardEditorProps> = ({
                         onClick={() => toggleTagHighlight(index, tagIndex)}
                         className={`px-2 py-1 text-xs rounded border ${
                           tag.highlighted
-                            ? 'bg-tech-accent text-white border-tech-accent'
+                            ? 'bg-semantic-cta-primary text-semantic-cta-text border-semantic-cta-primary'
                             : 'border-theme-divider text-theme-textSecondary'
                         }`}
                       >
@@ -346,7 +349,7 @@ const CyberSuperCardEditor: React.FC<CyberSuperCardEditorProps> = ({
                       <button
                         type="button"
                         onClick={() => removeTag(index, tagIndex)}
-                        className="p-1 text-red-500 hover:text-red-600"
+                        className="p-1 text-theme-error hover:bg-theme-surfaceAlt"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>

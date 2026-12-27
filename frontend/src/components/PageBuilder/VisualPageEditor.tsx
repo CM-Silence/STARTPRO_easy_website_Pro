@@ -173,21 +173,21 @@ const VisualPageEditor: React.FC<VisualPageEditorProps> = ({
   }
 
   return (
-    <div className="visual-editor-shell fixed inset-0 z-50 flex flex-col" style={themeBackgroundStyle}>
+    <div className="visual-editor-shell fixed inset-0 z-50 flex flex-col text-theme-text" style={themeBackgroundStyle}>
       {/* 顶部导航 */}
       <div className="border-b px-6 py-4" style={themeSurfaceStyle}>
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-4">
             <button
               onClick={handleCancel}
-              className="p-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
+              className="p-2 text-theme-textMuted hover:text-theme-text transition-colors"
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
 
             <div className="flex items-center space-x-2">
-              <div className="p-2 bg-tech-accent bg-opacity-10 rounded-lg">
-                <FileImage className="w-6 h-6 text-tech-accent" />
+              <div className="p-2 bg-theme-accent/10 rounded-lg">
+                <FileImage className="w-6 h-6 text-theme-accent" />
               </div>
               <div>
                 <h1 className="text-xl font-bold text-theme-textPrimary">可视化页面编辑器</h1>
@@ -219,9 +219,9 @@ const VisualPageEditor: React.FC<VisualPageEditorProps> = ({
                     <div
                       className={`flex items-center space-x-2 px-3 py-2 rounded-lg ${
                         isActive
-                          ? 'bg-tech-accent text-white'
+                          ? 'bg-semantic-cta-primary text-semantic-cta-text'
                           : isCompleted
-                          ? 'bg-theme-surface text-tech-accent border border-tech-accent/50'
+                          ? 'bg-theme-surface text-theme-accent border border-theme-accent/50'
                           : 'bg-theme-surface text-theme-textSecondary border border-theme-divider'
                       }`}
                     >
@@ -251,8 +251,8 @@ const VisualPageEditor: React.FC<VisualPageEditorProps> = ({
               <div className="flex-1 overflow-y-auto p-6" style={themeBackgroundStyle}>
                 <div className="h-full flex flex-col">
                   <div className="text-center mb-8">
-                    <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">选择页面模板</h2>
-                    <p className="text-gray-600 dark:text-gray-400">选择预设模板或创建空白页面开始构建</p>
+                    <h2 className="text-2xl font-bold text-theme-text mb-2">选择页面模板</h2>
+                    <p className="text-theme-textSecondary">选择预设模板或创建空白页面开始构建</p>
                   </div>
 
                   <div className="flex-1 flex items-center justify-center">
@@ -261,26 +261,26 @@ const VisualPageEditor: React.FC<VisualPageEditorProps> = ({
                         whileHover={{ scale: 1.05 }}
                         whileTap={{ scale: 0.95 }}
                         onClick={() => setCurrentStep('build')}
-                        className="flex flex-col items-center p-8 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-xl hover:border-tech-accent hover:bg-tech-accent hover:bg-opacity-5 transition-all"
+                        className="flex flex-col items-center p-8 border-2 border-dashed border-theme-border rounded-xl hover:border-theme-accent hover:bg-theme-surfaceAlt transition-all"
                       >
-                        <div className="w-16 h-16 bg-gray-100 dark:bg-gray-700 rounded-full flex items-center justify-center mb-4">
-                          <Layout className="w-8 h-8 text-gray-600 dark:text-gray-400" />
+                        <div className="w-16 h-16 bg-theme-surfaceAlt rounded-full flex items-center justify-center mb-4">
+                          <Layout className="w-8 h-8 text-theme-textSecondary" />
                         </div>
-                        <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">空白页面</h3>
-                        <p className="text-gray-600 dark:text-gray-400 text-center">从零开始自由搭建</p>
+                        <h3 className="text-lg font-semibold text-theme-text mb-2">空白页面</h3>
+                        <p className="text-theme-textSecondary text-center">从零开始自由搭建</p>
                       </motion.button>
 
                       <motion.button
                         whileHover={{ scale: 1.05 }}
                         whileTap={{ scale: 0.95 }}
                         onClick={() => setShowTemplateSelector(true)}
-                        className="flex flex-col items-center p-8 border-2 border-tech-accent bg-tech-accent bg-opacity-5 rounded-xl hover:bg-opacity-10 transition-all"
+                        className="flex flex-col items-center p-8 border-2 border-theme-accent bg-theme-surfaceAlt rounded-xl hover:bg-theme-surface transition-all"
                       >
-                        <div className="w-16 h-16 bg-tech-accent bg-opacity-20 rounded-full flex items-center justify-center mb-4">
-                          <FileImage className="w-8 h-8 text-white" />
+                        <div className="w-16 h-16 bg-theme-accent/10 rounded-full flex items-center justify-center mb-4">
+                          <FileImage className="w-8 h-8 text-theme-accent" />
                         </div>
-                        <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">选择模板</h3>
-                        <p className="text-gray-600 dark:text-gray-400 text-center">使用预设模板快速开始</p>
+                        <h3 className="text-lg font-semibold text-theme-text mb-2">选择模板</h3>
+                        <p className="text-theme-textSecondary text-center">使用预设模板快速开始</p>
                       </motion.button>
                     </div>
                   </div>
@@ -317,80 +317,80 @@ const VisualPageEditor: React.FC<VisualPageEditorProps> = ({
               <div className="flex-1 overflow-y-auto p-6" style={themeBackgroundStyle}>
                 <div className="max-w-2xl mx-auto pb-20">
                   <div className="text-center mb-8">
-                    <h2 className="text-2xl font-bold text-gray-900 mb-2">页面设置</h2>
-                    <p className="text-gray-600">设置页面基本信息和 SEO 选项</p>
+                    <h2 className="text-2xl font-bold text-theme-text mb-2">页面设置</h2>
+                    <p className="text-theme-textSecondary">设置页面基本信息和 SEO 选项</p>
                   </div>
 
                   <div className="space-y-6">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">页面标题 *</label>
+                        <label className="block text-sm font-medium text-theme-text mb-2">页面标题 *</label>
                         <input
                           type="text"
                           value={pageSettings.title}
                           onChange={(e) => setPageSettings((prev) => ({ ...prev, title: e.target.value }))}
-                          className="w-full px-4 py-3 border border-gray-300 rounded-lg bg-white text-gray-900 focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+                          className="w-full px-4 py-3 border border-theme-border rounded-lg bg-theme-surface text-theme-text focus:ring-2 focus:ring-theme-accent focus:border-transparent"
                           placeholder="输入页面标题"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">页面别名 *</label>
+                        <label className="block text-sm font-medium text-theme-text mb-2">页面别名 *</label>
                         <input
                           type="text"
                           value={pageSettings.slug}
                           onChange={(e) => setPageSettings((prev) => ({ ...prev, slug: e.target.value }))}
-                          className="w-full px-4 py-3 border border-gray-300 rounded-lg bg-white text-gray-900 focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+                          className="w-full px-4 py-3 border border-theme-border rounded-lg bg-theme-surface text-theme-text focus:ring-2 focus:ring-theme-accent focus:border-transparent"
                           placeholder="page-url"
                         />
                       </div>
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">页面摘要</label>
+                      <label className="block text-sm font-medium text-theme-text mb-2">页面摘要</label>
                       <textarea
                         value={pageSettings.excerpt}
                         onChange={(e) => setPageSettings((prev) => ({ ...prev, excerpt: e.target.value }))}
                         rows={3}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-lg bg-white text-gray-900 focus:ring-2 focus:ring-tech-accent focus:border-transparent resize-none"
+                        className="w-full px-4 py-3 border border-theme-border rounded-lg bg-theme-surface text-theme-text focus:ring-2 focus:ring-theme-accent focus:border-transparent resize-none"
                         placeholder="简要描述页面内容"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">页面语言</label>
+                      <label className="block text-sm font-medium text-theme-text mb-2">页面语言</label>
                       <LanguageSelect
                         value={pageSettings.lang}
                         onChange={(v) => setPageSettings((prev) => ({ ...prev, lang: v }))}
                         disabled={editMode !== 'create'}
                       />
-                      <p className="text-xs text-gray-500 mt-1">
+                      <p className="text-xs text-theme-textSecondary mt-1">
                         {editMode === 'create' ? '页面语言仅在创建时确定，保存后不可更改' : '页面语言在创建时已确定，不可更改'}
                       </p>
                     </div>
 
-                    <div className="border-t border-gray-200 pt-6">
-                      <h3 className="text-lg font-semibold text-gray-900 mb-4">SEO 设置</h3>
+                    <div className="border-t border-theme-divider pt-6">
+                      <h3 className="text-lg font-semibold text-theme-text mb-4">SEO 设置</h3>
 
                       <div className="space-y-4">
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-2">SEO 标题</label>
+                          <label className="block text-sm font-medium text-theme-text mb-2">SEO 标题</label>
                           <input
                             type="text"
                             value={pageSettings.meta_title}
                             onChange={(e) => setPageSettings((prev) => ({ ...prev, meta_title: e.target.value }))}
-                            className="w-full px-4 py-3 border border-gray-300 rounded-lg bg-white text-gray-900 focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+                            className="w-full px-4 py-3 border border-theme-border rounded-lg bg-theme-surface text-theme-text focus:ring-2 focus:ring-theme-accent focus:border-transparent"
                             placeholder="搜索引擎显示的标题"
                           />
                         </div>
 
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-2">SEO 描述</label>
+                          <label className="block text-sm font-medium text-theme-text mb-2">SEO 描述</label>
                           <textarea
                             value={pageSettings.meta_description}
                             onChange={(e) => setPageSettings((prev) => ({ ...prev, meta_description: e.target.value }))}
                             rows={3}
-                            className="w-full px-4 py-3 border border-gray-300 rounded-lg bg-white text-gray-900 focus:ring-2 focus:ring-tech-accent focus:border-transparent resize-none"
+                            className="w-full px-4 py-3 border border-theme-border rounded-lg bg-theme-surface text-theme-text focus:ring-2 focus:ring-theme-accent focus:border-transparent resize-none"
                             placeholder="搜索引擎显示的描述"
                           />
                         </div>
@@ -403,16 +403,16 @@ const VisualPageEditor: React.FC<VisualPageEditorProps> = ({
                           type="checkbox"
                           checked={pageSettings.published}
                           onChange={(e) => setPageSettings((prev) => ({ ...prev, published: e.target.checked }))}
-                          className="w-4 h-4 text-tech-accent border-gray-300 rounded focus:ring-tech-accent"
+                          className="w-4 h-4 text-theme-accent border-theme-border rounded focus:ring-theme-accent"
                         />
-                        <label className="ml-2 text-sm text-gray-700">立即发布页面</label>
+                        <label className="ml-2 text-sm text-theme-text">立即发布页面</label>
                       </div>
                     </div>
 
                     <div className="flex justify-between pt-6">
                       <button
                         onClick={() => setCurrentStep('build')}
-                        className="flex items-center space-x-2 px-6 py-3 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 hover:border-gray-400 transition-colors"
+                        className="flex items-center space-x-2 px-6 py-3 border border-theme-border rounded-lg text-theme-text hover:bg-theme-surfaceAlt hover:border-semantic-dividerStrong transition-colors"
                       >
                         <ArrowLeft className="w-5 h-5" />
                         <span>返回编辑</span>
@@ -420,7 +420,7 @@ const VisualPageEditor: React.FC<VisualPageEditorProps> = ({
 
                       <button
                         onClick={handleFinalSave}
-                        className="flex items-center space-x-2 px-8 py-3 bg-tech-accent text-white rounded-lg hover:bg-tech-secondary transition-colors font-medium"
+                        className="flex items-center space-x-2 px-8 py-3 bg-semantic-cta-primary text-semantic-cta-text rounded-lg hover:shadow-md transition-shadow font-medium"
                       >
                         <Save className="w-5 h-5" />
                         <span>保存页面</span>

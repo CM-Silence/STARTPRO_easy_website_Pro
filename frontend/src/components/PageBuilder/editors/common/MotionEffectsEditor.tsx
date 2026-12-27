@@ -34,7 +34,7 @@ const HOVERS: { value: HoverEffect; label: string }[] = [
 ]
 
 const selectCls =
-  'w-full appearance-none px-3 py-1.5 rounded border border-theme-divider bg-theme-surface text-theme-textPrimary text-sm focus:outline-none focus:ring-1 focus:ring-tech-accent'
+  'w-full appearance-none px-3 py-1.5 rounded border border-theme-divider bg-theme-surface text-theme-textPrimary text-sm focus:outline-none focus:ring-1 focus:ring-theme-accent'
 const labelCls = 'block text-xs font-medium text-theme-textPrimary'
 
 export function MotionEffectsEditor({ settings = {}, onChange }: MotionEffectsEditorProps) {
@@ -55,7 +55,7 @@ export function MotionEffectsEditor({ settings = {}, onChange }: MotionEffectsEd
           type="checkbox"
           checked={!!s.reveal}
           onChange={(e) => onChange({ reveal: e.target.checked })}
-          className="rounded border-theme-divider text-tech-accent focus:ring-tech-accent"
+          className="rounded border-theme-divider text-theme-accent focus:ring-theme-accent"
         />
       </label>
 
@@ -89,7 +89,7 @@ export function MotionEffectsEditor({ settings = {}, onChange }: MotionEffectsEd
             step={0.1}
             value={num(s.duration, 0.8)}
             onChange={(e) => onChange({ duration: Number(e.target.value) })}
-            className="w-full accent-tech-accent"
+            className="w-full accent-theme-accent"
           />
         </div>
         <div className="space-y-2">
@@ -101,7 +101,7 @@ export function MotionEffectsEditor({ settings = {}, onChange }: MotionEffectsEd
             step={0.1}
             value={num(s.delay, 0)}
             onChange={(e) => onChange({ delay: Number(e.target.value) })}
-            className="w-full accent-tech-accent"
+            className="w-full accent-theme-accent"
           />
         </div>
       </div>
@@ -116,7 +116,7 @@ export function MotionEffectsEditor({ settings = {}, onChange }: MotionEffectsEd
           type="checkbox"
           checked={!!s.parallax}
           onChange={(e) => onChange({ parallax: e.target.checked })}
-          className="rounded border-theme-divider text-tech-accent focus:ring-tech-accent"
+          className="rounded border-theme-divider text-theme-accent focus:ring-theme-accent"
         />
       </label>
       {s.parallax && (
@@ -129,7 +129,7 @@ export function MotionEffectsEditor({ settings = {}, onChange }: MotionEffectsEd
             step={0.05}
             value={num(s.parallaxSpeed, 0.25)}
             onChange={(e) => onChange({ parallaxSpeed: Number(e.target.value) })}
-            className="w-full accent-tech-accent"
+            className="w-full accent-theme-accent"
           />
         </div>
       )}
@@ -163,7 +163,7 @@ export function MotionEffectsEditor({ settings = {}, onChange }: MotionEffectsEd
           step={0.05}
           value={num(s.hoverDuration, 0.8)}
           onChange={(e) => onChange({ hoverDuration: Number(e.target.value) })}
-          className="w-full accent-tech-accent"
+          className="w-full accent-theme-accent"
         />
         <p className="text-xs text-theme-textSecondary">上浮 / 3D 倾斜 / 放大 / 发光等过渡时长</p>
       </div>

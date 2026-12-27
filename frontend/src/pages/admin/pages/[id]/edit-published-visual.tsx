@@ -66,8 +66,7 @@ export default function EditPublishedVisualPage() {
         // 将组件数据保存到 template_data 字段
         template_data: JSON.stringify({
           components: pageData.components,
-          template_id: pageData.template_id || null,
-          theme_id: pageData.theme_id || 'tech-blue'
+          template_id: pageData.template_id || null
         })
       }
       
@@ -98,8 +97,8 @@ export default function EditPublishedVisualPage() {
       <AdminLayout title="加载中" description="正在加载页面数据...">
         <div className="flex items-center justify-center h-64">
           <div className="flex items-center space-x-3">
-            <Loader className="w-6 h-6 text-tech-accent animate-spin" />
-            <span className="text-gray-600 dark:text-gray-400">正在加载页面数据...</span>
+            <Loader className="w-6 h-6 text-theme-accent animate-spin" />
+            <span className="text-theme-textSecondary">正在加载页面数据...</span>
           </div>
         </div>
       </AdminLayout>
@@ -110,11 +109,11 @@ export default function EditPublishedVisualPage() {
     return (
       <AdminLayout title="页面不存在">
         <div className="text-center py-12">
-          <AlertCircle className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
+          <AlertCircle className="w-12 h-12 text-theme-textMuted mx-auto mb-4" />
+          <h3 className="text-lg font-medium text-theme-text mb-2">
             页面不存在
           </h3>
-          <p className="text-gray-600 dark:text-gray-400">
+          <p className="text-theme-textSecondary">
             请检查页面ID是否正确
           </p>
         </div>
@@ -126,7 +125,6 @@ export default function EditPublishedVisualPage() {
   const editorInitialData = {
     ...pageData,
     components: components,
-    theme_id: 'dark-elegant', // 使用页面实际的主题
     template_id: null
   };
 

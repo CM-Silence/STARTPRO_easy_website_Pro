@@ -5,7 +5,7 @@ export const uncategorizedComponents: ComponentDefinition[] = [
   {
     type: 'video-player',
     name: '视频组件',
-    description: '从素材库或外链播放视频，可切换全宽/标准宽度',
+    description: '从素材库或外链播放视频，可切换比例宽度/标准宽度',
     icon: '🎬',
     category: '未分类组件',
     defaultProps: {
@@ -35,7 +35,7 @@ export const uncategorizedComponents: ComponentDefinition[] = [
         type: 'text',
         value: 'full',
         options: [
-          { label: '全宽', value: 'full' },
+          { label: '比例宽度', value: 'full' },
           { label: '标准宽度', value: 'standard' }
         ]
       },

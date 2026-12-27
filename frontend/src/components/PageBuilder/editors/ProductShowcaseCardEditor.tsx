@@ -80,7 +80,7 @@ const ProductShowcaseCardEditor: React.FC<Props> = ({
               <button
                 type="button"
                 onClick={() => removeArrayItem('cards', index)}
-                className="p-1 text-red-500 hover:text-red-700"
+                className="p-1 text-theme-error hover:bg-theme-surfaceAlt"
                 title="删除"
               >
                 <Trash2 className="w-3.5 h-3.5" />
@@ -94,7 +94,7 @@ const ProductShowcaseCardEditor: React.FC<Props> = ({
                   type="text"
                   value={card.eyebrow || ''}
                   onChange={(e) => handleArrayFieldChange('cards', index, 'eyebrow', e.target.value)}
-                  className="w-full px-3 py-2 border border-theme-divider bg-theme-surfaceAlt theme-input focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+                  className="w-full px-3 py-2 border border-theme-divider bg-theme-surfaceAlt theme-input focus:ring-2 focus:ring-theme-accent focus:border-transparent"
                   placeholder="新品 / 限时 / 推荐"
                 />
               </div>
@@ -104,7 +104,7 @@ const ProductShowcaseCardEditor: React.FC<Props> = ({
                   type="text"
                   value={card.badgeText || ''}
                   onChange={(e) => handleArrayFieldChange('cards', index, 'badgeText', e.target.value)}
-                  className="w-full px-3 py-2 border border-theme-divider bg-theme-surfaceAlt theme-input focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+                  className="w-full px-3 py-2 border border-theme-divider bg-theme-surfaceAlt theme-input focus:ring-2 focus:ring-theme-accent focus:border-transparent"
                   placeholder="可选：补充一行卖点"
                 />
               </div>
@@ -116,7 +116,7 @@ const ProductShowcaseCardEditor: React.FC<Props> = ({
                 type="text"
                 value={card.title || ''}
                 onChange={(e) => handleArrayFieldChange('cards', index, 'title', e.target.value)}
-                className="w-full px-3 py-2 border border-theme-divider bg-theme-surfaceAlt theme-input focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+                className="w-full px-3 py-2 border border-theme-divider bg-theme-surfaceAlt theme-input focus:ring-2 focus:ring-theme-accent focus:border-transparent"
                 placeholder="产品名称"
               />
             </div>
@@ -126,7 +126,7 @@ const ProductShowcaseCardEditor: React.FC<Props> = ({
               <textarea
                 value={card.subtitle || ''}
                 onChange={(e) => handleArrayFieldChange('cards', index, 'subtitle', e.target.value)}
-                className="w-full px-3 py-2 border border-theme-divider bg-theme-surfaceAlt theme-input focus:ring-2 focus:ring-tech-accent focus:border-transparent resize-none"
+                className="w-full px-3 py-2 border border-theme-divider bg-theme-surfaceAlt theme-input focus:ring-2 focus:ring-theme-accent focus:border-transparent resize-none"
                 rows={3}
                 placeholder="一句话描述或卖点"
               />
@@ -139,7 +139,7 @@ const ProductShowcaseCardEditor: React.FC<Props> = ({
                   type="url"
                   value={card.image || ''}
                   onChange={(e) => handleArrayFieldChange('cards', index, 'image', e.target.value)}
-                  className="w-full px-3 py-2 border border-theme-divider bg-theme-surfaceAlt theme-input focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+                  className="w-full px-3 py-2 border border-theme-divider bg-theme-surfaceAlt theme-input focus:ring-2 focus:ring-theme-accent focus:border-transparent"
                   placeholder="图片 URL"
                 />
                 <button
@@ -164,14 +164,14 @@ const ProductShowcaseCardEditor: React.FC<Props> = ({
                   type="text"
                   value={card.primaryButtonText || ''}
                   onChange={(e) => handleArrayFieldChange('cards', index, 'primaryButtonText', e.target.value)}
-                  className="w-full px-3 py-2 border border-theme-divider bg-theme-surfaceAlt theme-input focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+                  className="w-full px-3 py-2 border border-theme-divider bg-theme-surfaceAlt theme-input focus:ring-2 focus:ring-theme-accent focus:border-transparent"
                   placeholder="例如：了解更多"
                 />
                 <input
                   type="url"
                   value={card.primaryButtonLink || ''}
                   onChange={(e) => handleArrayFieldChange('cards', index, 'primaryButtonLink', e.target.value)}
-                  className="w-full px-3 py-2 border border-theme-divider bg-theme-surfaceAlt theme-input focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+                  className="w-full px-3 py-2 border border-theme-divider bg-theme-surfaceAlt theme-input focus:ring-2 focus:ring-theme-accent focus:border-transparent"
                   placeholder="主按钮链接"
                 />
               </div>
@@ -181,14 +181,14 @@ const ProductShowcaseCardEditor: React.FC<Props> = ({
                   type="text"
                   value={card.secondaryButtonText || ''}
                   onChange={(e) => handleArrayFieldChange('cards', index, 'secondaryButtonText', e.target.value)}
-                  className="w-full px-3 py-2 border border-theme-divider bg-theme-surfaceAlt theme-input focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+                  className="w-full px-3 py-2 border border-theme-divider bg-theme-surfaceAlt theme-input focus:ring-2 focus:ring-theme-accent focus:border-transparent"
                   placeholder="例如：购买"
                 />
                 <input
                   type="url"
                   value={card.secondaryButtonLink || ''}
                   onChange={(e) => handleArrayFieldChange('cards', index, 'secondaryButtonLink', e.target.value)}
-                  className="w-full px-3 py-2 border border-theme-divider bg-theme-surfaceAlt theme-input focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+                  className="w-full px-3 py-2 border border-theme-divider bg-theme-surfaceAlt theme-input focus:ring-2 focus:ring-theme-accent focus:border-transparent"
                   placeholder="次按钮链接"
                 />
               </div>

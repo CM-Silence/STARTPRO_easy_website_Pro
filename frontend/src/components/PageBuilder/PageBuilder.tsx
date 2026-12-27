@@ -1,4 +1,5 @@
-import React, { useState, useCallback, useMemo } from 'react'
+import { componentWidthPercent } from '@/lib/componentWidth'
+import React, { useState, useCallback } from 'react'
 import { DndProvider, useDrag, useDrop } from 'react-dnd'
 import { HTML5Backend } from 'react-dnd-html5-backend'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -9,6 +10,8 @@ import {
   Eye, 
   EyeOff,
   Copy,
+  Lock,
+  Unlock,
   ArrowUp,
   ArrowDown,
   Settings,
@@ -23,9 +26,7 @@ import { DragTypes } from './dragTypes'
 import { componentPreviews } from './previews'
 import { componentDefinitions } from '@/lib/templates'
 import ComponentEditor from '@/components/PageBuilder/ComponentEditor'
-import { useSettings } from '@/contexts/SettingsContext'
-import { getThemeById, defaultTheme, resolveBackgroundEffect, type ThemeBackgroundChoice } from '@/styles/themes'
-import BackgroundRenderer from '@/components/theme-backgrounds/BackgroundRenderer'
+import AdminBackground from '@/components/admin/AdminBackground'
 
 interface PageBuilderProps {
   initialTemplate?: PageTemplate
@@ -45,19 +46,10 @@ const PageBuilder: React.FC<PageBuilderProps> = ({
   )
   const [selectedComponent, setSelectedComponent] = useState<string | null>(null)
   const [showEditor, setShowEditor] = useState(false)
+  const selected = components.find(component => component.id === selectedComponent)
   const [previewMode, setPreviewMode] = useState(false)
   const [deviceMode, setDeviceMode] = useState<'desktop' | 'tablet' | 'mobile'>('desktop')
 
-  const { settings } = useSettings()
-  const activeTheme = useMemo(() => getThemeById(settings?.site_theme || defaultTheme.id), [settings?.site_theme])
-  const backgroundPreference: ThemeBackgroundChoice = (settings?.theme_background || 'theme-default') as ThemeBackgroundChoice
-  const resolvedBackground = useMemo(
-    () => resolveBackgroundEffect(activeTheme, backgroundPreference),
-    [activeTheme, backgroundPreference]
-  )
-  const isThemeDefaultBg = backgroundPreference === 'theme-default'
-  const backgroundEffect = isThemeDefaultBg ? undefined : resolvedBackground
-  const canvasBackgroundClass = isThemeDefaultBg ? 'layout-default-bg' : 'bg-transparent'
   const surfaceStyle = {
     backgroundColor: 'var(--semantic-panel-bg, var(--color-surface))',
     borderColor: 'var(--semantic-panel-border, var(--color-border))'
@@ -105,19 +97,24 @@ const PageBuilder: React.FC<PageBuilderProps> = ({
   const updateComponent = useCallback((id: string, props: any) => {
     setComponents(prev =>
       prev.map(comp =>
-        comp.id === id ? { ...comp, props: { ...comp.props, ...props } } : comp
+        comp.id === id && !comp.locked ? { ...comp, props: { ...comp.props, ...props } } : comp
       )
     )
   }, [])
 
   // 删除组件
   const deleteComponent = useCallback((id: string) => {
-    setComponents(prev => prev.filter(comp => comp.id !== id))
+    setComponents(prev => prev.filter(comp => comp.id !== id || comp.locked))
     if (selectedComponent === id) {
       setSelectedComponent(null)
       setShowEditor(false)
     }
   }, [selectedComponent])
+
+  const toggleComponentLock = (id: string) => {
+    setComponents(prev => prev.map(comp => comp.id === id ? { ...comp, locked: !comp.locked } : comp))
+    if (selectedComponent === id) setShowEditor(false)
+  }
 
   // 复制组件
   const duplicateComponent = useCallback((id: string) => {
@@ -205,8 +202,8 @@ const PageBuilder: React.FC<PageBuilderProps> = ({
               className="p-4 border-b flex-shrink-0"
               style={{ borderColor: 'var(--semantic-panel-border, var(--color-border))' }}
             >
-              <h3 className="font-semibold text-gray-900 dark:text-white">组件库</h3>
-              <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+              <h3 className="font-semibold text-theme-text">组件库</h3>
+              <p className="text-sm text-theme-textSecondary mt-1">
                 拖拽组件到页面中
               </p>
             </div>
@@ -226,18 +223,18 @@ const PageBuilder: React.FC<PageBuilderProps> = ({
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center space-x-4">
-                <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+                <h2 className="text-lg font-semibold text-theme-text">
                   页面构建器
                 </h2>
                 
                 {/* 设备预览切换 */}
-                <div className="flex items-center space-x-1 border border-gray-300 dark:border-gray-600 rounded-lg p-1">
+                <div className="flex items-center space-x-1 border border-theme-border rounded-lg p-1">
                   <button
                     onClick={() => setDeviceMode('desktop')}
                     className={`p-2 rounded ${
                       deviceMode === 'desktop'
-                        ? 'bg-tech-accent text-white'
-                        : 'text-gray-400 hover:text-gray-600'
+                        ? 'bg-semantic-cta-primary text-semantic-cta-text'
+                        : 'text-theme-textMuted hover:text-theme-text'
                     }`}
                   >
                     <Monitor className="w-4 h-4" />
@@ -246,8 +243,8 @@ const PageBuilder: React.FC<PageBuilderProps> = ({
                     onClick={() => setDeviceMode('tablet')}
                     className={`p-2 rounded ${
                       deviceMode === 'tablet'
-                        ? 'bg-tech-accent text-white'
-                        : 'text-gray-400 hover:text-gray-600'
+                        ? 'bg-semantic-cta-primary text-semantic-cta-text'
+                        : 'text-theme-textMuted hover:text-theme-text'
                     }`}
                   >
                     <Tablet className="w-4 h-4" />
@@ -256,8 +253,8 @@ const PageBuilder: React.FC<PageBuilderProps> = ({
                     onClick={() => setDeviceMode('mobile')}
                     className={`p-2 rounded ${
                       deviceMode === 'mobile'
-                        ? 'bg-tech-accent text-white'
-                        : 'text-gray-400 hover:text-gray-600'
+                        ? 'bg-semantic-cta-primary text-semantic-cta-text'
+                        : 'text-theme-textMuted hover:text-theme-text'
                     }`}
                   >
                     <Smartphone className="w-4 h-4" />
@@ -270,8 +267,8 @@ const PageBuilder: React.FC<PageBuilderProps> = ({
                   onClick={() => setPreviewMode(!previewMode)}
                   className={`flex items-center space-x-2 px-4 py-2 rounded-lg font-medium transition-colors ${
                     previewMode
-                      ? 'bg-white dark:bg-gray-100 text-tech-accent border border-tech-accent/50'
-                      : 'bg-tech-accent text-white hover:bg-tech-secondary'
+                      ? 'bg-theme-surface text-theme-accent border border-theme-accent/50'
+                      : 'bg-semantic-cta-primary text-semantic-cta-text hover:shadow-md'
                   }`}
                 >
                   {previewMode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -280,7 +277,7 @@ const PageBuilder: React.FC<PageBuilderProps> = ({
                 
                 <button
                   onClick={handleSave}
-                  className="flex items-center space-x-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
+                  className="flex items-center space-x-2 px-4 py-2 bg-semantic-cta-primary text-semantic-cta-text rounded-lg hover:shadow-md transition-shadow"
                 >
                   <Save className="w-4 h-4" />
                   <span>保存</span>
@@ -288,7 +285,7 @@ const PageBuilder: React.FC<PageBuilderProps> = ({
                 
                 <button
                   onClick={onCancel}
-                  className="px-4 py-2 text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 transition-colors"
+                  className="px-4 py-2 text-theme-textSecondary hover:text-theme-text transition-colors"
                 >
                   取消
                 </button>
@@ -297,37 +294,35 @@ const PageBuilder: React.FC<PageBuilderProps> = ({
           </div>
 
           {/* 页面编辑区域 */}
-          <div
-            className={`relative isolate flex-1 overflow-y-auto p-4 pb-40 ${canvasBackgroundClass}`}
-          >
-            <div className="pagebuilder-background absolute inset-0 pointer-events-none">
-              <BackgroundRenderer effect={backgroundEffect} />
-            </div>
-            <div style={getDeviceStyles()} className="relative z-10">
-              <PageDropZone
-              components={components}
-              selectedComponent={selectedComponent}
-              previewMode={previewMode}
-              onComponentSelect={setSelectedComponent}
-              onComponentUpdate={updateComponent}
-              onComponentDelete={deleteComponent}
-              onComponentDuplicate={duplicateComponent}
-              onComponentMove={moveComponent}
-              onComponentMoveUp={moveComponentUp}
-              onComponentMoveDown={moveComponentDown}
-              onAddComponent={addComponent}
-              onEditComponent={(id) => {
-                setSelectedComponent(id)
-                setShowEditor(true)
-              }}
-            />
+          <div className="relative isolate min-h-0 flex-1 overflow-hidden bg-theme-background text-theme-text">
+            <AdminBackground preview />
+            <div className="relative z-10 h-full overflow-y-auto p-4 pb-40">
+              <div style={getDeviceStyles()}>
+                <PageDropZone
+                  components={components}
+                  selectedComponent={selectedComponent}
+                  previewMode={previewMode}
+                  onComponentSelect={setSelectedComponent}
+                  onToggleLock={toggleComponentLock}
+                  onComponentDelete={deleteComponent}
+                  onComponentDuplicate={duplicateComponent}
+                  onComponentMove={moveComponent}
+                  onComponentMoveUp={moveComponentUp}
+                  onComponentMoveDown={moveComponentDown}
+                  onAddComponent={addComponent}
+                  onEditComponent={(id) => {
+                    setSelectedComponent(id)
+                    setShowEditor(true)
+                  }}
+                />
+              </div>
             </div>
           </div>
         </div>
 
         {/* 右侧属性编辑器 */}
         <AnimatePresence>
-          {showEditor && selectedComponent && (
+          {showEditor && selected && !selected.locked && (
             <motion.div
               initial={{ x: 320, opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
@@ -336,8 +331,9 @@ const PageBuilder: React.FC<PageBuilderProps> = ({
               style={surfaceStyle}
             >
               <ComponentEditor
-                component={components.find(c => c.id === selectedComponent)!}
-                onUpdate={(props: any) => updateComponent(selectedComponent, props)}
+                key={selected.id}
+                component={selected}
+                onUpdate={(props: any) => updateComponent(selected.id, props)}
                 onClose={() => setShowEditor(false)}
               />
             </motion.div>
@@ -354,7 +350,7 @@ const PageDropZone: React.FC<{
   selectedComponent: string | null
   previewMode: boolean
   onComponentSelect: (id: string) => void
-  onComponentUpdate: (id: string, props: any) => void
+  onToggleLock: (id: string) => void
   onComponentDelete: (id: string) => void
   onComponentDuplicate: (id: string) => void
   onComponentMove: (dragIndex: number, hoverIndex: number) => void
@@ -367,6 +363,7 @@ const PageDropZone: React.FC<{
   selectedComponent,
   previewMode,
   onComponentSelect,
+  onToggleLock,
   onComponentDelete,
   onComponentDuplicate,
   onComponentMove,
@@ -391,17 +388,17 @@ const PageDropZone: React.FC<{
     <div
       ref={drop as any}
       className={`min-h-full space-y-4 ${
-        isOver ? 'bg-blue-50 dark:bg-blue-900 dark:bg-opacity-20' : ''
+        isOver ? 'bg-theme-surfaceAlt' : ''
       }`}
     >
       {components.length === 0 ? (
-        <div className="h-64 flex items-center justify-center border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg">
+        <div className="h-64 flex items-center justify-center border-2 border-dashed border-theme-border rounded-lg">
           <div className="text-center">
             <div className="text-4xl mb-4 opacity-40">📄</div>
-            <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
+            <h3 className="text-lg font-medium text-theme-text mb-2">
               开始构建您的页面
             </h3>
-            <p className="text-gray-600 dark:text-gray-400">
+            <p className="text-theme-textSecondary">
               从左侧拖拽组件到这里开始编辑
             </p>
           </div>
@@ -415,6 +412,7 @@ const PageDropZone: React.FC<{
             isSelected={selectedComponent === component.id}
             previewMode={previewMode}
             onSelect={onComponentSelect}
+            onToggleLock={onToggleLock}
             onDelete={onComponentDelete}
             onDuplicate={onComponentDuplicate}
             onMove={onComponentMove}
@@ -435,6 +433,7 @@ const DraggableComponent: React.FC<{
   isSelected: boolean
   previewMode: boolean
   onSelect: (id: string) => void
+  onToggleLock: (id: string) => void
   onDelete: (id: string) => void
   onDuplicate: (id: string) => void
   onMove: (dragIndex: number, hoverIndex: number) => void
@@ -447,6 +446,7 @@ const DraggableComponent: React.FC<{
   isSelected,
   previewMode,
   onSelect,
+  onToggleLock,
   onDelete,
   onDuplicate,
   onMove,
@@ -476,8 +476,8 @@ const DraggableComponent: React.FC<{
   
   if (!PreviewComponent) {
     return (
-      <div className="p-4 border border-red-300 rounded-lg bg-red-50">
-        <p className="text-red-600">未知组件类型: {component.type}</p>
+      <div className="p-4 border border-theme-error/30 rounded-lg bg-theme-surfaceAlt">
+        <p className="text-theme-error">未知组件类型: {component.type}</p>
       </div>
     )
   }
@@ -488,16 +488,17 @@ const DraggableComponent: React.FC<{
         drag(node)
         drop(node)
       }}
-      className={`relative group ${isDragging ? 'opacity-50' : ''} ${
-        isSelected && !previewMode ? 'ring-2 ring-tech-accent' : ''
+      className={`page-component relative group ${isDragging ? 'opacity-50' : ''} ${
+        isSelected && !previewMode ? 'ring-2 ring-theme-accent' : ''
       }`}
+      style={component.props?.widthOption === 'standard' ? undefined : { width: `${componentWidthPercent(component.props)}%`, marginInline: 'auto' }}
       onClick={() => !previewMode && onSelect(component.id)}
     >
       <PreviewComponent component={component} />
       
       {/* 编辑工具栏 */}
       {!previewMode && (
-        <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity z-50 pointer-events-auto">
+        <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity z-50 pointer-events-auto">
           <div className="flex items-center space-x-1 rounded-lg shadow-lg border p-1"
                 style={{
                   backgroundColor: 'var(--semantic-panel-bg, var(--color-surface))',
@@ -506,11 +507,25 @@ const DraggableComponent: React.FC<{
                 }}
               >
             <button
+              type="button"
+              title={component.locked ? '解锁组件' : '锁定组件'}
+              aria-label="锁定组件"
+              aria-pressed={Boolean(component.locked)}
+              onClick={e => {
+                e.stopPropagation()
+                onToggleLock(component.id)
+              }}
+              className={`p-1 hover:text-theme-accent ${component.locked ? 'text-theme-accent' : ''}`}
+            >
+              {component.locked ? <Lock className="w-4 h-4" /> : <Unlock className="w-4 h-4" />}
+            </button>
+            <button
+              disabled={component.locked}
               onClick={(e) => {
                 e.stopPropagation()
                 onEdit(component.id)
               }}
-              className="p-1 hover:text-tech-accent"
+              className="p-1 enabled:hover:text-theme-accent disabled:cursor-not-allowed disabled:bg-theme-surfaceAlt disabled:text-theme-textMuted"
               title="编辑"
             >
               <Edit3 className="w-4 h-4" />
@@ -520,7 +535,7 @@ const DraggableComponent: React.FC<{
                 e.stopPropagation()
                 onDuplicate(component.id)
               }}
-              className="p-1 hover:text-tech-accent"
+              className="p-1 hover:text-theme-accent"
               title="复制"
             >
               <Copy className="w-4 h-4" />
@@ -530,7 +545,7 @@ const DraggableComponent: React.FC<{
                 e.stopPropagation()
                 onMoveUp(component.id)
               }}
-              className="p-1 hover:text-tech-accent"
+              className="p-1 hover:text-theme-accent"
               title="上移"
             >
               <ArrowUp className="w-4 h-4" />
@@ -540,17 +555,18 @@ const DraggableComponent: React.FC<{
                 e.stopPropagation()
                 onMoveDown(component.id)
               }}
-              className="p-1 hover:text-tech-accent"
+              className="p-1 hover:text-theme-accent"
               title="下移"
             >
               <ArrowDown className="w-4 h-4" />
             </button>
             <button
+              disabled={component.locked}
               onClick={(e) => {
                 e.stopPropagation()
                 onDelete(component.id)
               }}
-              className="p-1 hover:text-red-500"
+              className="p-1 enabled:hover:text-theme-error disabled:cursor-not-allowed disabled:bg-theme-surfaceAlt disabled:text-theme-textMuted"
               title="删除"
             >
               <Trash2 className="w-4 h-4" />

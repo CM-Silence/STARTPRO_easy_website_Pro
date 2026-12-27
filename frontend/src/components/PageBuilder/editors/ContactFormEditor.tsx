@@ -12,10 +12,10 @@ interface ContactFormEditorProps {
 const ContactFormEditor: React.FC<ContactFormEditorProps> = ({ fields, onAdd, onChange, onRemove, renderMoveControls }) => (
   <div className="mb-6">
     <div className="flex items-center justify-between mb-3">
-      <h4 className="font-medium text-gray-900">表单字段</h4>
+      <h4 className="font-medium text-theme-text">表单字段</h4>
       <button
         onClick={onAdd}
-        className="flex items-center space-x-1 px-3 py-1 text-sm bg-tech-accent text-white rounded-lg hover:bg-tech-secondary transition-colors"
+        className="flex items-center space-x-1 px-3 py-1 text-sm bg-semantic-cta-primary text-semantic-cta-text rounded-lg hover:shadow-md transition-shadow"
       >
         <Plus className="w-3 h-3" />
         <span>新增字段</span>
@@ -23,13 +23,13 @@ const ContactFormEditor: React.FC<ContactFormEditorProps> = ({ fields, onAdd, on
     </div>
 
     {fields.map((field: any, index: number) => (
-      <div key={index} className="p-3 border border-gray-200 rounded-lg space-y-2 mb-3">
+      <div key={index} className="p-3 border border-theme-divider rounded-lg space-y-2 mb-3">
         <div className="flex items-center justify-between">
-          <span className="text-sm font-medium text-gray-700">
+          <span className="text-sm font-medium text-theme-text">
             字段 {index + 1}
           </span>
           {renderMoveControls?.(index)}
-          <button onClick={() => onRemove(index)} className="p-1 text-red-500 hover:text-red-700">
+          <button onClick={() => onRemove(index)} className="p-1 text-theme-error hover:bg-theme-surfaceAlt">
             <Trash2 className="w-3 h-3" />
           </button>
         </div>
@@ -66,9 +66,9 @@ const ContactFormEditor: React.FC<ContactFormEditorProps> = ({ fields, onAdd, on
               type="checkbox"
               checked={field.required || false}
               onChange={(e) => onChange(index, 'required', e.target.checked)}
-              className="w-3 h-3 text-tech-accent border-gray-300 rounded focus:ring-tech-accent"
+              className="w-3 h-3 text-theme-accent border-theme-border rounded focus:ring-theme-accent"
             />
-            <span className="text-xs text-gray-700">必填</span>
+            <span className="text-xs text-theme-text">必填</span>
           </label>
         </div>
       </div>

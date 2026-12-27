@@ -29,10 +29,10 @@ const LinkBlockEditor: React.FC<LinkBlockEditorProps> = ({
   return (
     <div className="mb-6">
       <div className="flex items-center justify-between mb-3">
-        <h4 className="font-medium text-gray-900 dark:text-white">链接列表</h4>
+        <h4 className="font-medium text-theme-text">链接列表</h4>
         <button
           onClick={onAdd}
-          className="flex items-center space-x-1 px-3 py-1 text-sm bg-tech-accent text-white rounded-lg hover:bg-tech-secondary transition-colors"
+          className="flex items-center space-x-1 px-3 py-1 text-sm bg-semantic-cta-primary text-semantic-cta-text rounded-lg hover:shadow-md transition-shadow"
         >
           <Plus className="w-3 h-3" />
           <span>新增链接</span>
@@ -40,15 +40,15 @@ const LinkBlockEditor: React.FC<LinkBlockEditorProps> = ({
       </div>
 
       {links.map((link: any, index: number) => (
-        <div key={index} className="p-3 border border-gray-200 dark:border-gray-700 rounded-lg space-y-2 mb-3">
+        <div key={index} className="p-3 border border-theme-divider rounded-lg space-y-2 mb-3">
           <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+            <span className="text-sm font-medium text-theme-text">
               链接 {index + 1}
             </span>
             {renderMoveControls?.(index)}
             <button
               onClick={() => onRemove(index)}
-              className="p-1 text-red-500 hover:text-red-700"
+              className="p-1 text-theme-error hover:bg-theme-surfaceAlt"
             >
               <Trash2 className="w-3 h-3" />
             </button>
@@ -72,7 +72,7 @@ const LinkBlockEditor: React.FC<LinkBlockEditorProps> = ({
 
       <div className="mt-4 space-y-3">
         <div className="flex flex-col gap-2">
-          <label className="text-sm font-medium text-gray-700 dark:text-gray-300">按钮样式</label>
+          <label className="text-sm font-medium text-theme-text">按钮样式</label>
           <select
             value={linkStyle}
             onChange={(e) => onStyleChange('linkStyle', e.target.value)}
@@ -85,7 +85,7 @@ const LinkBlockEditor: React.FC<LinkBlockEditorProps> = ({
         </div>
 
         <div className="flex flex-col gap-2">
-          <label className="text-sm font-medium text-gray-700 dark:text-gray-300">圆角</label>
+          <label className="text-sm font-medium text-theme-text">圆角</label>
           <select
             value={linkShape}
             onChange={(e) => onStyleChange('linkShape', e.target.value)}
@@ -97,18 +97,18 @@ const LinkBlockEditor: React.FC<LinkBlockEditorProps> = ({
           </select>
         </div>
 
-        <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+        <label className="flex items-center gap-2 text-sm text-theme-text">
           <input
             type="checkbox"
             checked={linkGlow}
             onChange={(e) => onStyleChange('linkGlow', e.target.checked)}
-            className="rounded border-theme-divider text-tech-accent focus:ring-tech-accent"
+            className="rounded border-theme-divider text-theme-accent focus:ring-theme-accent"
           />
           开启流光/光晕
         </label>
 
         <div className="flex flex-col gap-2">
-          <label className="text-sm font-medium text-gray-700 dark:text-gray-300">悬浮特效</label>
+          <label className="text-sm font-medium text-theme-text">悬浮特效</label>
           <select
             value={hoverEffect}
             onChange={(e) => onStyleChange('hoverEffect', e.target.value)}

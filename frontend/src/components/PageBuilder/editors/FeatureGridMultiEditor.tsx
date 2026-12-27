@@ -1,3 +1,4 @@
+import { sanitizeInlineSvg } from '../previews/common'
 import React from 'react'
 import { Plus, Trash2, Image as ImageIcon } from 'lucide-react'
 
@@ -39,10 +40,10 @@ const FeatureGridMultiEditor: React.FC<FeatureGridMultiEditorProps> = ({
   return (
     <div className="mb-6">
       <div className="flex items-center justify-between mb-3">
-        <h4 className="font-medium text-gray-900">功能列表</h4>
+        <h4 className="font-medium text-theme-text">功能列表</h4>
         <button
           onClick={onAdd}
-          className="flex items-center space-x-1 px-3 py-1 text-sm bg-tech-accent text-white rounded-lg hover:bg-tech-secondary transition-colors"
+          className="flex items-center space-x-1 px-3 py-1 text-sm bg-semantic-cta-primary text-semantic-cta-text rounded-lg hover:shadow-md transition-shadow"
         >
           <Plus className="w-3 h-3" />
           <span>新增</span>
@@ -50,7 +51,7 @@ const FeatureGridMultiEditor: React.FC<FeatureGridMultiEditorProps> = ({
       </div>
 
       <div className="mb-4">
-        <label className="block text-sm font-medium text-gray-700 mb-2">每行卡片数</label>
+        <label className="block text-sm font-medium text-theme-text mb-2">每行卡片数</label>
         <div className="flex items-center space-x-2">
           <input
             type="range"
@@ -58,21 +59,21 @@ const FeatureGridMultiEditor: React.FC<FeatureGridMultiEditorProps> = ({
             max="6"
             value={parseInt(String(cardsPerRow)) || 3}
             onChange={(e) => onCardsPerRowChange(e.target.value)}
-            className="flex-1 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
+            className="flex-1 h-2 bg-theme-border accent-theme-accent rounded-lg appearance-none cursor-pointer"
           />
-          <span className="text-sm font-medium text-gray-700 w-8 text-center">
+          <span className="text-sm font-medium text-theme-text w-8 text-center">
             {parseInt(String(cardsPerRow)) || 3}
           </span>
         </div>
-        <p className="text-xs text-gray-500 mt-1">控制大屏时每行显示卡片数量</p>
+        <p className="text-xs text-theme-textSecondary mt-1">控制大屏时每行显示卡片数量</p>
       </div>
 
       {(features || []).map((feature: any, index: number) => (
-        <div key={index} className="p-3 border border-gray-200 rounded-lg space-y-2 mb-3">
+        <div key={index} className="p-3 border border-theme-divider rounded-lg space-y-2 mb-3">
           <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-gray-700">功能 {index + 1}</span>
+            <span className="text-sm font-medium text-theme-text">功能 {index + 1}</span>
             {renderMoveControls?.(index)}
-            <button onClick={() => onRemove(index)} className="p-1 text-red-500 hover:text-red-700">
+            <button onClick={() => onRemove(index)} className="p-1 text-theme-error hover:bg-theme-surfaceAlt">
               <Trash2 className="w-3 h-3" />
             </button>
           </div>
@@ -90,7 +91,7 @@ const FeatureGridMultiEditor: React.FC<FeatureGridMultiEditorProps> = ({
                     target.style.display = 'none'
                   }}
                 />
-                <span className="text-xs text-gray-500">素材已选</span>
+                <span className="text-xs text-theme-textSecondary">素材已选</span>
               </div>
             )}
             {isSvgMarkup(feature.icon) && !isAssetUrl(feature.icon) && (
@@ -98,12 +99,10 @@ const FeatureGridMultiEditor: React.FC<FeatureGridMultiEditorProps> = ({
                 <div
                   className="w-8 h-8 flex items-center justify-center"
                   dangerouslySetInnerHTML={{
-                    __html: feature.icon
-                      .replace(/width="[^"]*"/g, 'width="100%"')
-                      .replace(/height="[^"]*"/g, 'height="100%"')
+                    __html: sanitizeInlineSvg(feature.icon)
                   }}
                 />
-                <span className="text-xs text-gray-500">SVG 图标</span>
+                <span className="text-xs text-theme-textSecondary">SVG 图标</span>
               </div>
             )}
             <div className="flex flex-col sm:flex-row sm:items-center gap-2">
@@ -112,7 +111,7 @@ const FeatureGridMultiEditor: React.FC<FeatureGridMultiEditorProps> = ({
                 value={feature.icon || ''}
                 onChange={(e) => onChange(index, 'icon', e.target.value)}
                 placeholder="图标 (emoji / SVG 代码或素材 URL)"
-                className="w-full sm:flex-1 px-2 py-1 text-sm border border-gray-300 rounded  theme-input focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+                className="w-full sm:flex-1 px-2 py-1 text-sm border border-theme-border rounded  theme-input focus:ring-2 focus:ring-theme-accent focus:border-transparent"
               />
               <button
                 type="button"
@@ -128,30 +127,30 @@ const FeatureGridMultiEditor: React.FC<FeatureGridMultiEditorProps> = ({
               value={feature.title || ''}
               onChange={(e) => onChange(index, 'title', e.target.value)}
               placeholder="主标题"
-              className="w-full px-2 py-1 text-sm border border-gray-300 rounded  theme-input focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+              className="w-full px-2 py-1 text-sm border border-theme-border rounded  theme-input focus:ring-2 focus:ring-theme-accent focus:border-transparent"
             />
           </div>
 
           {/* 子功能列表 */}
-          <div className="border-t border-gray-100 pt-2 space-y-2">
+          <div className="border-t border-theme-divider pt-2 space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-gray-500">子功能列表</span>
+              <span className="text-xs font-medium text-theme-textSecondary">子功能列表</span>
               <button
                 onClick={() => onAddSubItem(index)}
-                className="flex items-center space-x-1 px-2 py-1 text-xs bg-tech-accent text-white rounded-lg hover:bg-tech-secondary transition-colors"
+                className="flex items-center space-x-1 px-2 py-1 text-xs bg-semantic-cta-primary text-semantic-cta-text rounded-lg hover:shadow-md transition-shadow"
               >
                 <Plus className="w-3 h-3" />
                 <span>新增</span>
               </button>
             </div>
             {((feature.items || []) as any[]).map((item: any, itemIndex: number) => (
-              <div key={itemIndex} className="p-2 border border-gray-100 rounded space-y-2 bg-gray-50">
+              <div key={itemIndex} className="p-2 border border-theme-divider rounded space-y-2 bg-theme-surfaceAlt">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs text-gray-500">子功能 {itemIndex + 1}</span>
+                  <span className="text-xs text-theme-textSecondary">子功能 {itemIndex + 1}</span>
                   {renderSubItemMoveControls?.(index, itemIndex)}
                   <button
                     onClick={() => onRemoveSubItem(index, itemIndex)}
-                    className="p-1 text-red-500 hover:text-red-700"
+                    className="p-1 text-theme-error hover:bg-theme-surfaceAlt"
                   >
                     <Trash2 className="w-3 h-3" />
                   </button>
@@ -162,7 +161,7 @@ const FeatureGridMultiEditor: React.FC<FeatureGridMultiEditorProps> = ({
                     value={item.icon || ''}
                     onChange={(e) => onSubItemChange(index, itemIndex, 'icon', e.target.value)}
                     placeholder="子功能图标 (留空显示默认 ✓)"
-                    className="w-full sm:flex-1 px-2 py-1 text-sm border border-gray-300 rounded  theme-input focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+                    className="w-full sm:flex-1 px-2 py-1 text-sm border border-theme-border rounded  theme-input focus:ring-2 focus:ring-theme-accent focus:border-transparent"
                   />
                   <button
                     type="button"
@@ -183,7 +182,7 @@ const FeatureGridMultiEditor: React.FC<FeatureGridMultiEditorProps> = ({
                   value={item.text || ''}
                   onChange={(e) => onSubItemChange(index, itemIndex, 'text', e.target.value)}
                   placeholder="子功能内容"
-                  className="w-full px-2 py-1 text-sm border border-gray-300 rounded  theme-input focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+                  className="w-full px-2 py-1 text-sm border border-theme-border rounded  theme-input focus:ring-2 focus:ring-theme-accent focus:border-transparent"
                 />
               </div>
             ))}

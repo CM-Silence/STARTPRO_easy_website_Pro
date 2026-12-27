@@ -1,3 +1,4 @@
+import { PageHtml, formatLegacyBody } from '@/components/PageHtml'
 import React, { useState, useEffect } from 'react'
 import { useRouter } from 'next/router'
 import AdminLayout from '@/components/AdminLayout'
@@ -133,8 +134,8 @@ export default function EditPagePage() {
       <AdminLayout title="编辑页面" description="正在加载页面数据...">
         <div className="flex items-center justify-center h-64">
           <div className="flex items-center space-x-3">
-            <Loader className="w-6 h-6 text-tech-accent animate-spin" />
-            <span className="text-gray-600 dark:text-gray-400">正在加载页面数据...</span>
+            <Loader className="w-6 h-6 text-theme-accent animate-spin" />
+            <span className="text-theme-textSecondary">正在加载页面数据...</span>
           </div>
         </div>
       </AdminLayout>
@@ -145,11 +146,11 @@ export default function EditPagePage() {
     return (
       <AdminLayout title="页面不存在">
         <div className="text-center py-12">
-          <FileText className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
+          <FileText className="w-12 h-12 text-theme-textMuted mx-auto mb-4" />
+          <h3 className="text-lg font-medium text-theme-text mb-2">
             页面不存在
           </h3>
-          <p className="text-gray-600 dark:text-gray-400">
+          <p className="text-theme-textSecondary">
             请检查页面ID是否正确
           </p>
         </div>
@@ -169,15 +170,15 @@ export default function EditPagePage() {
           <div className="flex items-center space-x-4">
             <button
               onClick={() => router.back()}
-              className="p-2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 transition-colors"
+              className="p-2 text-theme-textSecondary hover:text-theme-text transition-colors"
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
             <div>
-              <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
+              <h1 className="text-2xl font-bold text-theme-text">
                 编辑页面
               </h1>
-              <p className="text-gray-600 dark:text-gray-400 mt-1">
+              <p className="text-theme-textSecondary mt-1">
                 修改页面 "{pageData.title}" 的内容
               </p>
             </div>
@@ -224,11 +225,11 @@ export default function EditPagePage() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.1 }}
-                className="bg-white dark:bg-tech-light rounded-lg border border-gray-200 dark:border-gray-700 p-6"
+                className="bg-theme-surface rounded-lg border border-theme-divider p-6"
               >
                 <div className="flex items-center space-x-3 mb-6">
-                  <FileText className="w-5 h-5 text-tech-accent" />
-                  <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+                  <FileText className="w-5 h-5 text-theme-accent" />
+                  <h2 className="text-lg font-semibold text-theme-text">
                     基本信息
                   </h2>
                 </div>
@@ -236,71 +237,71 @@ export default function EditPagePage() {
                 <div className="space-y-4">
                   {/* 标题 */}
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    <label className="block text-sm font-medium text-theme-text mb-2">
                       页面标题 *
                     </label>
                     <input
                       type="text"
                       {...register('title', { required: '请输入页面标题' })}
-                      className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-tech-dark text-gray-900 dark:text-white focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+                      className="w-full px-4 py-2 border border-theme-border rounded-lg bg-theme-surface text-theme-text focus:ring-2 focus:ring-theme-accent focus:border-transparent"
                       placeholder="输入页面标题"
                     />
                     {errors.title && (
-                      <p className="mt-1 text-sm text-red-500">{errors.title.message}</p>
+                      <p className="mt-1 text-sm text-theme-error">{errors.title.message}</p>
                     )}
                   </div>
 
                   {/* 语言（不可改） */}
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">语言</label>
+                    <label className="block text-sm font-medium text-theme-text mb-2">语言</label>
                     <LanguageSelect value={(pageData as any).lang || 'zh'} onChange={() => {}} disabled />
                   </div>
 
                   {/* URL别名 */}
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    <label className="block text-sm font-medium text-theme-text mb-2">
                       URL别名 *
                     </label>
                     <input
                       type="text"
                       {...register('slug', { required: '请输入URL别名' })}
-                      className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-tech-dark text-gray-900 dark:text-white focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+                      className="w-full px-4 py-2 border border-theme-border rounded-lg bg-theme-surface text-theme-text focus:ring-2 focus:ring-theme-accent focus:border-transparent"
                       placeholder="url-alias"
                     />
                     {errors.slug && (
-                      <p className="mt-1 text-sm text-red-500">{errors.slug.message}</p>
+                      <p className="mt-1 text-sm text-theme-error">{errors.slug.message}</p>
                     )}
-                    <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                    <p className="mt-1 text-xs text-theme-textSecondary">
                       将用于生成页面URL，如: /pages/your-slug
                     </p>
                   </div>
 
                   {/* 页面摘要 */}
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    <label className="block text-sm font-medium text-theme-text mb-2">
                       页面摘要
                     </label>
                     <textarea
                       {...register('excerpt')}
                       rows={3}
-                      className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-tech-dark text-gray-900 dark:text-white focus:ring-2 focus:ring-tech-accent focus:border-transparent resize-none"
+                      className="w-full px-4 py-2 border border-theme-border rounded-lg bg-theme-surface text-theme-text focus:ring-2 focus:ring-theme-accent focus:border-transparent resize-none"
                       placeholder="简要描述页面内容，用于搜索结果和页面预览"
                     />
                   </div>
 
                   {/* 排序值 */}
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    <label className="block text-sm font-medium text-theme-text mb-2">
                       排序值
                     </label>
                     <input
                       type="number"
                       {...register('sort_order', { valueAsNumber: true })}
-                      className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-tech-dark text-gray-900 dark:text-white focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+                      className="w-full px-4 py-2 border border-theme-border rounded-lg bg-theme-surface text-theme-text focus:ring-2 focus:ring-theme-accent focus:border-transparent"
                       placeholder="0"
                       min="0"
                     />
-                    <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                    <p className="mt-1 text-xs text-theme-textSecondary">
                       数字越小排序越靠前，默认为0
                     </p>
                   </div>
@@ -312,33 +313,29 @@ export default function EditPagePage() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.2 }}
-                className="bg-white dark:bg-tech-light rounded-lg border border-gray-200 dark:border-gray-700 p-6"
+                className="bg-theme-surface rounded-lg border border-theme-divider p-6"
               >
                 <div className="flex items-center space-x-3 mb-6">
-                  <FileText className="w-5 h-5 text-tech-accent" />
-                  <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+                  <FileText className="w-5 h-5 text-theme-accent" />
+                  <h2 className="text-lg font-semibold text-theme-text">
                     页面内容
                   </h2>
                 </div>
 
                 {previewMode ? (
-                  <div className="prose dark:prose-invert max-w-none">
-                    <div 
-                      dangerouslySetInnerHTML={{ 
-                        __html: watchedContent?.replace(/\n/g, '<br>') || '内容为空' 
-                      }}
-                    />
+                  <div className="prose max-w-none">
+                    <PageHtml html={formatLegacyBody(watchedContent || '内容为空')} />
                   </div>
                 ) : (
                   <textarea
                     {...register('content', { required: '请输入页面内容' })}
                     rows={12}
-                    className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-tech-dark text-gray-900 dark:text-white focus:ring-2 focus:ring-tech-accent focus:border-transparent resize-none font-mono text-sm"
+                    className="w-full px-4 py-2 border border-theme-border rounded-lg bg-theme-surface text-theme-text focus:ring-2 focus:ring-theme-accent focus:border-transparent resize-none font-mono text-sm"
                     placeholder="输入页面内容，支持HTML标签..."
                   />
                 )}
                 {errors.content && (
-                  <p className="mt-1 text-sm text-red-500">{errors.content.message}</p>
+                  <p className="mt-1 text-sm text-theme-error">{errors.content.message}</p>
                 )}
               </motion.div>
             </div>
@@ -350,11 +347,11 @@ export default function EditPagePage() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.3 }}
-                className="bg-white dark:bg-tech-light rounded-lg border border-gray-200 dark:border-gray-700 p-6"
+                className="bg-theme-surface rounded-lg border border-theme-divider p-6"
               >
                 <div className="flex items-center space-x-3 mb-4">
-                  <Settings className="w-5 h-5 text-tech-accent" />
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                  <Settings className="w-5 h-5 text-theme-accent" />
+                  <h3 className="text-lg font-semibold text-theme-text">
                     发布设置
                   </h3>
                 </div>
@@ -364,9 +361,9 @@ export default function EditPagePage() {
                     <input
                       type="checkbox"
                       {...register('published')}
-                      className="w-4 h-4 text-tech-accent border-gray-300 rounded focus:ring-tech-accent"
+                      className="w-4 h-4 text-theme-accent border-theme-border rounded focus:ring-theme-accent"
                     />
-                    <label className="ml-2 text-sm text-gray-700 dark:text-gray-300">
+                    <label className="ml-2 text-sm text-theme-text">
                       立即发布
                     </label>
                   </div>
@@ -374,16 +371,16 @@ export default function EditPagePage() {
                     <input
                       type="checkbox"
                       {...register('show_updated_date')}
-                      className="w-4 h-4 text-tech-accent border-gray-300 rounded focus:ring-tech-accent"
+                      className="w-4 h-4 text-theme-accent border-theme-border rounded focus:ring-theme-accent"
                     />
-                    <label className="ml-2 text-sm text-gray-700 dark:text-gray-300">
+                    <label className="ml-2 text-sm text-theme-text">
                       在页面底部显示更新日期
                     </label>
                   </div>
-                  <p className="text-xs text-gray-500 dark:text-gray-400">
+                  <p className="text-xs text-theme-textSecondary">
                     取消发布勾选将保存为草稿
                   </p>
-                  <div className="text-xs text-gray-500 dark:text-gray-400">
+                  <div className="text-xs text-theme-textSecondary">
                     <p>创建时间: {new Date(pageData.created_at).toLocaleString()}</p>
                     <p>更新时间: {new Date(pageData.updated_at).toLocaleString()}</p>
                   </div>
@@ -395,11 +392,11 @@ export default function EditPagePage() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.4 }}
-                className="bg-white dark:bg-tech-light rounded-lg border border-gray-200 dark:border-gray-700 p-6"
+                className="bg-theme-surface rounded-lg border border-theme-divider p-6"
               >
                 <div className="flex items-center space-x-3 mb-4">
-                  <Image className="w-5 h-5 text-tech-accent" />
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                  <Image className="w-5 h-5 text-theme-accent" />
+                  <h3 className="text-lg font-semibold text-theme-text">
                     特色图片
                   </h3>
                 </div>
@@ -407,10 +404,10 @@ export default function EditPagePage() {
                 <input
                   type="url"
                   {...register('featured_image')}
-                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-tech-dark text-gray-900 dark:text-white focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+                  className="w-full px-4 py-2 border border-theme-border rounded-lg bg-theme-surface text-theme-text focus:ring-2 focus:ring-theme-accent focus:border-transparent"
                   placeholder="https://example.com/image.jpg"
                 />
-                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                <p className="mt-1 text-xs text-theme-textSecondary">
                   可选：输入图片URL或上传图片
                 </p>
               </motion.div>
@@ -420,36 +417,36 @@ export default function EditPagePage() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.5 }}
-                className="bg-white dark:bg-tech-light rounded-lg border border-gray-200 dark:border-gray-700 p-6"
+                className="bg-theme-surface rounded-lg border border-theme-divider p-6"
               >
                 <div className="flex items-center space-x-3 mb-4">
-                  <Settings className="w-5 h-5 text-tech-accent" />
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                  <Settings className="w-5 h-5 text-theme-accent" />
+                  <h3 className="text-lg font-semibold text-theme-text">
                     SEO设置
                   </h3>
                 </div>
 
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    <label className="block text-sm font-medium text-theme-text mb-2">
                       SEO标题
                     </label>
                     <input
                       type="text"
                       {...register('meta_title')}
-                      className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-tech-dark text-gray-900 dark:text-white focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+                      className="w-full px-4 py-2 border border-theme-border rounded-lg bg-theme-surface text-theme-text focus:ring-2 focus:ring-theme-accent focus:border-transparent"
                       placeholder="自定义SEO标题"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    <label className="block text-sm font-medium text-theme-text mb-2">
                       SEO描述
                     </label>
                     <textarea
                       {...register('meta_description')}
                       rows={3}
-                      className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-tech-dark text-gray-900 dark:text-white focus:ring-2 focus:ring-tech-accent focus:border-transparent resize-none"
+                      className="w-full px-4 py-2 border border-theme-border rounded-lg bg-theme-surface text-theme-text focus:ring-2 focus:ring-theme-accent focus:border-transparent resize-none"
                       placeholder="页面的SEO描述"
                     />
                   </div>
@@ -464,11 +461,11 @@ export default function EditPagePage() {
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-4"
+            className="bg-theme-surfaceAlt border border-theme-warning/30 rounded-lg p-4"
           >
             <div className="flex items-center">
-              <AlertCircle className="w-5 h-5 text-yellow-600 dark:text-yellow-400 mr-2" />
-              <p className="text-sm text-yellow-700 dark:text-yellow-300">
+              <AlertCircle className="w-5 h-5 text-theme-warning mr-2" />
+              <p className="text-sm text-theme-warning">
                 您有未保存的更改，请记得保存页面。
               </p>
             </div>

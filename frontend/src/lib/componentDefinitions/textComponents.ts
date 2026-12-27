@@ -18,7 +18,7 @@ export const textComponents: ComponentDefinition[] = [
       editableFields: [
         { key: 'content', label: '内容', type: 'rich-text', value: '' },
         { key: 'widthOption', label: '宽度选项', type: 'text', value: 'full', options: [
-          { label: '全宽', value: 'full' },
+          { label: '比例宽度', value: 'full' },
           { label: '标准宽度', value: 'standard' }
         ] },
         { key: 'backgroundColorOption', label: '背景色选项', type: 'text', value: 'default', options: [
@@ -50,7 +50,7 @@ export const textComponents: ComponentDefinition[] = [
         { key: 'title', label: '标题', type: 'text', value: '' },
         { key: 'subtitle', label: '副标题', type: 'text', value: '' },
         { key: 'widthOption', label: '宽度选项', type: 'text', value: 'full', options: [
-          { label: '全宽', value: 'full' },
+          { label: '比例宽度', value: 'full' },
           { label: '标准宽度', value: 'standard' }
         ] },
         { key: 'backgroundColorOption', label: '背景色选项', type: 'text', value: 'default', options: [
@@ -103,7 +103,7 @@ export const textComponents: ComponentDefinition[] = [
         ] },
         { key: 'customButtonColor', label: '自定义按钮文字颜色', type: 'text', value: '' },
         { key: 'widthOption', label: '宽度选项', type: 'text', value: 'full', options: [
-          { label: '全宽', value: 'full' },
+          { label: '比例宽度', value: 'full' },
           { label: '标准宽度', value: 'standard' }
         ] },
         { key: 'backgroundColorOption', label: '背景色选项', type: 'text', value: 'default', options: [
@@ -147,7 +147,7 @@ export const textComponents: ComponentDefinition[] = [
         { key: 'title', label: '标题', type: 'text', value: '' },
         { key: 'subtitle', label: '副标题', type: 'text', value: '' },
         { key: 'widthOption', label: '宽度选项', type: 'text', value: 'full', options: [
-          { label: '全宽', value: 'full' },
+          { label: '比例宽度', value: 'full' },
           { label: '标准宽度', value: 'standard' }
         ] },
         { key: 'backgroundColorOption', label: '背景色选项', type: 'text', value: 'default', options: [
@@ -189,7 +189,7 @@ export const textComponents: ComponentDefinition[] = [
           { label: '透明背景色', value: 'transparent' }
         ] },
         { key: 'widthOption', label: '宽度选项', type: 'text', value: 'full', options: [
-          { label: '全宽', value: 'full' },
+          { label: '比例宽度', value: 'full' },
           { label: '标准宽度', value: 'standard' }
         ] },
         { key: 'linkStyle', label: '按钮样式', type: 'text', value: 'gradient', options: [
@@ -242,7 +242,7 @@ export const textComponents: ComponentDefinition[] = [
       editableFields: [
         { key: 'title', label: '标题', type: 'text', value: '' },
         { key: 'widthOption', label: '宽度选项', type: 'text', value: 'full', options: [
-          { label: '全宽', value: 'full' },
+          { label: '比例宽度', value: 'full' },
           { label: '标准宽度', value: 'standard' }
         ] },
         { key: 'backgroundColorOption', label: '背景色选项', type: 'text', value: 'default', options: [
@@ -288,7 +288,7 @@ export const textComponents: ComponentDefinition[] = [
         { key: 'title', label: '标题', type: 'text', value: '' },
         { key: 'subtitle', label: '副标题', type: 'text', value: '' },
         { key: 'widthOption', label: '宽度选项', type: 'text', value: 'full', options: [
-          { label: '全宽', value: 'full' },
+          { label: '比例宽度', value: 'full' },
           { label: '标准宽度', value: 'standard' }
         ] },
         { key: 'backgroundColorOption', label: '背景色选项', type: 'text', value: 'default', options: [

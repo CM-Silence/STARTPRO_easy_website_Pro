@@ -111,10 +111,10 @@ const TableEditor: React.FC<TableEditorProps> = ({ columns, rows, onColumnsChang
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h4 className="font-medium text-gray-900 dark:text-white">表格列</h4>
+        <h4 className="font-medium text-theme-text">表格列</h4>
         <button
           onClick={addColumn}
-          className="flex items-center space-x-1 px-3 py-1 text-sm bg-tech-accent text-white rounded-lg hover:bg-tech-secondary transition-colors"
+          className="flex items-center space-x-1 px-3 py-1 text-sm bg-semantic-cta-primary text-semantic-cta-text rounded-lg hover:shadow-md transition-shadow"
         >
           <Plus className="w-3 h-3" />
           <span>新增列</span>
@@ -123,10 +123,10 @@ const TableEditor: React.FC<TableEditorProps> = ({ columns, rows, onColumnsChang
 
       <div className="space-y-3">
         {localCols.map((col, index) => (
-          <div key={col.key + index} className="p-3 border border-gray-200 dark:border-gray-700 rounded-lg space-y-2">
+          <div key={col.key + index} className="p-3 border border-theme-divider rounded-lg space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-gray-700 dark:text-gray-300">列 {index + 1}</span>
-              <button onClick={() => removeColumn(index)} className="p-1 text-red-500 hover:text-red-700">
+              <span className="text-sm font-medium text-theme-text">列 {index + 1}</span>
+              <button onClick={() => removeColumn(index)} className="p-1 text-theme-error hover:bg-theme-surfaceAlt">
                 <Trash2 className="w-3 h-3" />
               </button>
             </div>
@@ -160,31 +160,31 @@ const TableEditor: React.FC<TableEditorProps> = ({ columns, rows, onColumnsChang
       </div>
 
       <div className="flex items-center justify-between">
-        <h4 className="font-medium text-gray-900 dark:text-white">表格行</h4>
+        <h4 className="font-medium text-theme-text">表格行</h4>
         <button
           onClick={addRow}
-          className="flex items-center space-x-1 px-3 py-1 text-sm bg-tech-accent text-white rounded-lg hover:bg-tech-secondary transition-colors"
+          className="flex items-center space-x-1 px-3 py-1 text-sm bg-semantic-cta-primary text-semantic-cta-text rounded-lg hover:shadow-md transition-shadow"
         >
           <Plus className="w-3 h-3" />
           <span>新增行</span>
         </button>
       </div>
 
-      <div className="overflow-auto border border-gray-200 dark:border-gray-700 rounded-lg">
-        <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-          <thead className="bg-gray-50 dark:bg-gray-800/60">
+      <div className="overflow-auto border border-theme-divider rounded-lg">
+        <table className="min-w-full divide-y divide-theme-divider">
+          <thead className="bg-theme-surfaceAlt">
             <tr>
               {localCols.map(col => (
-                <th key={col.key} className="px-3 py-2 text-left text-xs font-semibold text-gray-600 dark:text-gray-300">
+                <th key={col.key} className="px-3 py-2 text-left text-xs font-semibold text-theme-textSecondary">
                   {col.label || col.key}
                 </th>
               ))}
-              <th className="px-3 py-2 text-right text-xs font-semibold text-gray-600 dark:text-gray-300">操作</th>
+              <th className="px-3 py-2 text-right text-xs font-semibold text-theme-textSecondary">操作</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+          <tbody className="divide-y divide-theme-divider">
             {localRows.map((row, rowIndex) => (
-              <tr key={rowIndex} className="bg-white dark:bg-gray-800/40">
+              <tr key={rowIndex} className="bg-theme-surface">
                 {localCols.map(col => (
                   <td key={col.key} className="px-3 py-2">
                     <input
@@ -198,7 +198,7 @@ const TableEditor: React.FC<TableEditorProps> = ({ columns, rows, onColumnsChang
                 <td className="px-3 py-2 text-right">
                   <button
                     onClick={() => removeRow(rowIndex)}
-                    className="inline-flex items-center gap-1 px-2 py-1 text-xs text-red-500 hover:text-red-700"
+                    className="inline-flex items-center gap-1 px-2 py-1 text-xs text-theme-error hover:bg-theme-surfaceAlt"
                   >
                     <Trash2 className="w-3 h-3" />
                     删除
@@ -208,7 +208,7 @@ const TableEditor: React.FC<TableEditorProps> = ({ columns, rows, onColumnsChang
             ))}
             {localRows.length === 0 && (
               <tr>
-                <td colSpan={localCols.length + 1} className="px-3 py-4 text-center text-sm text-gray-500 dark:text-gray-400">
+                <td colSpan={localCols.length + 1} className="px-3 py-4 text-center text-sm text-theme-textSecondary">
                   暂无数据，点击“新增行”开始添加
                 </td>
               </tr>

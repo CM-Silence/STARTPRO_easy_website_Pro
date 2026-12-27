@@ -1,3 +1,6 @@
+import { normalizeColor } from '@/styles/themeColors'
+import { useEditorTheme } from '@/components/PageBuilder/hooks/useEditorTheme'
+import { getThemeVariables } from '@/styles/themes'
 import React from 'react'
 import { Plus, Trash2, Image as ImageIcon, Clapperboard } from 'lucide-react'
 import { AssetPickerTarget } from '../hooks/useAssetPicker'
@@ -30,6 +33,8 @@ const BannerCarouselEditor: React.FC<BannerCarouselEditorProps> = ({
   onIntervalChange,
   openAssetPicker
 }) => {
+  const theme = useEditorTheme()
+  const mediaText = React.useMemo(() => getThemeVariables(theme)['--color-on-media'], [theme])
   const autoPlay = settings.autoPlay !== false
   const showIndicators = settings.showIndicators !== false
   const showArrows = settings.showArrows !== false
@@ -38,10 +43,10 @@ const BannerCarouselEditor: React.FC<BannerCarouselEditorProps> = ({
   return (
     <div className="mb-6">
       <div className="flex items-center justify-between mb-3">
-        <h4 className="font-medium text-gray-900 dark:text-white">幻灯片</h4>
+        <h4 className="font-medium text-theme-text">幻灯片</h4>
         <button
           onClick={onAdd}
-          className="flex items-center space-x-1 px-3 py-1 text-sm bg-tech-accent text-white rounded-lg hover:bg-tech-secondary transition-colors"
+          className="flex items-center space-x-1 px-3 py-1 text-sm bg-semantic-cta-primary text-semantic-cta-text rounded-lg hover:shadow-md transition-shadow"
         >
           <Plus className="w-3 h-3" />
           <span>新增幻灯片</span>
@@ -54,16 +59,16 @@ const BannerCarouselEditor: React.FC<BannerCarouselEditorProps> = ({
         const MediaIcon = isVideo ? Clapperboard : ImageIcon
 
         return (
-          <div key={index} className="p-4 border border-gray-200 dark:border-gray-700 rounded-lg space-y-3 mb-3">
+          <div key={index} className="p-4 border border-theme-divider rounded-lg space-y-3 mb-3">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-gray-700 dark:text-gray-300">幻灯片 {index + 1}</span>
+              <span className="text-sm font-medium text-theme-text">幻灯片 {index + 1}</span>
               {renderMoveControls?.(index)}
-              <button onClick={() => onRemove(index)} className="p-1 text-red-500 hover:text-red-700">
+              <button onClick={() => onRemove(index)} className="p-1 text-theme-error hover:bg-theme-surfaceAlt">
                 <Trash2 className="w-3 h-3" />
               </button>
             </div>
 
-            <label className="block space-y-2 text-xs font-medium text-gray-700 dark:text-gray-300">
+            <label className="block space-y-2 text-xs font-medium text-theme-text">
               <span>媒体类型</span>
               <select
                 value={isVideo ? 'video' : 'image'}
@@ -76,7 +81,7 @@ const BannerCarouselEditor: React.FC<BannerCarouselEditorProps> = ({
             </label>
 
             <div className="space-y-2">
-              <label className="block space-y-2 text-xs font-medium text-gray-700 dark:text-gray-300">
+              <label className="block space-y-2 text-xs font-medium text-theme-text">
                 <span>{isVideo ? '视频地址' : '图片地址'}</span>
                 <input
                   type="url"
@@ -136,7 +141,7 @@ const BannerCarouselEditor: React.FC<BannerCarouselEditorProps> = ({
 
             {/* 覆盖层位置 */}
             <div className="space-y-2">
-              <label className="block text-xs font-medium text-gray-700 dark:text-gray-300">覆盖层位置</label>
+              <label className="block text-xs font-medium text-theme-text">覆盖层位置</label>
               <select
                 value={slide.overlayPosition || 'center'}
                 onChange={(e) => onChange(index, 'overlayPosition', e.target.value)}
@@ -156,7 +161,7 @@ const BannerCarouselEditor: React.FC<BannerCarouselEditorProps> = ({
 
             {/* 控件亮暗色 */}
             <div className="space-y-2">
-              <label className="block text-xs font-medium text-gray-700 dark:text-gray-300">控件亮暗色</label>
+              <label className="block text-xs font-medium text-theme-text">控件亮暗色</label>
               <select
                 value={slide.overlayTheme || 'light'}
                 onChange={(e) => onChange(index, 'overlayTheme', e.target.value)}
@@ -167,16 +172,16 @@ const BannerCarouselEditor: React.FC<BannerCarouselEditorProps> = ({
               </select>
             </div>
 
-            {/* 文字颜色（标题/描述各占一行） */}
+            <p className="text-xs text-theme-textSecondary">留空使用主题配色。系统会根据图片遮罩和按钮底色调整文字对比度。</p>
             <div className="space-y-3">
               <div className="space-y-1">
-                <label className="block text-xs font-medium text-gray-700 dark:text-gray-300">标题颜色</label>
+                <label className="block text-xs font-medium text-theme-text">标题颜色</label>
                 <div className="flex items-center space-x-2">
                   <input
                     type="color"
-                    value={slide.titleColor || '#ffffff'}
+                    value={normalizeColor(slide.titleColor, mediaText)}
                     onChange={(e) => onChange(index, 'titleColor', e.target.value)}
-                    className="h-8 w-12 rounded border border-gray-300 dark:border-gray-600 bg-transparent cursor-pointer"
+                    className="h-8 w-12 rounded border border-theme-border bg-transparent cursor-pointer"
                   />
                   <input
                     type="text"
@@ -184,19 +189,19 @@ const BannerCarouselEditor: React.FC<BannerCarouselEditorProps> = ({
                     defaultValue={slide.titleColor || ''}
                     onBlur={(e) => onChange(index, 'titleColor', e.target.value)}
                     onKeyDown={(e) => { if (e.key === 'Enter') onChange(index, 'titleColor', (e.target as HTMLInputElement).value) }}
-                    placeholder="默认"
+                    placeholder="跟随主题"
                     className="flex-1 min-w-0 px-2 py-1 text-sm rounded theme-input"
                   />
                 </div>
               </div>
               <div className="space-y-1">
-                <label className="block text-xs font-medium text-gray-700 dark:text-gray-300">描述颜色</label>
+                <label className="block text-xs font-medium text-theme-text">描述颜色</label>
                 <div className="flex items-center space-x-2">
                   <input
                     type="color"
-                    value={slide.descriptionColor || '#ffffff'}
+                    value={normalizeColor(slide.descriptionColor, mediaText)}
                     onChange={(e) => onChange(index, 'descriptionColor', e.target.value)}
-                    className="h-8 w-12 rounded border border-gray-300 dark:border-gray-600 bg-transparent cursor-pointer"
+                    className="h-8 w-12 rounded border border-theme-border bg-transparent cursor-pointer"
                   />
                   <input
                     type="text"
@@ -204,19 +209,19 @@ const BannerCarouselEditor: React.FC<BannerCarouselEditorProps> = ({
                     defaultValue={slide.descriptionColor || ''}
                     onBlur={(e) => onChange(index, 'descriptionColor', e.target.value)}
                     onKeyDown={(e) => { if (e.key === 'Enter') onChange(index, 'descriptionColor', (e.target as HTMLInputElement).value) }}
-                    placeholder="默认"
+                    placeholder="跟随主题"
                     className="flex-1 min-w-0 px-2 py-1 text-sm rounded theme-input"
                   />
                 </div>
               </div>
               <div className="space-y-1">
-                <label className="block text-xs font-medium text-gray-700 dark:text-gray-300">按钮文字颜色</label>
+                <label className="block text-xs font-medium text-theme-text">按钮文字颜色</label>
                 <div className="flex items-center space-x-2">
                   <input
                     type="color"
-                    value={slide.buttonTextColor || '#ffffff'}
+                    value={normalizeColor(slide.buttonTextColor, theme.semantic.ctaPrimaryText)}
                     onChange={(e) => onChange(index, 'buttonTextColor', e.target.value)}
-                    className="h-8 w-12 rounded border border-gray-300 dark:border-gray-600 bg-transparent cursor-pointer"
+                    className="h-8 w-12 rounded border border-theme-border bg-transparent cursor-pointer"
                   />
                   <input
                     type="text"
@@ -224,7 +229,7 @@ const BannerCarouselEditor: React.FC<BannerCarouselEditorProps> = ({
                     defaultValue={slide.buttonTextColor || ''}
                     onBlur={(e) => onChange(index, 'buttonTextColor', e.target.value)}
                     onKeyDown={(e) => { if (e.key === 'Enter') onChange(index, 'buttonTextColor', (e.target as HTMLInputElement).value) }}
-                    placeholder="默认"
+                    placeholder="跟随主题"
                     className="flex-1 min-w-0 px-2 py-1 text-sm rounded theme-input"
                   />
                 </div>
@@ -235,11 +240,11 @@ const BannerCarouselEditor: React.FC<BannerCarouselEditorProps> = ({
       })}
 
       {/* 轮播设置 */}
-      <div className="mt-6 pt-6 border-t border-gray-200 dark:border-gray-700">
-        <h4 className="font-medium text-gray-900 dark:text-white mb-3">轮播设置</h4>
+      <div className="mt-6 pt-6 border-t border-theme-divider">
+        <h4 className="font-medium text-theme-text mb-3">轮播设置</h4>
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-gray-700 dark:text-gray-300">自动轮播</span>
+            <span className="text-sm font-medium text-theme-text">自动轮播</span>
             <label className="relative inline-flex items-center cursor-pointer">
               <input
                 type="checkbox"
@@ -247,12 +252,12 @@ const BannerCarouselEditor: React.FC<BannerCarouselEditorProps> = ({
                 onChange={(e) => onToggle('autoPlay', e.target.checked)}
                 className="sr-only peer"
               />
-              <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-tech-accent/30 dark:peer-focus:ring-tech-accent/50 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-tech-accent"></div>
+              <div className="w-11 h-6 bg-theme-textMuted peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-theme-accent/30 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-transparent after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-theme-surface after:border-theme-divider after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-theme-accent"></div>
             </label>
           </div>
 
           <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-gray-700 dark:text-gray-300">显示指示器</span>
+            <span className="text-sm font-medium text-theme-text">显示指示器</span>
             <label className="relative inline-flex items-center cursor-pointer">
               <input
                 type="checkbox"
@@ -260,12 +265,12 @@ const BannerCarouselEditor: React.FC<BannerCarouselEditorProps> = ({
                 onChange={(e) => onToggle('showIndicators', e.target.checked)}
                 className="sr-only peer"
               />
-              <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-tech-accent/30 dark:peer-focus:ring-tech-accent/50 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-tech-accent"></div>
+              <div className="w-11 h-6 bg-theme-textMuted peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-theme-accent/30 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-transparent after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-theme-surface after:border-theme-divider after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-theme-accent"></div>
             </label>
           </div>
 
           <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-gray-700 dark:text-gray-300">显示箭头</span>
+            <span className="text-sm font-medium text-theme-text">显示箭头</span>
             <label className="relative inline-flex items-center cursor-pointer">
               <input
                 type="checkbox"
@@ -273,14 +278,14 @@ const BannerCarouselEditor: React.FC<BannerCarouselEditorProps> = ({
                 onChange={(e) => onToggle('showArrows', e.target.checked)}
                 className="sr-only peer"
               />
-              <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-tech-accent/30 dark:peer-focus:ring-tech-accent/50 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-tech-accent"></div>
+              <div className="w-11 h-6 bg-theme-textMuted peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-theme-accent/30 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-transparent after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-theme-surface after:border-theme-divider after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-theme-accent"></div>
             </label>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">切换间隔 (毫秒)</label>
+            <label className="block text-sm font-medium text-theme-text mb-2">切换间隔 (毫秒)</label>
             <div className="flex items-center space-x-3">
-              <span className="text-xs text-gray-500 dark:text-gray-400 min-w-[40px]">1s</span>
+              <span className="text-xs text-theme-textSecondary min-w-[40px]">1s</span>
               <input
                 type="range"
                 min="1000"
@@ -288,12 +293,12 @@ const BannerCarouselEditor: React.FC<BannerCarouselEditorProps> = ({
                 step="500"
                 value={interval}
                 onChange={(e) => onIntervalChange(parseInt(e.target.value))}
-                className="flex-1 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer dark:bg-gray-700"
+                className="flex-1 h-2 bg-theme-border accent-theme-accent rounded-lg appearance-none cursor-pointer"
               />
-              <span className="text-xs text-gray-500 dark:text-gray-400 min-w-[40px]">20s</span>
+              <span className="text-xs text-theme-textSecondary min-w-[40px]">20s</span>
             </div>
             <div className="text-center mt-1">
-              <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+              <span className="text-sm font-medium text-theme-text">
                 {interval / 1000}秒
               </span>
             </div>

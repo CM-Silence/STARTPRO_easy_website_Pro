@@ -1,4 +1,5 @@
 import { ComponentDefinition } from '@/types/templates'
+import { DEFAULT_BANNER_HEIGHT } from '@/lib/bannerHeight'
 import { BannerCarouselPreview, HeroPreview, ImageBlockPreview, ImageTextHorizontalPreview, ImageTextPreview, LogoScrollPreview, LogoWallPreview } from '@/components/PageBuilder/previews'
 
 export const imageComponents: ComponentDefinition[] = [
@@ -42,7 +43,7 @@ export const imageComponents: ComponentDefinition[] = [
         { key: 'buttonText', label: '按钮文字', type: 'text', value: '' },
         { key: 'buttonLink', label: '按钮链接', type: 'link', value: '' },
         { key: 'widthOption', label: '宽度选项', type: 'text', value: 'full', options: [
-          { label: '全宽', value: 'full' },
+          { label: '比例宽度', value: 'full' },
           { label: '标准宽度', value: 'standard' }
         ] },
         { key: 'imageHeightMode', label: '图片高度模式', type: 'text', value: 'fixed', options: [
@@ -84,7 +85,7 @@ export const imageComponents: ComponentDefinition[] = [
           { label: '新窗口', value: '_blank' }
         ] },
         { key: 'widthOption', label: '宽度选项', type: 'text', value: 'full', options: [
-          { label: '全宽', value: 'full' },
+          { label: '比例宽度', value: 'full' },
           { label: '标准宽度', value: 'standard' }
         ] },
         { key: 'backgroundColorOption', label: '背景色选项', type: 'text', value: 'default', options: [
@@ -138,6 +139,7 @@ export const imageComponents: ComponentDefinition[] = [
         buttonColorMode: 'default',
         customButtonColor: '',
         imageHeightMode: 'fixed',
+        bannerHeight: DEFAULT_BANNER_HEIGHT,
         widthOption: 'full',
         backgroundColorOption: 'default'
       },
@@ -164,12 +166,13 @@ export const imageComponents: ComponentDefinition[] = [
         { key: 'showIndicators', label: '显示指示器', type: 'text', value: true },
         { key: 'showArrows', label: '显示箭头', type: 'text', value: true },
         { key: 'widthOption', label: '宽度选项', type: 'text', value: 'full', options: [
-          { label: '全宽', value: 'full' },
+          { label: '比例宽度', value: 'full' },
           { label: '标准宽度', value: 'standard' }
         ] },
         { key: 'imageHeightMode', label: '媒体高度模式', type: 'text', value: 'fixed', options: [
           { label: '固定高度', value: 'fixed' },
-          { label: '自动高度', value: 'auto' }
+          { label: '自动高度', value: 'auto' },
+          { label: '自定义高度', value: 'custom' }
         ] },
         { key: 'backgroundColorOption', label: '背景色选项', type: 'text', value: 'default', options: [
           { label: '默认背景色', value: 'default' },
@@ -207,7 +210,7 @@ export const imageComponents: ComponentDefinition[] = [
           { label: '透明背景色', value: 'transparent' }
         ] },
         { key: 'widthOption', label: '宽度选项', type: 'text', value: 'full', options: [
-          { label: '全宽', value: 'full' },
+          { label: '比例宽度', value: 'full' },
           { label: '标准宽度', value: 'standard' }
         ] }
       ],
@@ -238,7 +241,7 @@ export const imageComponents: ComponentDefinition[] = [
           { label: '快速', value: 'fast' }
         ] },
         { key: 'widthOption', label: '宽度选项', type: 'text', value: 'full', options: [
-          { label: '全宽', value: 'full' },
+          { label: '比例宽度', value: 'full' },
           { label: '标准宽度', value: 'standard' }
         ] },
         { key: 'backgroundColorOption', label: '背景色选项', type: 'text', value: 'default', options: [
@@ -283,7 +286,7 @@ export const imageComponents: ComponentDefinition[] = [
           { label: '透明背景色', value: 'transparent' }
         ] },
         { key: 'widthOption', label: '宽度选项', type: 'text', value: 'full', options: [
-          { label: '全宽', value: 'full' },
+          { label: '比例宽度', value: 'full' },
           { label: '标准宽度', value: 'standard' }
         ] }
       ],
@@ -318,7 +321,7 @@ export const imageComponents: ComponentDefinition[] = [
           { label: '透明背景色', value: 'transparent' }
         ] },
         { key: 'widthOption', label: '宽度选项', type: 'text', value: 'full', options: [
-          { label: '全宽', value: 'full' },
+          { label: '比例宽度', value: 'full' },
           { label: '标准宽度', value: 'standard' }
         ] }
       ],

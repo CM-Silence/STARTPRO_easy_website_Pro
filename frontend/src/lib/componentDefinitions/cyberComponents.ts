@@ -61,7 +61,7 @@ export const cyberComponents: ComponentDefinition[] = [
         type: 'text',
         value: 'full',
         options: [
-          { label: '全宽', value: 'full' },
+          { label: '比例宽度', value: 'full' },
           { label: '标准宽度', value: 'standard' }
         ]
       },
@@ -94,7 +94,7 @@ export const cyberComponents: ComponentDefinition[] = [
           label: '智能运维',
           title: 'IT基础架构服务',
           icon: '🛰️',
-          iconColor: '#38bdf8',
+          iconColor: '',
           image: '/images/banners/banner1.jpg',
           description: '统一监控边缘/混合架构，覆盖服务器、网络与安全容量规划。',
           imageDescription: '运维大屏展示机房拓扑、实时告警与资源利用率。'
@@ -104,7 +104,7 @@ export const cyberComponents: ComponentDefinition[] = [
           label: '安全运营',
           title: '网络安全管控',
           icon: '🛡️',
-          iconColor: '#a855f7',
+          iconColor: '',
           image: '/images/banners/banner2.jpg',
           description: '融合威胁情报、态势感知与自动化响应，为企业构建端到端安全体系。',
           imageDescription: '安全运营中心面板展示威胁检测、阻断与响应流程。'
@@ -114,7 +114,7 @@ export const cyberComponents: ComponentDefinition[] = [
           label: '技术服务',
           title: '全栈技术支持',
           icon: '🧠',
-          iconColor: '#f97316',
+          iconColor: '',
           image: '/images/hero-bg.jpg',
           description: '团队提供咨询、迁移与托管服务，保障业务稳定持续上线。',
           imageDescription: '项目交付看板展示 SLA、服务动作与客户满意度。'
@@ -138,7 +138,7 @@ export const cyberComponents: ComponentDefinition[] = [
         type: 'text',
         value: 'full',
         options: [
-          { label: '全宽', value: 'full' },
+          { label: '比例宽度', value: 'full' },
           { label: '标准宽度', value: 'standard' }
         ]
       },
@@ -162,7 +162,7 @@ export const cyberComponents: ComponentDefinition[] = [
           { key: 'label', label: '按钮文字', type: 'text', value: '' },
           { key: 'description', label: '展示描述', type: 'textarea', value: '' },
           { key: 'icon', label: '按钮图标', type: 'text', value: '' },
-          { key: 'iconColor', label: '图标颜色', type: 'text', value: '#60a5fa' },
+          { key: 'iconColor', label: '图标颜色', type: 'text', value: '' },
           { key: 'image', label: '图片 URL', type: 'image', value: '' },
           { key: 'imageDescription', label: '图片描述（可选）', type: 'textarea', value: '' }
         ]
@@ -192,7 +192,7 @@ export const cyberComponents: ComponentDefinition[] = [
           title: '幻觉控制和优化',
           description: '通过召回得分设置和应答策略选择，可有效控制 LLM 带来的幻觉影响，守住内容可信度。',
           icon: '/system-default/icons/ai-vision.svg',
-          iconColor: '#0ea5e9',
+          iconColor: '',
           image: '/images/banners/banner1.jpg',
           tags: [
             { label: 'LLM 策略', highlighted: true },
@@ -205,7 +205,7 @@ export const cyberComponents: ComponentDefinition[] = [
           title: '上下文守护',
           description: '自动注入安全上下文与审计提示，保障跨业务场景的回答合规，减少人工覆核成本。',
           icon: '/system-default/icons/context-shield.svg',
-          iconColor: '#a855f7',
+          iconColor: '',
           image: '/images/banners/banner2.jpg',
           tags: [
             { label: '安全沙箱' },
@@ -218,7 +218,7 @@ export const cyberComponents: ComponentDefinition[] = [
           title: '智能洞察面板',
           description: '实时监控用户反馈、性能指标与对话热点，异常数据将被高亮并推送治理建议。',
           icon: '/system-default/icons/insight-gauge.svg',
-          iconColor: '#22d3ee',
+          iconColor: '',
           image: '/images/hero-bg.jpg',
           tags: [
             { label: '实时监控' },
@@ -310,7 +310,7 @@ export const cyberComponents: ComponentDefinition[] = [
         type: 'text',
         value: 'full',
         options: [
-          { label: '全宽', value: 'full' },
+          { label: '比例宽度', value: 'full' },
           { label: '标准宽度', value: 'standard' }
         ]
       },

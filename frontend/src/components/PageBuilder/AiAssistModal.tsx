@@ -20,10 +20,10 @@ const AiAssistModal: React.FC<AiAssistModalProps> = ({
   if (!isOpen) return null
 
   return (
-    <div className="fixed inset-0 z-[1200] flex items-center justify-center bg-black/40 px-4">
+    <div className="fixed inset-0 z-[1200] flex items-center justify-center bg-theme-shadow/40 px-4">
       <div
         className="w-full max-w-xl rounded-xl border border-semantic-panelBorder bg-semantic-panel shadow-xl"
-        style={{ backgroundColor: 'var(--semantic-panel-bg, var(--color-surface, #0f172a))' }}
+        style={{ backgroundColor: 'var(--semantic-panel-bg)' }}
       >
         <div className="flex items-center justify-between border-b border-theme-divider px-5 py-4">
           <div>
@@ -62,7 +62,7 @@ const AiAssistModal: React.FC<AiAssistModalProps> = ({
             type="button"
             onClick={() => onGenerate(prompt)}
             disabled={!prompt.trim() || isLoading}
-            className="rounded-lg bg-tech-accent text-white px-4 py-2 text-sm font-medium shadow-sm hover:bg-tech-secondary disabled:opacity-50"
+            className="rounded-lg bg-semantic-cta-primary text-semantic-cta-text px-4 py-2 text-sm font-medium shadow-sm hover:shadow-md disabled:cursor-not-allowed disabled:bg-theme-surfaceAlt disabled:text-theme-textMuted"
           >
             {isLoading ? '生成中...' : '生成内容'}
           </button>

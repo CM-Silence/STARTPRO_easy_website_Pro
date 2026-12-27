@@ -44,7 +44,7 @@ export const TextFieldsEditor: React.FC<TextFieldsEditorProps> = ({
               value={formData[cfg.key] || ''}
               onChange={(e) => onChange(cfg.key, e.target.value)}
               rows={4}
-              className="w-full px-3 py-2 border border-theme-divider bg-theme-surfaceAlt theme-input focus:ring-2 focus:ring-tech-accent focus:border-transparent resize-none"
+              className="w-full px-3 py-2 border border-theme-divider bg-theme-surfaceAlt theme-input focus:ring-2 focus:ring-theme-accent focus:border-transparent resize-none"
               placeholder={cfg.placeholder}
             />
           ) : (
@@ -52,7 +52,7 @@ export const TextFieldsEditor: React.FC<TextFieldsEditorProps> = ({
               type={cfg.type === 'url' ? 'url' : 'text'}
               value={formData[cfg.key] || ''}
               onChange={(e) => onChange(cfg.key, e.target.value)}
-              className="w-full px-3 py-2 border border-theme-divider bg-theme-surfaceAlt theme-input focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+              className="w-full px-3 py-2 border border-theme-divider bg-theme-surfaceAlt theme-input focus:ring-2 focus:ring-theme-accent focus:border-transparent"
               placeholder={cfg.placeholder}
             />
           )}

@@ -1,3 +1,6 @@
+import { normalizeColor } from '@/styles/themeColors';
+import { useEditorTheme } from './hooks/useEditorTheme';
+import type { ColorTheme } from '@/styles/themes';
 import React, { useState } from 'react';
 
 interface CustomBlockEditorProps {
@@ -12,13 +15,14 @@ const CustomBlockEditor: React.FC<CustomBlockEditorProps> = ({
   value = { html: '', css: '' },
   onChange
 }) => {
+  const theme = useEditorTheme();
   // 组件状态
   const [components, setComponents] = useState<any[]>(() => {
     if (value.html) {
       // 从HTML中解析出组件（简化处理）
-      return [{ id: 1, type: 'container', children: [] }];
+      return [{ id: 1, type: 'container', props: getDefaultProps('container'), children: [] }];
     }
-    return [{ id: 1, type: 'container', children: [] }];
+    return [{ id: 1, type: 'container', props: getDefaultProps('container'), children: [] }];
   });
 
   // 当前选中的组件
@@ -37,13 +41,13 @@ const CustomBlockEditor: React.FC<CustomBlockEditorProps> = ({
   };
 
   // 获取默认属性
-  const getDefaultProps = (type: string) => {
+  function getDefaultProps(type: string) {
     switch (type) {
       case 'text':
         return {
           content: '这是一段文本内容',
           fontSize: '16px',
-          color: '#333333',
+          color: 'var(--color-text-primary)',
           textAlign: 'left'
         };
       case 'heading':
@@ -51,7 +55,7 @@ const CustomBlockEditor: React.FC<CustomBlockEditorProps> = ({
           content: '标题',
           level: 'h2',
           fontSize: '24px',
-          color: '#222222',
+          color: 'var(--color-text-primary)',
           textAlign: 'left'
         };
       case 'image':
@@ -65,15 +69,15 @@ const CustomBlockEditor: React.FC<CustomBlockEditorProps> = ({
       case 'button':
         return {
           text: '按钮',
-          backgroundColor: '#007bff',
-          color: '#ffffff',
+          backgroundColor: 'var(--semantic-cta-primary-bg)',
+          color: 'var(--semantic-cta-primary-text)',
           padding: '12px 24px',
           borderRadius: '4px'
         };
       case 'container':
         return {
           padding: '20px',
-          backgroundColor: '#ffffff',
+          backgroundColor: 'var(--color-surface)',
           borderRadius: '0px'
         };
       default:
@@ -160,9 +164,9 @@ const CustomBlockEditor: React.FC<CustomBlockEditorProps> = ({
   return (
     <div className="custom-block-editor space-y-4">
       {/* 使用说明 */}
-      <div className="p-4 bg-blue-50 rounded-lg border border-blue-200">
-        <h3 className="font-medium text-blue-800 mb-2">📝 可视化自定义区块编辑器</h3>
-        <ul className="text-sm text-blue-700 space-y-1">
+      <div className="p-4 bg-theme-surfaceAlt rounded-lg border border-theme-info/30">
+        <h3 className="font-medium text-theme-info mb-2">📝 可视化自定义区块编辑器</h3>
+        <ul className="text-sm text-theme-info space-y-1">
           <li>1. 从左侧<strong>组件库</strong>中点击添加组件</li>
           <li>2. 在中间区域<strong>点击组件</strong>进行选择</li>
           <li>3. 在右侧<strong>属性面板</strong>调整样式</li>
@@ -172,40 +176,40 @@ const CustomBlockEditor: React.FC<CustomBlockEditorProps> = ({
 
       <div className="flex gap-4">
         {/* 左侧组件库 */}
-        <div className="w-1/4 bg-gray-50 p-4 rounded-lg">
-          <h3 className="font-medium text-gray-800 mb-3">🧩 组件库</h3>
+        <div className="w-1/4 bg-theme-surfaceAlt p-4 rounded-lg">
+          <h3 className="font-medium text-theme-text mb-3">🧩 组件库</h3>
           <div className="space-y-2">
             <button
               onClick={() => addComponent('heading')}
-              className="w-full p-3 text-left bg-white rounded border hover:border-blue-300 hover:shadow-sm transition-all flex items-center"
+              className="w-full p-3 text-left bg-theme-surface rounded border hover:border-theme-accent hover:shadow-sm transition-all flex items-center"
             >
               <span className="text-xl mr-2">H</span>
               <span>标题</span>
             </button>
             <button
               onClick={() => addComponent('text')}
-              className="w-full p-3 text-left bg-white rounded border hover:border-blue-300 hover:shadow-sm transition-all flex items-center"
+              className="w-full p-3 text-left bg-theme-surface rounded border hover:border-theme-accent hover:shadow-sm transition-all flex items-center"
             >
               <span className="text-xl mr-2">📝</span>
               <span>文本</span>
             </button>
             <button
               onClick={() => addComponent('image')}
-              className="w-full p-3 text-left bg-white rounded border hover:border-blue-300 hover:shadow-sm transition-all flex items-center"
+              className="w-full p-3 text-left bg-theme-surface rounded border hover:border-theme-accent hover:shadow-sm transition-all flex items-center"
             >
               <span className="text-xl mr-2">🖼️</span>
               <span>图片</span>
             </button>
             <button
               onClick={() => addComponent('button')}
-              className="w-full p-3 text-left bg-white rounded border hover:border-blue-300 hover:shadow-sm transition-all flex items-center"
+              className="w-full p-3 text-left bg-theme-surface rounded border hover:border-theme-accent hover:shadow-sm transition-all flex items-center"
             >
               <span className="text-xl mr-2">🔘</span>
               <span>按钮</span>
             </button>
             <button
               onClick={() => addComponent('container')}
-              className="w-full p-3 text-left bg-white rounded border hover:border-blue-300 hover:shadow-sm transition-all flex items-center"
+              className="w-full p-3 text-left bg-theme-surface rounded border hover:border-theme-accent hover:shadow-sm transition-all flex items-center"
             >
               <span className="text-xl mr-2">📦</span>
               <span>容器</span>
@@ -215,9 +219,9 @@ const CustomBlockEditor: React.FC<CustomBlockEditorProps> = ({
 
         {/* 中间预览区域 */}
         <div className="flex-1">
-          <div className="p-4 border rounded-lg bg-gray-50 h-full">
-            <h3 className="font-medium text-gray-800 mb-3">👁️ 实时预览</h3>
-            <div className="bg-white p-4 rounded border min-h-[400px]">
+          <div className="p-4 border rounded-lg bg-theme-surfaceAlt h-full">
+            <h3 className="font-medium text-theme-text mb-3">👁️ 实时预览</h3>
+            <div className="bg-theme-surface p-4 rounded border min-h-[400px]">
               {components.length > 0 ? (
                 <div>
                   <style>{generateOutput().css}</style>
@@ -227,8 +231,8 @@ const CustomBlockEditor: React.FC<CustomBlockEditorProps> = ({
                       onClick={() => setSelectedComponent(comp.id)}
                       className={`p-2 mb-2 cursor-pointer rounded ${
                         selectedComponent === comp.id
-                          ? 'ring-2 ring-blue-500 bg-blue-50'
-                          : 'hover:bg-gray-100'
+                          ? 'ring-2 ring-theme-accent bg-theme-surfaceAlt'
+                          : 'hover:bg-theme-surfaceAlt'
                       }`}
                     >
                       {renderComponentPreview(comp)}
@@ -236,7 +240,7 @@ const CustomBlockEditor: React.FC<CustomBlockEditorProps> = ({
                   ))}
                 </div>
               ) : (
-                <div className="text-gray-500 text-center py-12">
+                <div className="text-theme-textSecondary text-center py-12">
                   <div className="text-4xl mb-2">➕</div>
                   <p>从左侧组件库添加组件开始</p>
                 </div>
@@ -246,19 +250,19 @@ const CustomBlockEditor: React.FC<CustomBlockEditorProps> = ({
         </div>
 
         {/* 右侧属性面板 */}
-        <div className="w-1/3 bg-gray-50 p-4 rounded-lg">
-          <h3 className="font-medium text-gray-800 mb-3">⚙️ 属性设置</h3>
+        <div className="w-1/3 bg-theme-surfaceAlt p-4 rounded-lg">
+          <h3 className="font-medium text-theme-text mb-3">⚙️ 属性设置</h3>
           {selectedComp ? (
             <div className="space-y-4">
-              <div className="bg-white p-3 rounded border">
-                <h4 className="font-medium text-gray-800 mb-2">
+              <div className="bg-theme-surface p-3 rounded border">
+                <h4 className="font-medium text-theme-text mb-2">
                   {getComponentDisplayName(selectedComp.type)}
                 </h4>
-                {renderPropertyControls(selectedComp, updateComponentProps)}
+                {renderPropertyControls(selectedComp, updateComponentProps, theme)}
               </div>
             </div>
           ) : (
-            <div className="text-gray-500 text-center py-8">
+            <div className="text-theme-textSecondary text-center py-8">
               <p>选择一个组件来编辑属性</p>
             </div>
           )}
@@ -324,7 +328,7 @@ const renderComponentPreview = (component: any) => {
             padding: component.props.padding,
             backgroundColor: component.props.backgroundColor,
             borderRadius: component.props.borderRadius,
-            border: '1px dashed #ccc'
+            border: '1px dashed var(--color-border)'
           }}
         >
           容器组件
@@ -336,7 +340,7 @@ const renderComponentPreview = (component: any) => {
 };
 
 // 渲染属性控制
-const renderPropertyControls = (component: any, updateComponentProps: (id: number, props: any) => void) => {
+const renderPropertyControls = (component: any, updateComponentProps: (id: number, props: any) => void, theme: ColorTheme) => {
   const updateProps = (newProps: any) => {
     updateComponentProps(component.id, newProps);
   };
@@ -346,7 +350,7 @@ const renderPropertyControls = (component: any, updateComponentProps: (id: numbe
       return (
         <div className="space-y-3">
           <div>
-            <label className="block text-sm text-gray-700 mb-1">内容</label>
+            <label className="block text-sm text-theme-text mb-1">内容</label>
             <textarea
               value={component.props.content}
               onChange={(e) => updateProps({ content: e.target.value })}
@@ -355,7 +359,7 @@ const renderPropertyControls = (component: any, updateComponentProps: (id: numbe
             />
           </div>
           <div>
-            <label className="block text-sm text-gray-700 mb-1">字体大小</label>
+            <label className="block text-sm text-theme-text mb-1">字体大小</label>
             <input
               type="text"
               value={component.props.fontSize}
@@ -364,16 +368,16 @@ const renderPropertyControls = (component: any, updateComponentProps: (id: numbe
             />
           </div>
           <div>
-            <label className="block text-sm text-gray-700 mb-1">文字颜色</label>
+            <label className="block text-sm text-theme-text mb-1">文字颜色</label>
             <input
               type="color"
-              value={component.props.color}
+              value={normalizeColor(component.props.color, component.type === 'button' ? theme.semantic.ctaPrimaryText : theme.colors.text.primary)}
               onChange={(e) => updateProps({ color: e.target.value })}
               className="w-full p-1 border rounded"
             />
           </div>
           <div>
-            <label className="block text-sm text-gray-700 mb-1">对齐方式</label>
+            <label className="block text-sm text-theme-text mb-1">对齐方式</label>
             <select
               value={component.props.textAlign}
               onChange={(e) => updateProps({ textAlign: e.target.value })}
@@ -390,7 +394,7 @@ const renderPropertyControls = (component: any, updateComponentProps: (id: numbe
       return (
         <div className="space-y-3">
           <div>
-            <label className="block text-sm text-gray-700 mb-1">标题级别</label>
+            <label className="block text-sm text-theme-text mb-1">标题级别</label>
             <select
               value={component.props.level}
               onChange={(e) => updateProps({ level: e.target.value })}
@@ -403,7 +407,7 @@ const renderPropertyControls = (component: any, updateComponentProps: (id: numbe
             </select>
           </div>
           <div>
-            <label className="block text-sm text-gray-700 mb-1">内容</label>
+            <label className="block text-sm text-theme-text mb-1">内容</label>
             <input
               type="text"
               value={component.props.content}
@@ -412,7 +416,7 @@ const renderPropertyControls = (component: any, updateComponentProps: (id: numbe
             />
           </div>
           <div>
-            <label className="block text-sm text-gray-700 mb-1">字体大小</label>
+            <label className="block text-sm text-theme-text mb-1">字体大小</label>
             <input
               type="text"
               value={component.props.fontSize}
@@ -421,10 +425,10 @@ const renderPropertyControls = (component: any, updateComponentProps: (id: numbe
             />
           </div>
           <div>
-            <label className="block text-sm text-gray-700 mb-1">文字颜色</label>
+            <label className="block text-sm text-theme-text mb-1">文字颜色</label>
             <input
               type="color"
-              value={component.props.color}
+              value={normalizeColor(component.props.color, component.type === 'button' ? theme.semantic.ctaPrimaryText : theme.colors.text.primary)}
               onChange={(e) => updateProps({ color: e.target.value })}
               className="w-full p-1 border rounded"
             />
@@ -435,7 +439,7 @@ const renderPropertyControls = (component: any, updateComponentProps: (id: numbe
       return (
         <div className="space-y-3">
           <div>
-            <label className="block text-sm text-gray-700 mb-1">图片地址</label>
+            <label className="block text-sm text-theme-text mb-1">图片地址</label>
             <input
               type="text"
               value={component.props.src}
@@ -444,7 +448,7 @@ const renderPropertyControls = (component: any, updateComponentProps: (id: numbe
             />
           </div>
           <div>
-            <label className="block text-sm text-gray-700 mb-1">替代文本</label>
+            <label className="block text-sm text-theme-text mb-1">替代文本</label>
             <input
               type="text"
               value={component.props.alt}
@@ -453,7 +457,7 @@ const renderPropertyControls = (component: any, updateComponentProps: (id: numbe
             />
           </div>
           <div>
-            <label className="block text-sm text-gray-700 mb-1">宽度</label>
+            <label className="block text-sm text-theme-text mb-1">宽度</label>
             <input
               type="text"
               value={component.props.width}
@@ -462,7 +466,7 @@ const renderPropertyControls = (component: any, updateComponentProps: (id: numbe
             />
           </div>
           <div>
-            <label className="block text-sm text-gray-700 mb-1">圆角</label>
+            <label className="block text-sm text-theme-text mb-1">圆角</label>
             <input
               type="text"
               value={component.props.borderRadius}
@@ -476,7 +480,7 @@ const renderPropertyControls = (component: any, updateComponentProps: (id: numbe
       return (
         <div className="space-y-3">
           <div>
-            <label className="block text-sm text-gray-700 mb-1">按钮文字</label>
+            <label className="block text-sm text-theme-text mb-1">按钮文字</label>
             <input
               type="text"
               value={component.props.text}
@@ -485,25 +489,25 @@ const renderPropertyControls = (component: any, updateComponentProps: (id: numbe
             />
           </div>
           <div>
-            <label className="block text-sm text-gray-700 mb-1">背景颜色</label>
+            <label className="block text-sm text-theme-text mb-1">背景颜色</label>
             <input
               type="color"
-              value={component.props.backgroundColor}
+              value={normalizeColor(component.props.backgroundColor, component.type === 'button' ? theme.semantic.ctaPrimaryBg : theme.colors.surface)}
               onChange={(e) => updateProps({ backgroundColor: e.target.value })}
               className="w-full p-1 border rounded"
             />
           </div>
           <div>
-            <label className="block text-sm text-gray-700 mb-1">文字颜色</label>
+            <label className="block text-sm text-theme-text mb-1">文字颜色</label>
             <input
               type="color"
-              value={component.props.color}
+              value={normalizeColor(component.props.color, component.type === 'button' ? theme.semantic.ctaPrimaryText : theme.colors.text.primary)}
               onChange={(e) => updateProps({ color: e.target.value })}
               className="w-full p-1 border rounded"
             />
           </div>
           <div>
-            <label className="block text-sm text-gray-700 mb-1">内边距</label>
+            <label className="block text-sm text-theme-text mb-1">内边距</label>
             <input
               type="text"
               value={component.props.padding}
@@ -512,7 +516,7 @@ const renderPropertyControls = (component: any, updateComponentProps: (id: numbe
             />
           </div>
           <div>
-            <label className="block text-sm text-gray-700 mb-1">圆角</label>
+            <label className="block text-sm text-theme-text mb-1">圆角</label>
             <input
               type="text"
               value={component.props.borderRadius}
@@ -526,7 +530,7 @@ const renderPropertyControls = (component: any, updateComponentProps: (id: numbe
       return (
         <div className="space-y-3">
           <div>
-            <label className="block text-sm text-gray-700 mb-1">内边距</label>
+            <label className="block text-sm text-theme-text mb-1">内边距</label>
             <input
               type="text"
               value={component.props.padding}
@@ -535,16 +539,16 @@ const renderPropertyControls = (component: any, updateComponentProps: (id: numbe
             />
           </div>
           <div>
-            <label className="block text-sm text-gray-700 mb-1">背景颜色</label>
+            <label className="block text-sm text-theme-text mb-1">背景颜色</label>
             <input
               type="color"
-              value={component.props.backgroundColor}
+              value={normalizeColor(component.props.backgroundColor, component.type === 'button' ? theme.semantic.ctaPrimaryBg : theme.colors.surface)}
               onChange={(e) => updateProps({ backgroundColor: e.target.value })}
               className="w-full p-1 border rounded"
             />
           </div>
           <div>
-            <label className="block text-sm text-gray-700 mb-1">圆角</label>
+            <label className="block text-sm text-theme-text mb-1">圆角</label>
             <input
               type="text"
               value={component.props.borderRadius}
@@ -556,7 +560,7 @@ const renderPropertyControls = (component: any, updateComponentProps: (id: numbe
       );
     default:
       return (
-        <div className="text-gray-500">
+        <div className="text-theme-textSecondary">
           <p>选择组件以编辑属性</p>
         </div>
       );

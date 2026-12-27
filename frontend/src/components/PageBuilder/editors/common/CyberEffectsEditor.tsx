@@ -34,8 +34,8 @@ export const CyberEffectsEditor: React.FC<CyberEffectsEditorProps> = ({ settings
               onClick={() => onChange('alignment', option.value)}
               className={`px-3 py-1.5 text-xs rounded-full border transition-colors ${
                 alignment === option.value
-                  ? 'bg-tech-accent text-white border-tech-accent'
-                  : 'border-theme-divider text-theme-textSecondary hover:text-white hover:border-tech-accent'
+                  ? 'bg-semantic-cta-primary text-semantic-cta-text border-semantic-cta-primary'
+                  : 'border-theme-divider text-theme-textSecondary hover:text-theme-text hover:border-theme-accent'
               }`}
             >
               {option.label}
@@ -57,7 +57,7 @@ export const CyberEffectsEditor: React.FC<CyberEffectsEditorProps> = ({ settings
                 type="checkbox"
                 checked={item.value !== false}
                 onChange={(e) => onChange(item.key, e.target.checked)}
-                className="rounded border-theme-divider text-tech-accent focus:ring-tech-accent"
+                className="rounded border-theme-divider text-theme-accent focus:ring-theme-accent"
               />
               <span>{item.label}</span>
             </label>

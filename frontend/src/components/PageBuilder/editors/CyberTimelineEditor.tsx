@@ -55,10 +55,10 @@ const CyberTimelineEditor: React.FC<CyberTimelineEditorProps> = ({
   return (
     <div className="mb-6">
       <div className="flex items-center justify-between mb-4">
-        <h4 className="font-medium text-gray-900 dark:text-white">赛博时间线</h4>
+        <h4 className="font-medium text-theme-text">赛博时间线</h4>
         <button
           onClick={onAdd}
-          className="flex items-center space-x-1 px-3 py-1 text-sm bg-tech-accent text-white rounded-lg hover:bg-tech-secondary transition-colors"
+          className="flex items-center space-x-1 px-3 py-1 text-sm bg-semantic-cta-primary text-semantic-cta-text rounded-lg hover:shadow-md transition-shadow"
         >
           <Plus className="w-3 h-3" />
           <span>新增事件</span>
@@ -93,76 +93,76 @@ const CyberTimelineEditor: React.FC<CyberTimelineEditorProps> = ({
         }
 
         return (
-          <div key={index} className="p-4 border border-gray-200 dark:border-gray-700 rounded-lg space-y-4 mb-4">
+          <div key={index} className="p-4 border border-theme-divider rounded-lg space-y-4 mb-4">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-gray-700 dark:text-gray-300">事件 {index + 1}</span>
+              <span className="text-sm font-medium text-theme-text">事件 {index + 1}</span>
               {renderMoveControls?.(index)}
-              <button onClick={() => onRemove(index)} className="p-1 text-red-500 hover:text-red-600">
+              <button onClick={() => onRemove(index)} className="p-1 text-theme-error hover:bg-theme-surfaceAlt">
                 <Trash2 className="w-4 h-4" />
               </button>
             </div>
 
             <div className="space-y-3">
               <div className="space-y-1">
-                <label className="text-xs font-medium text-gray-600 dark:text-gray-300">建设期 / 日期</label>
+                <label className="text-xs font-medium text-theme-textSecondary">建设期 / 日期</label>
                 <input
                   type="text"
                   value={event.date || ''}
                   onChange={(e) => onChange(index, 'date', e.target.value)}
                   placeholder="建设期 / 日期"
-                  className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded theme-input"
+                  className="w-full px-3 py-2 text-sm border border-theme-border rounded theme-input"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs font-medium text-gray-600 dark:text-gray-300">阶段名称</label>
+                <label className="text-xs font-medium text-theme-textSecondary">阶段名称</label>
                 <input
                   type="text"
                   value={event.phase || ''}
                   onChange={(e) => onChange(index, 'phase', e.target.value)}
                   placeholder="阶段名称（如 阶段一）"
-                  className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded theme-input"
+                  className="w-full px-3 py-2 text-sm border border-theme-border rounded theme-input"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs font-medium text-gray-600 dark:text-gray-300">事件标题</label>
+                <label className="text-xs font-medium text-theme-textSecondary">事件标题</label>
                 <input
                   type="text"
                   value={event.title || ''}
                   onChange={(e) => onChange(index, 'title', e.target.value)}
                   placeholder="事件标题"
-                  className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded theme-input"
+                  className="w-full px-3 py-2 text-sm border border-theme-border rounded theme-input"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs font-medium text-gray-600 dark:text-gray-300">事件描述</label>
+                <label className="text-xs font-medium text-theme-textSecondary">事件描述</label>
                 <textarea
                   value={event.description || ''}
                   onChange={(e) => onChange(index, 'description', e.target.value)}
                   placeholder="事件描述"
                   rows={3}
-                  className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded theme-input resize-none"
+                  className="w-full px-3 py-2 text-sm border border-theme-border rounded theme-input resize-none"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs font-medium text-gray-600 dark:text-gray-300">跳转链接（可选）</label>
+                <label className="text-xs font-medium text-theme-textSecondary">跳转链接（可选）</label>
                 <input
                   type="url"
                   value={event.link || ''}
                   onChange={(e) => onChange(index, 'link', e.target.value)}
                   placeholder="https://example.com 或 /about"
-                  className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded theme-input"
+                  className="w-full px-3 py-2 text-sm border border-theme-border rounded theme-input"
                 />
-                <p className="text-xs text-gray-500 dark:text-gray-400">设置后点击卡片可跳转到对应页面。</p>
+                <p className="text-xs text-theme-textSecondary">设置后点击卡片可跳转到对应页面。</p>
               </div>
             </div>
 
-            <div className="space-y-2 pt-2 border-t border-gray-100 dark:border-gray-700/60">
+            <div className="space-y-2 pt-2 border-t border-theme-divider">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-medium text-gray-900 dark:text-gray-100">标签</span>
+                <span className="text-sm font-medium text-theme-text">标签</span>
                 <button
                   type="button"
                   onClick={addTag}
@@ -174,7 +174,7 @@ const CyberTimelineEditor: React.FC<CyberTimelineEditorProps> = ({
               </div>
 
               {tags.length === 0 ? (
-                <p className="text-xs text-gray-500 dark:text-gray-400">暂未添加标签，可用于展示阶段特性或关键词。</p>
+                <p className="text-xs text-theme-textSecondary">暂未添加标签，可用于展示阶段特性或关键词。</p>
               ) : (
                 <div className="space-y-2">
                   {tags.map((tag, tagIndex) => (
@@ -184,7 +184,7 @@ const CyberTimelineEditor: React.FC<CyberTimelineEditorProps> = ({
                         value={tag.label}
                         onChange={(e) => handleTagLabelChange(tagIndex, e.target.value)}
                         placeholder={`标签 ${tagIndex + 1}`}
-                        className="flex-1 min-w-[80px] px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded theme-input"
+                        className="flex-1 min-w-[80px] px-3 py-2 text-sm border border-theme-border rounded theme-input"
                       />
                       <div className="flex items-center gap-2">
                         <button
@@ -192,7 +192,7 @@ const CyberTimelineEditor: React.FC<CyberTimelineEditorProps> = ({
                           onClick={() => toggleTagHighlight(tagIndex)}
                           className={`px-3 py-1 text-xs font-medium rounded-full border transition-colors ${
                             tag.highlighted
-                              ? 'bg-tech-accent text-white border-transparent shadow'
+                              ? 'bg-semantic-cta-primary text-semantic-cta-text border-transparent shadow'
                               : 'bg-theme-surfaceAlt text-theme-textSecondary border-theme-divider'
                           }`}
                         >
@@ -201,7 +201,7 @@ const CyberTimelineEditor: React.FC<CyberTimelineEditorProps> = ({
                         <button
                           type="button"
                           onClick={() => removeTag(tagIndex)}
-                          className="inline-flex items-center px-2 py-1 text-xs text-red-500 hover:text-red-600"
+                          className="inline-flex items-center px-2 py-1 text-xs text-theme-error hover:bg-theme-surfaceAlt"
                         >
                           <Trash2 className="w-3 h-3 mr-1" />
                           删除

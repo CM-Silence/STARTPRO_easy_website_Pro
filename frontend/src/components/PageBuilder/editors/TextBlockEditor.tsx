@@ -183,7 +183,7 @@ const TextBlockEditor: React.FC<TextBlockEditorProps> = ({ content, onContentCha
         <button
           type="button"
           onClick={() => setIsOpen(true)}
-          className="px-3 py-1.5 rounded-lg bg-tech-accent text-white text-xs hover:bg-tech-secondary transition-colors"
+          className="px-3 py-1.5 rounded-lg bg-semantic-cta-primary text-semantic-cta-text text-xs hover:shadow-md transition-shadow"
         >
           编辑内容
         </button>
@@ -212,7 +212,7 @@ const TextBlockEditor: React.FC<TextBlockEditorProps> = ({ content, onContentCha
                     value={content || ''}
                     onChange={(e) => onContentChange(e.target.value)}
                     rows={10}
-                    className="w-full px-3 py-2 border border-theme-divider bg-theme-surfaceAlt theme-input focus:ring-2 focus:ring-tech-accent focus:border-transparent resize-none"
+                    className="w-full px-3 py-2 border border-theme-divider bg-theme-surfaceAlt theme-input focus:ring-2 focus:ring-theme-accent focus:border-transparent resize-none"
                     placeholder="请输入内容（支持 HTML）"
                   />
                   <p className="text-xs text-theme-textSecondary mt-2">{editorError}</p>

@@ -24,7 +24,7 @@ interface NewsListEditorProps {
 
 const PICKER_LIMIT = 8
 const inputCls =
-  'w-full px-3 py-2 border border-gray-200 rounded-lg theme-input focus:ring-2 focus:ring-tech-accent focus:border-transparent'
+  'w-full px-3 py-2 border border-theme-divider rounded-lg theme-input focus:ring-2 focus:ring-theme-accent focus:border-transparent'
 
 function NewsPickerModal({
   onClose,
@@ -62,14 +62,14 @@ function NewsPickerModal({
   const totalPages = Math.ceil(total / PICKER_LIMIT) || 1
 
   return (
-    <div className="fixed inset-0 z-[4000] flex items-center justify-center p-4 bg-black/50" onClick={onClose}>
+    <div className="fixed inset-0 z-[4000] flex items-center justify-center p-4 bg-theme-shadow/50" onClick={onClose}>
       <div
-        className="w-full max-w-lg rounded-2xl border border-gray-200 bg-white p-5 shadow-xl flex flex-col max-h-[85vh]"
+        className="w-full max-w-lg rounded-2xl border border-theme-divider bg-theme-surface p-5 shadow-xl flex flex-col max-h-[85vh]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-3">
-          <h4 className="text-base font-semibold text-gray-900">选择新闻</h4>
-          <button onClick={onClose} className="p-1 text-gray-600 hover:text-gray-900"><X className="w-5 h-5" /></button>
+          <h4 className="text-base font-semibold text-theme-text">选择新闻</h4>
+          <button onClick={onClose} className="p-1 text-theme-textSecondary hover:text-theme-text"><X className="w-5 h-5" /></button>
         </div>
 
         <div className="flex items-center gap-2 mb-3">
@@ -80,15 +80,15 @@ function NewsPickerModal({
             placeholder="搜索标题…"
             className={inputCls}
           />
-          <button onClick={() => fetchList(1, keyword)} className="p-2 rounded-lg border border-gray-200 bg-gray-50 text-gray-600 hover:bg-white">
+          <button onClick={() => fetchList(1, keyword)} className="p-2 rounded-lg border border-theme-divider bg-theme-surfaceAlt text-theme-textSecondary hover:bg-theme-surface">
             <Search className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="flex-1 overflow-auto rounded-lg border border-gray-200">
+        <div className="flex-1 overflow-auto rounded-lg border border-theme-divider">
           <table className="min-w-full text-sm">
             <thead>
-              <tr className="border-b border-gray-200 bg-gray-50 text-gray-600">
+              <tr className="border-b border-theme-divider bg-theme-surfaceAlt text-theme-textSecondary">
                 <th className="px-3 py-2 text-left font-medium">ID</th>
                 <th className="px-3 py-2 text-left font-medium">标题</th>
                 <th className="px-3 py-2 text-left font-medium">日期</th>
@@ -96,15 +96,15 @@ function NewsPickerModal({
             </thead>
             <tbody>
               {isLoading ? (
-                <tr><td colSpan={3} className="px-3 py-6 text-center text-gray-600">加载中…</td></tr>
+                <tr><td colSpan={3} className="px-3 py-6 text-center text-theme-textSecondary">加载中…</td></tr>
               ) : list.length === 0 ? (
-                <tr><td colSpan={3} className="px-3 py-6 text-center text-gray-600">暂无新闻</td></tr>
+                <tr><td colSpan={3} className="px-3 py-6 text-center text-theme-textSecondary">暂无新闻</td></tr>
               ) : (
                 list.map((n) => (
-                  <tr key={n.id} onClick={() => onPick(n)} className="border-b border-gray-200 last:border-0 cursor-pointer hover:bg-gray-50">
-                    <td className="px-3 py-2 text-gray-600 tabular-nums">{n.id}</td>
-                    <td className="px-3 py-2 text-gray-900">{n.title}</td>
-                    <td className="px-3 py-2 text-gray-600">{n.date ? String(n.date).slice(0, 10) : '—'}</td>
+                  <tr key={n.id} onClick={() => onPick(n)} className="border-b border-theme-divider last:border-0 cursor-pointer hover:bg-theme-surfaceAlt">
+                    <td className="px-3 py-2 text-theme-textSecondary tabular-nums">{n.id}</td>
+                    <td className="px-3 py-2 text-theme-text">{n.title}</td>
+                    <td className="px-3 py-2 text-theme-textSecondary">{n.date ? String(n.date).slice(0, 10) : '—'}</td>
                   </tr>
                 ))
               )}
@@ -112,12 +112,12 @@ function NewsPickerModal({
           </table>
         </div>
 
-        <div className="flex items-center justify-between pt-3 text-sm text-gray-600">
+        <div className="flex items-center justify-between pt-3 text-sm text-theme-textSecondary">
           <span>共 {total} 条</span>
           <div className="flex items-center gap-2">
-            <button disabled={page <= 1} onClick={() => fetchList(page - 1, keyword)} className="px-3 py-1 rounded border border-gray-200 bg-white hover:bg-gray-50 disabled:opacity-40">上一页</button>
+            <button disabled={page <= 1} onClick={() => fetchList(page - 1, keyword)} className="px-3 py-1 rounded border border-theme-divider bg-theme-surface hover:bg-theme-surfaceAlt disabled:cursor-not-allowed disabled:bg-theme-surfaceAlt disabled:text-theme-textMuted">上一页</button>
             <span className="tabular-nums">{page} / {totalPages}</span>
-            <button disabled={page >= totalPages} onClick={() => fetchList(page + 1, keyword)} className="px-3 py-1 rounded border border-gray-200 bg-white hover:bg-gray-50 disabled:opacity-40">下一页</button>
+            <button disabled={page >= totalPages} onClick={() => fetchList(page + 1, keyword)} className="px-3 py-1 rounded border border-theme-divider bg-theme-surface hover:bg-theme-surfaceAlt disabled:cursor-not-allowed disabled:bg-theme-surfaceAlt disabled:text-theme-textMuted">下一页</button>
           </div>
         </div>
       </div>
@@ -144,10 +144,10 @@ const NewsListEditor: React.FC<NewsListEditorProps> = ({
   return (
     <div className="mb-6">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <h4 className="font-medium text-gray-900">新闻列表</h4>
+        <h4 className="font-medium text-theme-text">新闻列表</h4>
         <button
           onClick={onAdd}
-          className="flex items-center space-x-1 px-3 py-1 text-sm bg-tech-accent text-white rounded-lg hover:bg-tech-secondary transition-colors"
+          className="flex items-center space-x-1 px-3 py-1 text-sm bg-semantic-cta-primary text-semantic-cta-text rounded-lg hover:shadow-md transition-shadow"
         >
           <Plus className="w-3 h-3" />
           <span>新增新闻</span>
@@ -155,33 +155,33 @@ const NewsListEditor: React.FC<NewsListEditorProps> = ({
       </div>
 
       {/* 显示模式 */}
-      <div className="bg-white p-4 space-y-4 mb-4">
+      <div className="bg-theme-surface p-4 space-y-4 mb-4">
         <div className="space-y-2">
-          <label className="block text-xs font-medium text-gray-900">显示模式</label>
+          <label className="block text-xs font-medium text-theme-text">显示模式</label>
           <div className="relative">
             <select
               value={viewMode}
               onChange={(e) => onViewModeChange?.(e.target.value as 'latest' | 'custom')}
-              className="w-full appearance-none px-3 py-1.5 pr-8 rounded border border-gray-200 bg-white text-gray-900 text-sm focus:outline-none focus:ring-1 focus:ring-tech-accent"
+              className="w-full appearance-none px-3 py-1.5 pr-8 rounded border border-theme-divider bg-theme-surface text-theme-text text-sm focus:outline-none focus:ring-1 focus:ring-theme-accent"
             >
               <option value="latest">最新</option>
               <option value="custom">自定义</option>
             </select>
-            <ChevronDown className="w-4 h-4 pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-gray-500" />
+            <ChevronDown className="w-4 h-4 pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-theme-textSecondary" />
           </div>
-          <p className="text-xs text-gray-600">
+          <p className="text-xs text-theme-textSecondary">
             {viewMode === 'latest' ? '自动从新闻中心取最新的 N 条（卡片数=展示数量）' : '手动选择要展示的新闻'}
           </p>
         </div>
 
         {viewMode === 'latest' && (
           <label className="flex items-center justify-between">
-            <span className="text-sm text-gray-900">优先显示置顶</span>
+            <span className="text-sm text-theme-text">优先显示置顶</span>
             <input
               type="checkbox"
               checked={pinFirst !== false}
               onChange={(e) => onPinFirstChange?.(e.target.checked)}
-              className="rounded border-gray-200 text-tech-accent focus:ring-tech-accent"
+              className="rounded border-theme-divider text-theme-accent focus:ring-theme-accent"
             />
           </label>
         )}
@@ -189,7 +189,7 @@ const NewsListEditor: React.FC<NewsListEditorProps> = ({
 
       {onCardsPerRowChange && (
         <div className="mb-4">
-          <label className="block text-sm font-medium text-gray-900 mb-2">每行卡片数</label>
+          <label className="block text-sm font-medium text-theme-text mb-2">每行卡片数</label>
           <div className="flex items-center space-x-2">
             <input
               type="range"
@@ -197,9 +197,9 @@ const NewsListEditor: React.FC<NewsListEditorProps> = ({
               max="6"
               value={parseInt(String(cardsPerRow)) || 3}
               onChange={(e) => onCardsPerRowChange(e.target.value)}
-              className="flex-1 h-2 accent-tech-accent rounded-full cursor-pointer"
+              className="flex-1 h-2 accent-theme-accent rounded-full cursor-pointer"
             />
-            <span className="text-sm font-medium text-gray-900 w-8 text-center">
+            <span className="text-sm font-medium text-theme-text w-8 text-center">
               {parseInt(String(cardsPerRow)) || 3}
             </span>
           </div>
@@ -208,23 +208,23 @@ const NewsListEditor: React.FC<NewsListEditorProps> = ({
 
       <div className="space-y-3">
         {(articles || []).map((article: any, index: number) => (
-          <div key={index} className="border border-gray-200 rounded-lg p-4 bg-white space-y-2">
+          <div key={index} className="border border-theme-divider rounded-lg p-4 bg-theme-surface space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <div className="text-sm text-gray-900 font-medium truncate">
+              <div className="text-sm text-theme-text font-medium truncate">
                 {viewMode === 'latest' ? `第 ${index + 1} 条（最新模式）` : `卡片 ${index + 1}`}
               </div>
               <div className="flex items-center gap-0.5">
                 {viewMode === 'custom' && (
                   <>
-                    <button onClick={() => onMoveUp?.(index)} disabled={index === 0} className="p-1 rounded text-gray-600 hover:text-tech-accent hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed" title="上移">
+                    <button onClick={() => onMoveUp?.(index)} disabled={index === 0} className="p-1 rounded text-theme-textSecondary hover:text-theme-accent hover:bg-theme-surfaceAlt disabled:cursor-not-allowed disabled:bg-theme-surfaceAlt disabled:text-theme-textMuted" title="上移">
                       <ChevronUp className="w-4 h-4" />
                     </button>
-                    <button onClick={() => onMoveDown?.(index)} disabled={index === (articles || []).length - 1} className="p-1 rounded text-gray-600 hover:text-tech-accent hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed" title="下移">
+                    <button onClick={() => onMoveDown?.(index)} disabled={index === (articles || []).length - 1} className="p-1 rounded text-theme-textSecondary hover:text-theme-accent hover:bg-theme-surfaceAlt disabled:cursor-not-allowed disabled:bg-theme-surfaceAlt disabled:text-theme-textMuted" title="下移">
                       <ChevronDown className="w-4 h-4" />
                     </button>
                   </>
                 )}
-                <button onClick={() => onRemove(index)} className="p-1 text-gray-600 hover:text-red-500" title="删除">
+                <button onClick={() => onRemove(index)} className="p-1 text-theme-textSecondary hover:text-theme-error" title="删除">
                   <Trash2 className="w-4 h-4" />
                 </button>
               </div>
@@ -234,12 +234,12 @@ const NewsListEditor: React.FC<NewsListEditorProps> = ({
               <div className="space-y-2">
                 <button
                   onClick={() => setPickerIndex(index)}
-                  className="inline-flex items-center gap-2 px-3 py-1.5 text-sm rounded-lg border border-gray-200 bg-gray-50 text-gray-600 hover:bg-white hover:text-tech-accent transition-colors"
+                  className="inline-flex items-center gap-2 px-3 py-1.5 text-sm rounded-lg border border-theme-divider bg-theme-surfaceAlt text-theme-textSecondary hover:bg-theme-surface hover:text-theme-accent transition-colors"
                 >
                   <Newspaper className="w-4 h-4" />
                   {article.newsId ? '更换新闻' : '选择新闻'}
                 </button>
-                <div className="text-xs text-gray-600">
+                <div className="text-xs text-theme-textSecondary">
                   {article.newsId ? `已选新闻 ID：${article.newsId}` : '未选择新闻'}
                 </div>
               </div>

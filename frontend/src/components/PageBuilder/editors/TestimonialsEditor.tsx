@@ -22,10 +22,10 @@ const TestimonialsEditor: React.FC<TestimonialsEditorProps> = ({
   return (
     <div className="mb-6">
       <div className="flex items-center justify-between mb-3">
-        <h4 className="font-medium text-gray-900 dark:text-white">客户评价</h4>
+        <h4 className="font-medium text-theme-text">客户评价</h4>
         <button
           onClick={onAdd}
-          className="flex items-center space-x-1 px-3 py-1 text-sm bg-tech-accent text-white rounded-lg hover:bg-tech-secondary transition-colors"
+          className="flex items-center space-x-1 px-3 py-1 text-sm bg-semantic-cta-primary text-semantic-cta-text rounded-lg hover:shadow-md transition-shadow"
         >
           <Plus className="w-3 h-3" />
           <span>新增评价</span>
@@ -33,11 +33,11 @@ const TestimonialsEditor: React.FC<TestimonialsEditorProps> = ({
       </div>
 
       {testimonials.map((testimonial: any, index: number) => (
-        <div key={index} className="p-4 border border-gray-200 dark:border-gray-700 rounded-lg space-y-3 mb-3">
+        <div key={index} className="p-4 border border-theme-divider rounded-lg space-y-3 mb-3">
           <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-gray-700 dark:text-gray-300">评价 {index + 1}</span>
+            <span className="text-sm font-medium text-theme-text">评价 {index + 1}</span>
             {renderMoveControls?.(index)}
-            <button onClick={() => onRemove(index)} className="p-1 text-red-500 hover:text-red-700">
+            <button onClick={() => onRemove(index)} className="p-1 text-theme-error hover:bg-theme-surfaceAlt">
               <Trash2 className="w-3 h-3" />
             </button>
           </div>
@@ -66,7 +66,7 @@ const TestimonialsEditor: React.FC<TestimonialsEditorProps> = ({
           />
           <div className="space-y-2">
             <div className="flex items-center space-x-2">
-              <label className="text-xs text-gray-700 dark:text-gray-300">评分</label>
+              <label className="text-xs text-theme-text">评分</label>
               <select
                 value={testimonial.rating || 5}
                 onChange={(e) => onChange(index, 'rating', parseInt(e.target.value))}
@@ -80,7 +80,7 @@ const TestimonialsEditor: React.FC<TestimonialsEditorProps> = ({
               </select>
             </div>
             <div className="space-y-2">
-              <label className="block text-xs font-medium text-gray-700 dark:text-gray-300">客户头像</label>
+              <label className="block text-xs font-medium text-theme-text">客户头像</label>
               <input
                 type="url"
                 value={testimonial.avatar || ''}

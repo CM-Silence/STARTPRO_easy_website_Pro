@@ -59,7 +59,7 @@ export const cardComponents: ComponentDefinition[] = [
           type: 'text',
           value: 'full',
           options: [
-            { label: '全宽', value: 'full' },
+            { label: '比例宽度', value: 'full' },
             { label: '标准宽度', value: 'standard' }
           ]
         },
@@ -85,7 +85,7 @@ export const cardComponents: ComponentDefinition[] = [
       category: '卡片组件',
       defaultProps: {
         iconColorMode: 'default',
-        iconColor: '#0ea5e9',
+        iconColor: '',
 
         title: '核心功能',
         subtitle: '我们提供的主要功能和服务',
@@ -103,7 +103,7 @@ export const cardComponents: ComponentDefinition[] = [
         { key: 'subtitle', label: '副标题', type: 'text', value: '' },
         { key: 'cardsPerRow', label: '每行卡片数', type: 'text', value: '3' },
         { key: 'widthOption', label: '宽度选项', type: 'text', value: 'full', options: [
-          { label: '全宽', value: 'full' },
+          { label: '比例宽度', value: 'full' },
           { label: '标准宽度', value: 'standard' }
         ] },
         { key: 'backgroundColorOption', label: '背景色选项', type: 'text', value: 'default', options: [
@@ -122,7 +122,7 @@ export const cardComponents: ComponentDefinition[] = [
       category: '卡片组件',
       defaultProps: {
         iconColorMode: 'default',
-        iconColor: '#0ea5e9',
+        iconColor: '',
 
         title: '核心能力',
         subtitle: '我们提供的主要功能和服务',
@@ -161,7 +161,7 @@ export const cardComponents: ComponentDefinition[] = [
         { key: 'subtitle', label: '副标题', type: 'text', value: '' },
         { key: 'cardsPerRow', label: '每行卡片数', type: 'text', value: '3' },
         { key: 'widthOption', label: '宽度选项', type: 'text', value: 'full', options: [
-          { label: '全宽', value: 'full' },
+          { label: '比例宽度', value: 'full' },
           { label: '标准宽度', value: 'standard' }
         ] },
         { key: 'backgroundColorOption', label: '背景色选项', type: 'text', value: 'default', options: [
@@ -180,7 +180,7 @@ export const cardComponents: ComponentDefinition[] = [
       category: '卡片组件',
       defaultProps: {
         iconColorMode: 'default',
-        iconColor: '#0ea5e9',
+        iconColor: '',
 
         title: '核心功能',
         subtitle: '我们提供的主要功能和服务',
@@ -198,7 +198,7 @@ export const cardComponents: ComponentDefinition[] = [
         { key: 'subtitle', label: '副标题', type: 'text', value: '' },
         { key: 'cardsPerRow', label: '每行卡片数', type: 'text', value: '3' },
         { key: 'widthOption', label: '宽度选项', type: 'text', value: 'full', options: [
-          { label: '全宽', value: 'full' },
+          { label: '比例宽度', value: 'full' },
           { label: '标准宽度', value: 'standard' }
         ] },
         { key: 'backgroundColorOption', label: '背景色选项', type: 'text', value: 'default', options: [
@@ -244,7 +244,7 @@ export const cardComponents: ComponentDefinition[] = [
         { key: 'subtitle', label: '副标题', type: 'text', value: '' },
         { key: 'cardsPerRow', label: '每行卡片数', type: 'text', value: '3' },
         { key: 'widthOption', label: '宽度选项', type: 'text', value: 'full', options: [
-          { label: '全宽', value: 'full' },
+          { label: '比例宽度', value: 'full' },
           { label: '标准宽度', value: 'standard' }
         ] },
         { key: 'backgroundColorOption', label: '背景色选项', type: 'text', value: 'default', options: [
@@ -286,7 +286,7 @@ export const cardComponents: ComponentDefinition[] = [
         { key: 'title', label: '标题', type: 'text', value: '' },
         { key: 'subtitle', label: '副标题', type: 'text', value: '' },
         { key: 'widthOption', label: '宽度选项', type: 'text', value: 'full', options: [
-          { label: '全宽', value: 'full' },
+          { label: '比例宽度', value: 'full' },
           { label: '标准宽度', value: 'standard' }
         ] },
         { key: 'backgroundColorOption', label: '背景色选项', type: 'text', value: 'default', options: [
@@ -305,7 +305,7 @@ export const cardComponents: ComponentDefinition[] = [
       category: '卡片组件',
       defaultProps: {
         iconColorMode: 'default',
-        iconColor: '#0ea5e9',
+        iconColor: '',
 
         title: '我们的成就',
         subtitle: '数字说明一切',
@@ -322,7 +322,7 @@ export const cardComponents: ComponentDefinition[] = [
         { key: 'title', label: '标题', type: 'text', value: '' },
         { key: 'subtitle', label: '副标题', type: 'text', value: '' },
         { key: 'widthOption', label: '宽度选项', type: 'text', value: 'full', options: [
-          { label: '全宽', value: 'full' },
+          { label: '比例宽度', value: 'full' },
           { label: '标准宽度', value: 'standard' }
         ] },
         { key: 'backgroundColorOption', label: '背景色选项', type: 'text', value: 'default', options: [
@@ -341,7 +341,7 @@ export const cardComponents: ComponentDefinition[] = [
       category: '卡片组件',
       defaultProps: {
         iconColorMode: 'default',
-        iconColor: '#0ea5e9',
+        iconColor: '',
 
         title: '发展历程',
         subtitle: '我们的成长轨迹',
@@ -379,7 +379,7 @@ export const cardComponents: ComponentDefinition[] = [
         { key: 'title', label: '标题', type: 'text', value: '' },
         { key: 'subtitle', label: '副标题', type: 'text', value: '' },
         { key: 'widthOption', label: '宽度选项', type: 'text', value: 'full', options: [
-          { label: '全宽', value: 'full' },
+          { label: '比例宽度', value: 'full' },
           { label: '标准宽度', value: 'standard' }
         ] },
         { key: 'backgroundColorOption', label: '背景色选项', type: 'text', value: 'default', options: [
@@ -430,7 +430,7 @@ export const cardComponents: ComponentDefinition[] = [
         { key: 'title', label: '标题', type: 'text', value: '' },
         { key: 'subtitle', label: '副标题', type: 'text', value: '' },
         { key: 'widthOption', label: '宽度选项', type: 'text', value: 'full', options: [
-          { label: '全宽', value: 'full' },
+          { label: '比例宽度', value: 'full' },
           { label: '标准宽度', value: 'standard' }
         ] },
         { key: 'backgroundColorOption', label: '背景色选项', type: 'text', value: 'default', options: [
@@ -486,7 +486,7 @@ export const cardComponents: ComponentDefinition[] = [
         { key: 'title', label: '标题', type: 'text', value: '' },
         { key: 'subtitle', label: '副标题', type: 'text', value: '' },
         { key: 'widthOption', label: '宽度选项', type: 'text', value: 'full', options: [
-          { label: '全宽', value: 'full' },
+          { label: '比例宽度', value: 'full' },
           { label: '标准宽度', value: 'standard' }
         ] },
         { key: 'backgroundColorOption', label: '背景色选项', type: 'text', value: 'default', options: [

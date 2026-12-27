@@ -26,7 +26,7 @@ const ImageTextHorizontalEditor: React.FC<ImageTextHorizontalEditorProps> = ({
   return (
     <div className="mb-6 bg-theme-surface p-4 rounded-lg border border-theme-divider space-y-4">
       <div className="flex items-center gap-2">
-        <MoveHorizontal className="w-4 h-4 text-tech-accent" />
+        <MoveHorizontal className="w-4 h-4 text-theme-accent" />
         <div>
           <h4 className="font-medium text-theme-textPrimary">图片宽度</h4>
           <p className="text-xs text-theme-textSecondary">拖动调整左右结构中图片列的宽度占比，默认填满该列。</p>
@@ -46,7 +46,7 @@ const ImageTextHorizontalEditor: React.FC<ImageTextHorizontalEditorProps> = ({
           value={widthPercent}
           onChange={(e) => handleChange(Number(e.target.value))}
           className="w-full"
-          style={{ accentColor: 'var(--color-accent, #06B6D4)' }}
+          style={{ accentColor: 'var(--color-accent)' }}
         />
         <div className="bg-theme-surfaceAlt border border-theme-divider rounded-lg p-3">
           <div className="h-10 flex items-center justify-center">
@@ -56,7 +56,7 @@ const ImageTextHorizontalEditor: React.FC<ImageTextHorizontalEditorProps> = ({
                 style={{
                   width: `${widthPercent}%`,
                   maxWidth: '100%',
-                  backgroundColor: 'var(--color-accent, #06B6D4)',
+                  backgroundColor: 'var(--color-accent)',
                   opacity: 0.45,
                   transition: 'width 150ms ease'
                 }}
