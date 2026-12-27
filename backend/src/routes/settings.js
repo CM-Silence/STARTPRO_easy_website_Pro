@@ -176,7 +176,7 @@ router.get('/', async (req, res) => {
   try {
     const lang = resolveLang(req.query.lang)
     const [settings] = await db.execute(
-      'SELECT setting_key, setting_value, setting_type, lang FROM settings'
+      "SELECT setting_key, setting_value, setting_type, lang FROM settings WHERE lang IN ('zh', ?)", [lang]
     )
 
     const parse = (setting) => {
@@ -220,16 +220,17 @@ router.get('/', async (req, res) => {
     if (req.query.withSync === '1') {
       try {
         const targets = await getTargetLangs()
-        const missing = []
+        let missing = []
         if (targets.length) {
-          const ph = LOCALIZED_SETTINGS.map(() => '?').join(',')
-          for (const l of targets) {
-            const [[row]] = await db.execute(
-              `SELECT COUNT(DISTINCT setting_key) AS c FROM settings WHERE lang = ? AND setting_key IN (${ph})`,
-              [l, ...LOCALIZED_SETTINGS]
-            )
-            if (row.c < LOCALIZED_SETTINGS.length) missing.push(l)
-          }
+          const keys = LOCALIZED_SETTINGS.map(() => '?').join(',')
+          const languages = targets.map(() => '?').join(',')
+          const [counts] = await db.execute(
+            `SELECT lang, COUNT(DISTINCT setting_key) AS translated FROM settings
+             WHERE lang IN (${languages}) AND setting_key IN (${keys}) GROUP BY lang`,
+            [...targets, ...LOCALIZED_SETTINGS]
+          )
+          const translated = new Map(counts.map(row => [row.lang.toLowerCase(), Number(row.translated)]))
+          missing = targets.filter(lang => (translated.get(lang.toLowerCase()) || 0) < LOCALIZED_SETTINGS.length)
         }
         return res.json({ success: true, data: settingsObject, syncStatus: { missing, synced: missing.length === 0 } })
       } catch (e) {

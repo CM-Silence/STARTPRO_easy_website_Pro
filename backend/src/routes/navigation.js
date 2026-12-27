@@ -7,6 +7,7 @@ const {
   logActivity 
 } = require('../middleware/auth')
 const { resolveLang } = require('../utils/resolveLang')
+const withTransaction = require('../utils/withTransaction')
 const { computeMissing } = require('../utils/syncStatus')
 
 // 获取所有导航项目（公开接口）
@@ -21,18 +22,17 @@ router.get('/', async (req, res) => {
       ORDER BY sort_order ASC, id ASC
     `, [lang])
 
-    // 构建层次结构
-    const buildTree = (items, parentId = null) => {
-      return items
-        .filter(item => item.parent_id === parentId)
-        .map(item => {
-          const children = buildTree(items, item.id);
-          // 只在有子项时才添加children属性
-          return children.length > 0 ? { ...item, children } : { ...item };
-        })
+    // Rows arrive in display order. Inactive/missing parent branches stay hidden.
+    const byId = new Map(navItems.map((item) => [item.id, item]))
+    const navigationTree = []
+    for (const item of navItems) {
+      if (item.parent_id === null) {
+        navigationTree.push(item)
+      } else {
+        const parent = byId.get(item.parent_id)
+        if (parent) (parent.children ??= []).push(item)
+      }
     }
-
-    const navigationTree = buildTree(navItems)
 
     res.json({
       success: true,
@@ -204,7 +204,7 @@ router.put('/:id',
 
       // 检查导航项目是否存在
       const [existingItems] = await db.execute(
-        'SELECT id FROM navigation WHERE id = ?',
+        'SELECT id, lang FROM navigation WHERE id = ?',
         [id]
       )
 
@@ -213,23 +213,6 @@ router.put('/:id',
           success: false,
           message: '导航项目不存在'
         })
-      }
-
-      // 如果更新父级ID，验证父级是否存在且不是自己
-      if (req.body.parent_id !== undefined) {
-        if (req.body.parent_id && req.body.parent_id !== id) {
-          const [parentItems] = await db.execute(
-            'SELECT id FROM navigation WHERE id = ?',
-            [req.body.parent_id]
-          )
-
-          if (parentItems.length === 0) {
-            return res.status(400).json({
-              success: false,
-              message: '父级导航项目不存在'
-            })
-          }
-        }
       }
 
       // 构建更新字段
@@ -256,10 +239,30 @@ router.put('/:id',
 
       // 执行更新
       values.push(id)
-      await db.execute(
-        `UPDATE navigation SET ${updates.join(', ')}, is_synced = 0, updated_at = NOW() WHERE id = ?`,
-        values
-      )
+      const sql = `UPDATE navigation SET ${updates.join(', ')}, is_synced = 0, updated_at = NOW() WHERE id = ?`
+      if (req.body.parent_id) {
+        const moved = await withTransaction(async (connection) => {
+          // Serialize concurrent moves in this language before checking the ancestor chain.
+          const [rows] = await connection.execute(
+            'SELECT id, parent_id FROM navigation WHERE lang = ? ORDER BY id FOR UPDATE',
+            [existingItems[0].lang]
+          )
+          const parents = new Map(rows.map((row) => [row.id, row.parent_id]))
+          const visited = new Set([Number(id)])
+          let ancestor = Number(req.body.parent_id)
+          if (!parents.has(Number(id)) || !parents.has(ancestor)) return false
+          while (ancestor != null) {
+            if (visited.has(ancestor)) return false
+            visited.add(ancestor)
+            ancestor = parents.get(ancestor)
+          }
+          await connection.execute(sql, values)
+          return true
+        })
+        if (!moved) return res.status(400).json({ success: false, message: '父级导航无效或会形成循环' })
+      } else {
+        await db.execute(sql, values)
+      }
 
       res.json({
         success: true,

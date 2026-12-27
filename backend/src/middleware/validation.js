@@ -56,6 +56,9 @@ const pageSchemas = {
     meta_description: Joi.string().max(500).optional().allow(''),
     published: Joi.boolean().default(false),
     sort_order: Joi.number().integer().min(0).default(0),
+    tags: Joi.array().single().items(
+      Joi.number().integer().positive(), Joi.string().pattern(/^tag_[1-9]\d*$/)
+    ),
     category: Joi.string().valid('general', 'product', 'about', 'news', 'help', 'legal').default('general'),
     lang: Joi.string().optional(),
     template_data: Joi.alternatives([
@@ -192,7 +195,6 @@ const settingsSchemas = {
     page_transition: Joi.string().valid('fade', 'slide', 'none').optional(),
     transition_main_title: Joi.string().max(200).optional().allow('', null),
     transition_subtitle: Joi.string().max(200).optional().allow('', null),
-    docs_default_theme: Joi.string().valid('light', 'dark').optional(),
     smooth_scroll: Joi.string().valid('on', 'off').optional(),
     smooth_scroll_duration: Joi.string().optional().allow(''),
     custom_theme: Joi.object({

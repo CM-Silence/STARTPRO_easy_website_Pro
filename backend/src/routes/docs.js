@@ -12,6 +12,8 @@ const {
 const { resolveLang } = require('../utils/resolveLang')
 const { computeMissing } = require('../utils/syncStatus')
 
+const { authenticateContentRead, canReadDrafts } = require('../middleware/contentVisibility')
+
 const normalizeSlug = (slug) => {
   if (!slug || typeof slug !== 'string') return ''
   return slug.trim().replace(/^\/+|\/+$/g, '').toLowerCase()
@@ -35,13 +37,13 @@ const buildTree = (flatDocs) => {
 }
 
 // Tree for both admin/public
-router.get('/tree', async (req, res) => {
+router.get('/tree', authenticateContentRead, async (req, res) => {
   try {
     const lang = resolveLang(req.query.lang)
     const [docs] = await db.execute(
       `SELECT id, title, slug, parent_id, sort_order, status, type, is_synced
        FROM docs
-       WHERE lang = ?
+       WHERE lang = ?${canReadDrafts(req) ? '' : " AND status = 'published'"}
        ORDER BY parent_id ASC, sort_order ASC, id ASC`,
       [lang]
     )
@@ -164,18 +166,12 @@ router.get(
       const [docs] = await db.execute(
         `SELECT id, title, slug, parent_id, sort_order, status, type, content_format, content, summary, cover, published_at, created_at, updated_at
          FROM docs
-         WHERE slug = ? AND lang = ?
+         WHERE slug = ? AND lang = ? AND status = 'published' AND type <> 'folder'
          LIMIT 1`,
         [slugPath, lang]
       )
 
-      if (!docs.length || docs[0].status !== 'published') {
-        return res.status(404).json({ success: false, message: '文档不存在' })
-      }
-
-      if (docs[0].type === 'folder') {
-        return res.status(404).json({ success: false, message: '文档不存在' })
-      }
+      if (!docs.length) return res.status(404).json({ success: false, message: '文档不存在' })
 
       // 记录前台浏览日志（不影响主流程）
       try {

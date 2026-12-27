@@ -7,6 +7,10 @@ const {
   logActivity
 } = require('../middleware/auth')
 
+const { authenticateContentRead, canReadDrafts } = require('../middleware/contentVisibility')
+const { normalizeTagIds, replacePageTags } = require('../utils/pageTags')
+const withTransaction = require('../utils/withTransaction')
+
 // 获取所有标签
 router.get('/', async (req, res) => {
   try {
@@ -188,7 +192,7 @@ router.delete('/:id',
 )
 
 // 获取页面的所有标签
-router.get('/page/:pageId', async (req, res) => {
+router.get('/page/:pageId', authenticateContentRead, async (req, res) => {
   try {
     const { pageId } = req.params
 
@@ -196,7 +200,8 @@ router.get('/page/:pageId', async (req, res) => {
       SELECT t.*
       FROM tags t
       INNER JOIN page_tags pt ON t.id = pt.tag_id
-      WHERE pt.page_id = ?
+      JOIN pages p ON p.id = pt.page_id
+      WHERE pt.page_id = ?${canReadDrafts(req) ? '' : ' AND p.published = 1'}
       ORDER BY t.name ASC
     `, [pageId])
 
@@ -222,30 +227,15 @@ router.post('/page/:pageId',
       const { pageId } = req.params
       const { tagIds } = req.body
 
-      // 检查页面是否存在
-      const [existingPages] = await db.execute(
-        'SELECT id FROM pages WHERE id = ?',
-        [pageId]
-      )
-
-      if (existingPages.length === 0) {
-        return res.status(404).json({
-          success: false,
-          message: '页面不存在'
-        })
-      }
-
-      // 删除原有的标签关联
-      await db.execute('DELETE FROM page_tags WHERE page_id = ?', [pageId])
-
-      // 添加新的标签关联
-      if (Array.isArray(tagIds) && tagIds.length > 0) {
-        const values = tagIds.map(tagId => [pageId, tagId])
-        await db.execute(
-          'INSERT INTO page_tags (page_id, tag_id) VALUES ?',
-          [values]
-        )
-      }
+      const ids = Array.isArray(tagIds) ? normalizeTagIds(tagIds) : null
+      if (!ids) return res.status(400).json({ success: false, message: '请提供有效的标签列表' })
+      const found = await withTransaction(async (connection) => {
+        const [pages] = await connection.execute('SELECT id FROM pages WHERE id = ? FOR UPDATE', [pageId])
+        if (!pages.length) return false
+        await replacePageTags(connection, pageId, ids)
+        return true
+      })
+      if (!found) return res.status(404).json({ success: false, message: '页面不存在' })
 
       res.json({
         success: true,

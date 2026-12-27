@@ -326,23 +326,8 @@ export default function AdminPagesPage() {
   const handleSaveTags = async (selectedTagIds: string[]) => {
     if (!editingTagsForPageId) return
 
-    const currentPageData = pages.find(p => p.id === editingTagsForPageId)
-    if (!currentPageData) return
-
     try {
-      const response = await pagesApi.update(editingTagsForPageId, {
-        tags: selectedTagIds,
-        title: currentPageData.title,
-        slug: currentPageData.slug,
-        content: currentPageData.content || '',
-        excerpt: currentPageData.excerpt || '',
-        featured_image: currentPageData.featured_image || '',
-        meta_title: currentPageData.meta_title || '',
-        meta_description: currentPageData.meta_description || '',
-        published: currentPageData.published,
-        sort_order: currentPageData.sort_order || 0,
-        show_updated_date: currentPageData.show_updated_date || false
-      })
+      const response = await pagesApi.update(editingTagsForPageId, { tags: selectedTagIds })
       if (response.success) {
         toast.success('标签更新成功')
         fetchPages()
@@ -364,10 +349,10 @@ export default function AdminPagesPage() {
         {/* 页面头部 */}
         <div className="flex flex-col md:flex-row md:items-center md:justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
+            <h1 className="text-2xl font-bold text-theme-text">
               页面管理
             </h1>
-            <p className="text-gray-600 dark:text-gray-400 mt-1">
+            <p className="text-theme-textSecondary mt-1">
               管理并编辑网站的所有页面内容
             </p>
           </div>
@@ -395,18 +380,18 @@ export default function AdminPagesPage() {
         </div>
 
         {/* 搜索和筛选 */}
-        <div className="bg-white dark:bg-tech-light rounded-lg border border-gray-200 dark:border-gray-700 p-6">
+        <div className="bg-theme-surface rounded-lg border border-theme-divider p-6">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-4 lg:space-y-0 lg:space-x-4">
             {/* 搜索 */}
             <form onSubmit={handleSearch} className="flex-1 max-w-md">
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-theme-textMuted w-4 h-4" />
                 <input
                   type="text"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   placeholder="搜索页面标题或内容..."
-                  className="pl-10 pr-4 py-2 w-full border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-tech-dark text-gray-900 dark:text-white placeholder-gray-500 focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+                  className="pl-10 pr-4 py-2 w-full border border-theme-border rounded-lg bg-theme-surface text-theme-text placeholder:text-theme-textMuted focus:ring-2 focus:ring-theme-accent focus:border-transparent"
                 />
               </div>
             </form>
@@ -414,11 +399,11 @@ export default function AdminPagesPage() {
             {/* 过滤器 */}
             <div className="flex items-center space-x-4">
               <div className="flex items-center space-x-2">
-                <Filter className="w-4 h-4 text-gray-500" />
+                <Filter className="w-4 h-4 text-theme-textSecondary" />
                 <select
                   value={filter}
                   onChange={(e) => setFilter(e.target.value as any)}
-                  className="border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-tech-dark text-gray-900 dark:text-white px-3 py-2 text-sm focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+                  className="border border-theme-border rounded-lg bg-theme-surface text-theme-text px-3 py-2 text-sm focus:ring-2 focus:ring-theme-accent focus:border-transparent"
                 >
                   <option value="all">全部页面</option>
                   <option value="published">已发布</option>
@@ -427,24 +412,24 @@ export default function AdminPagesPage() {
               </div>
 
               <div className="flex items-center space-x-2">
-                <span className="text-sm text-gray-700 dark:text-gray-300">语言</span>
+                <span className="text-sm text-theme-text">语言</span>
                 <LanguageSelect
                   value={lang}
                   includeDisabled
                   onChange={(code) => { setLang(code); setCurrentPage(1) }}
-                  className="border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-tech-dark text-gray-900 dark:text-white px-3 py-2 text-sm focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+                  className="border border-theme-border rounded-lg bg-theme-surface text-theme-text px-3 py-2 text-sm focus:ring-2 focus:ring-theme-accent focus:border-transparent"
                 />
               </div>
 
               <div className="flex items-center space-x-2">
-                <span className="text-sm text-gray-700 dark:text-gray-300">排序</span>
+                <span className="text-sm text-theme-text">排序</span>
                 <select
                   value={sortOrder}
                   onChange={(e) => {
                     setSortOrder(e.target.value as 'asc' | 'desc')
                     setCurrentPage(1)
                   }}
-                  className="border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-tech-dark text-gray-900 dark:text-white px-3 py-2 text-sm focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+                  className="border border-theme-border rounded-lg bg-theme-surface text-theme-text px-3 py-2 text-sm focus:ring-2 focus:ring-theme-accent focus:border-transparent"
                 >
                   <option value="desc">创建时间（新 → 旧）</option>
                   <option value="asc">创建时间（旧 → 新）</option>
@@ -455,11 +440,11 @@ export default function AdminPagesPage() {
                 <button
                   type="button"
                   onClick={() => setIsTagFilterModalOpen(true)}
-                  className="border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-tech-dark text-gray-900 dark:text-white px-3 py-2 text-sm focus:ring-2 focus:ring-tech-accent focus:border-transparent flex items-center"
+                  className="border border-theme-border rounded-lg bg-theme-surface text-theme-text px-3 py-2 text-sm focus:ring-2 focus:ring-theme-accent focus:border-transparent flex items-center"
                 >
                   <span className="mr-2">标签筛选</span>
                   {selectedTagFilters.length > 0 && (
-                    <span className="bg-tech-accent text-white rounded-full w-5 h-5 flex items-center justify-center text-xs">
+                    <span className="bg-semantic-cta-primary text-semantic-cta-text rounded-full w-5 h-5 flex items-center justify-center text-xs">
                       {selectedTagFilters.length}
                     </span>
                   )}
@@ -467,7 +452,7 @@ export default function AdminPagesPage() {
               </div>
 
               <div className="flex items-center space-x-2">
-                <span className="text-sm text-gray-700 dark:text-gray-300">每页</span>
+                <span className="text-sm text-theme-text">每页</span>
                 <select
                   value={pageSize}
                   onChange={(e) => {
@@ -475,7 +460,7 @@ export default function AdminPagesPage() {
                     setPageSize(newPageSize)
                     setCurrentPage(1)
                   }}
-                  className="border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-tech-dark text-gray-900 dark:text-white px-3 py-2 text-sm focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+                  className="border border-theme-border rounded-lg bg-theme-surface text-theme-text px-3 py-2 text-sm focus:ring-2 focus:ring-theme-accent focus:border-transparent"
                 >
                   <option value="100">100 条</option>
                   <option value="300">300 条</option>
@@ -487,36 +472,36 @@ export default function AdminPagesPage() {
         </div>
 
         {/* 页面列表 */}
-        <div className="bg-white dark:bg-tech-light rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
+        <div className="bg-theme-surface rounded-lg border border-theme-divider overflow-hidden">
           {selectedIds.length > 0 && (
-            <div className="flex flex-wrap items-center gap-3 border-b border-gray-200 dark:border-gray-700 bg-violet-50 dark:bg-violet-900/20 px-6 py-3">
-              <span className="text-sm text-gray-700 dark:text-gray-300">已选 {selectedIds.length} 项</span>
+            <div className="flex flex-wrap items-center gap-3 border-b border-theme-divider bg-theme-surfaceAlt px-6 py-3">
+              <span className="text-sm text-theme-text">已选 {selectedIds.length} 项</span>
               {lang === 'zh' && (
                 <button
                   onClick={() => { setSyncIds(selectedIds); setSyncOpen(true); }}
-                  className="inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-lg bg-violet-100 text-violet-700 hover:bg-violet-200 transition-colors"
+                  className="inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-lg bg-semantic-tagBg text-semantic-tagText hover:shadow-sm transition-shadow"
                 >
                   <Sparkles className="w-4 h-4 mr-1" />批量 AI 同步
                 </button>
               )}
-              <button onClick={handleBatchDelete} className="inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-lg bg-rose-100 text-rose-700 hover:bg-rose-200 transition-colors">
+              <button onClick={handleBatchDelete} className="inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-lg bg-theme-surfaceAlt text-theme-error hover:bg-theme-surface transition-colors">
                 <Trash2 className="w-4 h-4 mr-1" />批量删除
               </button>
-              <button onClick={clearSelection} className="px-3 py-1.5 text-xs text-gray-500 hover:text-gray-700">取消选择</button>
+              <button onClick={clearSelection} className="px-3 py-1.5 text-xs text-theme-textSecondary hover:text-theme-text">取消选择</button>
             </div>
           )}
           <AiSyncModal open={syncOpen} onClose={() => setSyncOpen(false)} type="page" ids={syncIds} onDone={() => { clearSelection(); fetchPages(); }} />
           {isLoading ? (
             <div className="flex items-center justify-center h-64">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-tech-accent"></div>
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-theme-accent"></div>
             </div>
           ) : pages.length === 0 ? (
             <div className="text-center py-12">
-              <FileText className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
+              <FileText className="w-12 h-12 text-theme-textMuted mx-auto mb-4" />
+              <h3 className="text-lg font-medium text-theme-text mb-2">
                 暂无页面
               </h3>
-              <p className="text-gray-600 dark:text-gray-400 mb-6">
+              <p className="text-theme-textSecondary mb-6">
                 开始创建你的第一个页面吧
               </p>
               <Link
@@ -530,8 +515,8 @@ export default function AdminPagesPage() {
           ) : (
             <>
               {/* 表头 */}
-              <div className="bg-gray-50 dark:bg-gray-700/50 px-6 py-3">
-                <div className={`hidden md:grid ${gridCls} gap-4 text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider`}>
+              <div className="bg-theme-surfaceAlt px-6 py-3">
+                <div className={`hidden md:grid ${gridCls} gap-4 text-xs font-medium text-theme-textSecondary uppercase tracking-wider`}>
                   <div>
                     <input type="checkbox" checked={pages.length > 0 && selectedIds.length === pages.length} onChange={toggleSelectAll} className="rounded" />
                   </div>
@@ -543,13 +528,13 @@ export default function AdminPagesPage() {
                   {lang === 'zh' && <div>同步状态</div>}
                   <div className="text-left">操作</div>
                 </div>
-                <div className="md:hidden text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                <div className="md:hidden text-xs font-medium text-theme-textSecondary uppercase tracking-wider">
                   页面列表
                 </div>
               </div>
 
               {/* 表格内容 */}
-              <div className="divide-y divide-gray-200 dark:divide-gray-700">
+              <div className="divide-y divide-theme-divider">
                 {pages.map((page, index) => {
                   const pagePath = buildPagePath(page)
                   return (
@@ -558,7 +543,7 @@ export default function AdminPagesPage() {
                       initial={{ opacity: 0, y: 20 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ delay: index * 0.05 }}
-                      className="px-6 py-4 hover:bg-gray-200/50 transition-colors"
+                      className="px-6 py-4 hover:bg-theme-surfaceAlt/50 transition-colors"
                     >
                       <div className={`grid gap-4 items-start md:items-center ${gridCls}`}>
                         {/* 选择 */}
@@ -569,18 +554,18 @@ export default function AdminPagesPage() {
                         <div className="min-w-0 overflow-hidden">
                           <div className="flex items-start space-x-3 min-w-0">
                             <div className="flex-shrink-0">
-                              <FileText className="w-5 h-5 text-gray-400" />
+                              <FileText className="w-5 h-5 text-theme-textMuted" />
                             </div>
                             <div className="min-w-0 flex-1">
-                              <h3 className="text-sm font-medium text-gray-900 dark:text-white truncate" title={page.title}>
+                              <h3 className="text-sm font-medium text-theme-text truncate" title={page.title}>
                                 {page.title}
                               </h3>
-                              <div className="mt-1 flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
+                              <div className="mt-1 flex items-center gap-1.5 text-xs text-theme-textSecondary">
                                 <Link
                                   href={pagePath || '#'}
                                   target="_blank"
                                   title={pagePath || '未设置路径'}
-                                  className="inline-flex items-center space-x-1 text-tech-accent hover:text-tech-accent-dark truncate min-w-0"
+                                  className="inline-flex items-center space-x-1 text-theme-accent hover:text-theme-text truncate min-w-0"
                                 >
                                   <LinkIcon className="w-3 h-3 flex-shrink-0" />
                                   <span className="truncate max-w-[8rem] md:max-w-[11rem] lg:max-w-[15rem]">
@@ -592,7 +577,7 @@ export default function AdminPagesPage() {
                                   onClick={() => copyPageLink(page)}
                                   disabled={!pagePath}
                                   title="复制链接"
-                                  className="p-1 rounded-md text-gray-400 dark:text-gray-500 hover:text-tech-accent hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                  className="p-1 rounded-md text-theme-textMuted hover:text-theme-accent hover:bg-theme-surfaceAlt transition-colors disabled:cursor-not-allowed disabled:bg-theme-surfaceAlt disabled:text-theme-textMuted"
                                 >
                                   <Copy className="w-3.5 h-3.5" />
                                 </button>
@@ -606,8 +591,8 @@ export default function AdminPagesPage() {
                           <span
                             className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
                               page.published
-                                ? 'bg-green-100 text-green-800'
-                                : 'bg-yellow-100 text-yellow-800'
+                                ? 'bg-theme-surfaceAlt text-theme-success'
+                                : 'bg-theme-surfaceAlt text-theme-warning'
                             }`}
                           >
                             {page.published ? '已发布' : '草稿'}
@@ -625,14 +610,14 @@ export default function AdminPagesPage() {
                                   return ''
                                 })()
                                 return (
-                                  <div key={ti} className="truncate max-w-[8rem] text-xs text-gray-600 dark:text-gray-400" title={name}>
+                                  <div key={ti} className="truncate max-w-[8rem] text-xs text-theme-textSecondary" title={name}>
                                     {name}
                                   </div>
                                 )
                               })}
                               {page.tags.length > 3 && (
                                 <div
-                                  className="truncate max-w-[8rem] text-xs text-gray-400 dark:text-gray-500"
+                                  className="truncate max-w-[8rem] text-xs text-theme-textMuted"
                                   title={(page.tags as any[]).slice(3).map((t) => {
                                     if (typeof t === 'string') return t.replace(/^tag_/, '')
                                     if (t && typeof t === 'object' && 'name' in t) return (t as any).name.replace(/^tag_/, '')
@@ -655,7 +640,7 @@ export default function AdminPagesPage() {
                               setEditingTagsForPageId(page.id)
                               setIsTagModalOpen(true)
                             }}
-                            className="p-1 text-tech-accent hover:text-tech-accent-dark bg-tech-accent/10 hover:bg-tech-accent/20 rounded transition-colors"
+                            className="p-1 text-theme-accent hover:text-theme-text bg-theme-surfaceAlt hover:bg-theme-surface rounded transition-colors"
                             title="编辑标签"
                           >
                             <Plus className="w-3.5 h-3.5" />
@@ -665,8 +650,8 @@ export default function AdminPagesPage() {
                         {/* 创建人 */}
                         <div>
                           <div className="flex items-center space-x-2">
-                            <User className="w-4 h-4 text-gray-400" />
-                            <span className="text-sm text-gray-600 dark:text-gray-400">
+                            <User className="w-4 h-4 text-theme-textMuted" />
+                            <span className="text-sm text-theme-textSecondary">
                               {(page as any).created_by_name || '未知'}
                             </span>
                           </div>
@@ -675,8 +660,8 @@ export default function AdminPagesPage() {
                         {/* 更新时间 */}
                         <div>
                           <div className="flex items-center space-x-2">
-                            <Clock className="w-4 h-4 text-gray-400" />
-                            <span className="text-sm text-gray-600 dark:text-gray-400">
+                            <Clock className="w-4 h-4 text-theme-textMuted" />
+                            <span className="text-sm text-theme-textSecondary">
                               {formatDateTime(page.updated_at)}
                             </span>
                           </div>
@@ -695,7 +680,7 @@ export default function AdminPagesPage() {
                                 href={(page as any).lang && (page as any).lang !== 'zh' ? `/${(page as any).lang}/pages/${page.slug}` : `/pages/${page.slug}`}
                                 target="_blank"
                                 title="预览"
-                                className="p-2 rounded-lg text-emerald-600 hover:bg-emerald-100 transition-colors"
+                                className="p-2 rounded-lg text-theme-success hover:bg-theme-surface transition-colors"
                               >
                                 <Eye className="w-4 h-4" />
                               </Link>
@@ -703,7 +688,7 @@ export default function AdminPagesPage() {
                             <Link
                               href={`/admin/pages/${page.id}/edit-published-visual`}
                               title="可视化编辑"
-                              className="p-2 rounded-lg text-indigo-600 hover:bg-indigo-100 transition-colors"
+                              className="p-2 rounded-lg text-theme-secondary hover:bg-theme-surface transition-colors"
                             >
                               <ExternalLink className="w-4 h-4" />
                             </Link>
@@ -712,7 +697,7 @@ export default function AdminPagesPage() {
                               <button
                                 onClick={() => { setSyncIds([String(page.id)]); setSyncOpen(true); }}
                                 title="AI 同步"
-                                className="p-2 rounded-lg text-violet-600 hover:bg-violet-100 transition-colors"
+                                className="p-2 rounded-lg text-theme-accent hover:bg-theme-surface transition-colors"
                               >
                                 <Sparkles className="w-4 h-4" />
                               </button>
@@ -721,7 +706,7 @@ export default function AdminPagesPage() {
                             <button
                               onClick={() => handleDelete(page.id)}
                               title="删除"
-                              className="p-2 rounded-lg text-rose-600 hover:bg-rose-100 transition-colors"
+                              className="p-2 rounded-lg text-theme-error hover:bg-theme-surface transition-colors"
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>
@@ -739,7 +724,7 @@ export default function AdminPagesPage() {
         {/* 分页 */}
         {totalPages > 1 && (
           <div className="flex items-center justify-between">
-            <div className="text-sm text-gray-600 dark:text-gray-400">
+            <div className="text-sm text-theme-textSecondary">
               显示第 {(currentPage - 1) * pageSize + 1} 条到{' '}
               {Math.min(currentPage * pageSize, pages.length)} 条，共 {pages.length} 条记录
             </div>
@@ -748,19 +733,19 @@ export default function AdminPagesPage() {
               <button
                 onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
                 disabled={currentPage === 1}
-                className="px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-tech-dark text-gray-700 dark:text-gray-300 hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-3 py-2 text-sm border border-theme-border rounded-lg bg-theme-surface text-theme-text hover:bg-theme-surfaceAlt disabled:cursor-not-allowed disabled:bg-theme-surfaceAlt disabled:text-theme-textMuted"
               >
                 上一页
               </button>
               
-              <span className="px-3 py-2 text-sm text-gray-700 dark:text-gray-300">
+              <span className="px-3 py-2 text-sm text-theme-text">
                 {currentPage} / {totalPages}
               </span>
               
               <button
                 onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
                 disabled={currentPage === totalPages}
-                className="px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-tech-dark text-gray-700 dark:text-gray-300 hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-3 py-2 text-sm border border-theme-border rounded-lg bg-theme-surface text-theme-text hover:bg-theme-surfaceAlt disabled:cursor-not-allowed disabled:bg-theme-surfaceAlt disabled:text-theme-textMuted"
               >
                 下一页
               </button>
@@ -778,25 +763,25 @@ export default function AdminPagesPage() {
       />
 
       {isTagManagerOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify中心 bg-black/40 px-4">
-          <div className="bg-white dark:bg-tech-light rounded-xl shadow-2xl max-w-3xl w-full border border-gray-200 dark:border-gray-700">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+        <div className="fixed inset-0 z-50 flex items-center justify中心 bg-theme-shadow/40 px-4">
+          <div className="bg-theme-surface rounded-xl shadow-2xl max-w-3xl w-full border border-theme-divider">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-theme-divider">
               <div>
-                <h2 className="text-lg font-semibold text-gray-900 dark:text-white">标签管理</h2>
-                <p className="text-sm text-gray-500 dark:text-gray-400">创建和删除页面标签</p>
+                <h2 className="text-lg font-semibold text-theme-text">标签管理</h2>
+                <p className="text-sm text-theme-textSecondary">创建和删除页面标签</p>
               </div>
               <button
                 onClick={() => setIsTagManagerOpen(false)}
-                className="p-2 rounded-full hover:bg-gray-200"
+                className="p-2 rounded-full hover:bg-theme-surfaceAlt"
               >
-                <X className="w-5 h-5 text-gray-500" />
+                <X className="w-5 h-5 text-theme-textSecondary" />
               </button>
             </div>
 
             <div className="px-6 py-4 space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-[2fr_2fr_auto] gap-3 items-end">
                 <div>
-                  <label className="block text-sm text-gray-600 dark:text-gray-300 mb-1">标签名称</label>
+                  <label className="block text-sm text-theme-textSecondary mb-1">标签名称</label>
                   <input
                     type="text"
                     value={newTagName}
@@ -810,17 +795,17 @@ export default function AdminPagesPage() {
                           .replace(/[^a-z0-9-_]/g, '')
                       )
                     }}
-                    className="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-tech-dark text-gray-900 dark:text-white"
+                    className="w-full px-3 py-2 rounded-lg border border-theme-border bg-theme-surface text-theme-text"
                     placeholder="例如：行业资讯"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm text-gray-600 dark:text-gray-300 mb-1">标签别名（slug）</label>
+                  <label className="block text-sm text-theme-textSecondary mb-1">标签别名（slug）</label>
                   <input
                     type="text"
                     value={newTagSlug}
                     onChange={(e) => setNewTagSlug(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-tech-dark text-gray-900 dark:text-white"
+                    className="w-full px-3 py-2 rounded-lg border border-theme-border bg-theme-surface text-theme-text"
                     placeholder="例如：industry-news"
                   />
                 </div>
@@ -851,7 +836,7 @@ export default function AdminPagesPage() {
                         setIsSavingTag(false)
                       }
                     }}
-                    className="w-full inline-flex items-center justify-center px-4 py-2 rounded-lg bg-tech-accent text-white hover:bg-tech-secondary transition-colors disabled:opacity-50"
+                    className="w-full inline-flex items-center justify-center px-4 py-2 rounded-lg bg-semantic-cta-primary text-semantic-cta-text hover:shadow-md transition-shadow disabled:cursor-not-allowed disabled:bg-theme-surfaceAlt disabled:text-theme-textMuted"
                   >
                     <Plus className="w-4 h-4 mr-1" />
                     {isSavingTag ? '创建中...' : '创建'}
@@ -859,21 +844,21 @@ export default function AdminPagesPage() {
                 </div>
               </div>
 
-              <div className="bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 max-h-80 overflow-y-auto divide-y divide-gray-200 dark:divide-gray-700">
+              <div className="bg-theme-surfaceAlt rounded-lg border border-theme-divider max-h-80 overflow-y-auto divide-y divide-theme-divider">
                 {tags.length === 0 ? (
-                  <div className="p-6 text-center text-gray-500 dark:text-gray-400">暂无标签</div>
+                  <div className="p-6 text-center text-theme-textSecondary">暂无标签</div>
                 ) : (
                   tags.map((tag) => (
                     <div key={tag.id} className="px-4 py-3 flex items-center justify-between">
                       <div>
-                        <div className="text-sm font-medium text-gray-900 dark:text-white">{tag.name}</div>
-                        <div className="text-xs text-gray-500 dark:text-gray-400 break-all">
+                        <div className="text-sm font-medium text-theme-text">{tag.name}</div>
+                        <div className="text-xs text-theme-textSecondary break-all">
                           Slug: {tag.id || (tag as any).slug || ''}
                         </div>
                       </div>
                       <button
                         onClick={() => handleDeleteTag(tag.id)}
-                        className="inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 transition-colors"
+                        className="inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-lg bg-theme-surfaceAlt text-theme-error hover:bg-theme-surface transition-colors"
                       >
                         <Trash2 className="w-4 h-4 mr-1" />
                         删除

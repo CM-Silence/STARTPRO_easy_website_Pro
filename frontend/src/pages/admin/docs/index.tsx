@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
 import AdminLayout from '@/components/AdminLayout'
-import { docsApi, settingsApi } from '@/utils/api'
+import { docsApi } from '@/utils/api'
 import LanguageSelect from '@/components/admin/LanguageSelect'
 import AiSyncModal from '@/components/admin/AiSyncModal'
 import SyncStatusBadge from '@/components/admin/SyncStatusBadge'
@@ -30,7 +30,6 @@ export default function DocsListPage() {
   const [syncOpen, setSyncOpen] = useState(false)
   const [syncIds, setSyncIds] = useState<string[]>([])
   const [selectedIds, setSelectedIds] = useState<number[]>([])
-  const [docsDefaultTheme, setDocsDefaultTheme] = useState<'light' | 'dark'>('dark')
 
   const fetchTree = async () => {
     try {
@@ -158,17 +157,6 @@ export default function DocsListPage() {
     return node ? (node as any).syncStatus : undefined
   })()
 
-  // 读取后台配置的「前台默认主题」
-  useEffect(() => {
-    settingsApi
-      .get('zh')
-      .then((res: any) => {
-        const v = res?.data?.docs_default_theme
-        if (v === 'light' || v === 'dark') setDocsDefaultTheme(v)
-      })
-      .catch(() => {})
-  }, [])
-
   const detailTime = useMemo(() => {
     if (!selectedDoc) return null
     return {
@@ -248,15 +236,6 @@ export default function DocsListPage() {
     setSyncIds(selectedIds.map(String))
     setSyncOpen(true)
   }
-  const handleDefaultThemeChange = async (v: 'light' | 'dark') => {
-    setDocsDefaultTheme(v)
-    try {
-      await settingsApi.setByKey('docs_default_theme', v)
-      toast.success('前台默认主题已保存')
-    } catch (e) {
-      toast.error('保存失败')
-    }
-  }
 
   const handlePreview = (slug: string) => {
     if (!slug) return
@@ -279,17 +258,6 @@ export default function DocsListPage() {
             onChange={(code) => setLang(code)}
             className="theme-input text-sm rounded-lg h-10 px-3"
           />
-          <label className="flex items-center gap-2 text-sm" title="访客未手动切换时，前台文档中心默认亮/暗">
-            <span className="text-theme-textSecondary whitespace-nowrap">前台默认主题</span>
-            <select
-              value={docsDefaultTheme}
-              onChange={(e) => handleDefaultThemeChange(e.target.value as 'light' | 'dark')}
-              className="theme-input text-sm rounded-lg h-10 px-3 cursor-pointer"
-            >
-              <option value="dark">暗色</option>
-              <option value="light">亮色</option>
-            </select>
-          </label>
           {lang === 'zh' && (
             <button
               onClick={() => {
@@ -299,7 +267,7 @@ export default function DocsListPage() {
                 setSyncOpen(true)
               }}
               disabled={!selectedDoc && !selectedFolder}
-              className="inline-flex items-center px-3 py-2 rounded-md bg-violet-100 text-violet-700 hover:bg-violet-200 text-sm disabled:opacity-50"
+              className="inline-flex items-center px-3 py-2 rounded-md bg-semantic-tagBg text-semantic-tagText hover:shadow-sm text-sm disabled:cursor-not-allowed disabled:bg-theme-surfaceAlt disabled:text-theme-textMuted"
             >
               <Sparkles className="w-4 h-4 mr-1" />AI 同步
             </button>
@@ -316,7 +284,7 @@ export default function DocsListPage() {
           />
           <Link
             href={`/admin/docs/create${currentParent ? `?parent_id=${currentParent}` : ''}`}
-            className="px-3 py-2 rounded-md bg-[var(--semantic-cta-primary-bg)] text-[color:var(--semantic-cta-primary-contrast)] shadow hover:opacity-90 transition text-sm"
+            className="px-3 py-2 rounded-md bg-semantic-cta-primary text-semantic-cta-text shadow hover:shadow-md transition text-sm"
           >
             新建文档
           </Link>
@@ -362,14 +330,14 @@ export default function DocsListPage() {
             onClick={handleBatchSync}
             disabled={lang !== 'zh'}
             title={lang !== 'zh' ? '仅支持从中文同步到其它语言' : ''}
-            className="inline-flex items-center px-3 py-1.5 text-xs rounded-md bg-violet-100 text-violet-700 hover:bg-violet-200 disabled:opacity-50"
+            className="inline-flex items-center px-3 py-1.5 text-xs rounded-md bg-semantic-tagBg text-semantic-tagText hover:shadow-sm disabled:cursor-not-allowed disabled:bg-theme-surfaceAlt disabled:text-theme-textMuted"
           >
             <Languages className="w-3.5 h-3.5 mr-1" />批量 AI 翻译
           </button>
           <button
             type="button"
             onClick={handleBatchDelete}
-            className="inline-flex items-center px-3 py-1.5 text-xs rounded-md bg-red-100 text-red-700 hover:bg-red-200"
+            className="inline-flex items-center px-3 py-1.5 text-xs rounded-md bg-theme-surfaceAlt text-theme-error hover:bg-theme-surface"
           >
             <Trash2 className="w-3.5 h-3.5 mr-1" />批量删除
           </button>
@@ -398,7 +366,7 @@ export default function DocsListPage() {
 
         <div className="order-1 xl:order-2 space-y-3 min-w-0">
           {docLoading && <div className="text-theme-textSecondary text-sm">加载文档...</div>}
-          {docError && <div className="text-red-500 text-sm">{docError}</div>}
+          {docError && <div className="text-theme-error text-sm">{docError}</div>}
           {!selectedDoc && !selectedFolder && !docLoading && (
             <div className="text-theme-textSecondary text-sm">
               {searchResult ? '已选中文档，请稍候加载...' : '请选择左侧目录中的文档或目录'}
@@ -490,7 +458,7 @@ export default function DocsListPage() {
                   <button
                     type="button"
                     onClick={() => handleDelete(selectedDoc.id)}
-                    className="text-red-500 text-sm underline-offset-2 hover:underline"
+                    className="text-theme-error text-sm underline-offset-2 hover:underline"
                   >
                     删除
                   </button>

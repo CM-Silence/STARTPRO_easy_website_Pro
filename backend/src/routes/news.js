@@ -12,6 +12,8 @@ const { computeMissing } = require('../utils/syncStatus')
 
 // 归一化：date 空置 null，pinned 布尔 → 0/1
 // 归一化：date 空置 null，pinned 布尔 → 0/1；date 只接受 YYYY-MM-DD(字符串或 Date 均转成该格式)，否则置 null
+const { authenticateContentRead, canReadDrafts } = require('../middleware/contentVisibility')
+
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 const toDateStr = (v) => {
   if (!v) return null
@@ -131,7 +133,8 @@ router.get('/index', async (req, res) => {
       params.push(`%${search}%`, `%${search}%`)
     }
 
-    const [[{ total }]] = await db.execute(`SELECT COUNT(*) AS total FROM news ${where}`, params)
+    const [[{ total: matching }]] = await db.execute(`SELECT COUNT(*) AS total FROM news ${where}`, params)
+    const total = Math.max(0, matching - skip)
     const offset = (page - 1) * limit + skip
 
     const [rows] = await db.execute(
@@ -185,10 +188,10 @@ router.get('/batch', async (req, res) => {
 })
 
 // 单条
-router.get('/id/:id', async (req, res) => {
+router.get('/id/:id', authenticateContentRead, validateId, async (req, res) => {
   try {
     const [rows] = await db.execute(
-      'SELECT id, title, DATE_FORMAT(date, "%Y-%m-%d") AS date, summary, link, image, pinned, published, created_at, updated_at FROM news WHERE id = ?',
+      `SELECT id, title, DATE_FORMAT(date, "%Y-%m-%d") AS date, summary, link, image, pinned, published, created_at, updated_at FROM news WHERE id = ?${canReadDrafts(req) ? '' : ' AND published = 1'}`,
       [req.params.id]
     )
     if (rows.length === 0) {
