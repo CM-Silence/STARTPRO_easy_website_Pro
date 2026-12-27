@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect, useRef } from 'react'
 import { TemplateComponent } from '@/types/templates'
 
 export const VideoPlayerPreview: React.FC<{ component: TemplateComponent }> = ({ component }) => {
@@ -15,6 +15,25 @@ export const VideoPlayerPreview: React.FC<{ component: TemplateComponent }> = ({
     backgroundColorOption = 'default'
   } = component.props || {}
 
+  const player = useRef<HTMLVideoElement>(null)
+
+  useEffect(() => {
+    const video = player.current
+    if (!video || !videoUrl || poster || autoPlay === true) return
+    // 无封面时仅在接近视口后读取首帧。原生控件随时都能直接触发播放。
+    if (!window.IntersectionObserver) {
+      video.preload = 'metadata'
+      return
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return
+      video.preload = 'metadata'
+      observer.disconnect()
+    }, { rootMargin: '128px 0px' })
+    observer.observe(video)
+    return () => observer.disconnect()
+  }, [videoUrl, poster, autoPlay])
+
   const containerClass = widthOption === 'standard' ? 'max-w-5xl mx-auto' : 'w-full'
   const shellClass =
     backgroundColorOption === 'transparent'
@@ -28,7 +47,7 @@ export const VideoPlayerPreview: React.FC<{ component: TemplateComponent }> = ({
   const renderVideo = () => {
     if (!videoUrl) {
       return (
-        <div className="aspect-video w-full bg-black/60 text-white/80 flex flex-col items-center justify-center gap-2">
+        <div className="aspect-video w-full bg-theme-surfaceAlt text-theme-textSecondary flex flex-col items-center justify-center gap-2">
           <div className="text-4xl">🎞️</div>
           <p className="text-sm">请选择要播放的视频</p>
         </div>
@@ -37,7 +56,10 @@ export const VideoPlayerPreview: React.FC<{ component: TemplateComponent }> = ({
 
     return (
       <video
-        className="block w-full aspect-video bg-black"
+        key={videoUrl}
+        ref={player}
+        preload={autoPlay === true ? 'auto' : 'none'}
+        className="block w-full aspect-video bg-theme-surfaceAlt"
         src={videoUrl}
         poster={poster || undefined}
         controls={controls !== false}

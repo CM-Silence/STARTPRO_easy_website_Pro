@@ -1,4 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react'
+import { useBannerImages } from './PageBuilder/previews/useBannerImages'
+import { BannerCaption } from './PageBuilder/previews/BannerCaption'
+import { resolveBannerHeight } from '@/lib/bannerHeight'
 
 interface Slide {
   image: string
@@ -18,7 +21,8 @@ interface BannerCarouselProps {
   interval?: number
   showIndicators?: boolean
   showArrows?: boolean
-  imageHeightMode?: 'fixed' | 'auto'
+  imageHeightMode?: 'fixed' | 'auto' | 'custom'
+  bannerHeight?: number
   className?: string
   titleColorMode?: 'default' | 'custom'
   customTitleColor?: string
@@ -35,6 +39,7 @@ const BannerCarousel: React.FC<BannerCarouselProps> = ({
   showIndicators = true,
   showArrows = true,
   imageHeightMode = 'fixed',
+  bannerHeight,
   className = '',
   titleColorMode = 'default',
   customTitleColor = '',
@@ -44,37 +49,12 @@ const BannerCarousel: React.FC<BannerCarouselProps> = ({
   customButtonColor = ''
 }) => {
   const [currentIndex, setCurrentIndex] = useState(0)
-  const [allImagesLoaded, setAllImagesLoaded] = useState(false)
   const intervalRef = useRef<NodeJS.Timeout | null>(null)
   const carouselRef = useRef<HTMLDivElement>(null)
   const goToNextSlideRef = useRef<() => void>(() => {})
   const useAutoHeight = imageHeightMode === 'auto'
-
-  // 获取文字叠加位置的CSS类
-  const getOverlayPositionClass = (position: Slide['overlayPosition']) => {
-    switch (position) {
-      case 'top-left':
-        return 'top-8 left-8 text-left'
-      case 'top-center':
-        return 'top-8 left-1/2 transform -translate-x-1/2 text-center'
-      case 'top-right':
-        return 'top-8 right-8 text-right'
-      case 'center-left':
-        return 'top-1/2 left-8 transform -translate-y-1/2 text-left'
-      case 'center':
-        return 'top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-center'
-      case 'center-right':
-        return 'top-1/2 right-8 transform -translate-y-1/2 text-right'
-      case 'bottom-left':
-        return 'bottom-8 left-8 text-left'
-      case 'bottom-center':
-        return 'bottom-8 left-1/2 transform -translate-x-1/2 text-center'
-      case 'bottom-right':
-        return 'bottom-8 right-8 text-right'
-      default:
-        return 'top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-center'
-    }
-  }
+  const renderImage = useBannerImages(slides, currentIndex, useAutoHeight)
+  const height = imageHeightMode === 'custom' ? resolveBannerHeight(bannerHeight) : undefined
 
   // 切换到指定幻灯片
   const goToSlide = useCallback((index: number) => {
@@ -126,29 +106,6 @@ const BannerCarousel: React.FC<BannerCarouselProps> = ({
     }
   }, [startAutoPlay])
 
-  // 图片预加载
-  useEffect(() => {
-    setAllImagesLoaded(false)
-    const imageUrls = slides.map(s => s.image).filter(Boolean) as string[]
-    if (imageUrls.length === 0) {
-      setAllImagesLoaded(true)
-      return
-    }
-    let cancelled = false
-    let loaded = 0
-    imageUrls.forEach(src => {
-      const img = new Image()
-      img.onload = img.onerror = () => {
-        loaded++
-        if (loaded >= imageUrls.length && !cancelled) {
-          setAllImagesLoaded(true)
-        }
-      }
-      img.src = src
-    })
-    return () => { cancelled = true }
-  }, [slides])
-
   // 鼠标悬停时暂停自动播放
   const handleMouseEnter = () => {
     stopAutoPlay()
@@ -160,11 +117,11 @@ const BannerCarousel: React.FC<BannerCarouselProps> = ({
 
   if (slides.length === 0) {
     return (
-      <div className={`relative w-full h-96 bg-gray-200 dark:bg-gray-700 overflow-hidden ${className}`}>
+      <div className={`relative w-full h-96 bg-theme-surfaceAlt overflow-hidden ${className}`} style={{ height }}>
         <div className="absolute inset-0 flex items-center justify-center">
           <div className="text-center">
             <div className="text-4xl mb-4">🖼️</div>
-            <p className="text-gray-600 dark:text-gray-400">暂无幻灯片内容</p>
+            <p className="text-theme-textSecondary">暂无幻灯片内容</p>
           </div>
         </div>
       </div>
@@ -178,92 +135,28 @@ const BannerCarousel: React.FC<BannerCarouselProps> = ({
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
     >
-      {/* 幻灯片容器 */}
+      {/* 与页面编辑器共享图片加载策略及自适应标题高度。 */}
       <div
-        className={`relative w-full ${useAutoHeight ? '' : 'h-96 md:h-[500px]'} transition-transform duration-500 ease-in-out will-change-transform`}
-        style={{
-          transform: `translateX(-${currentIndex * 100}%)`,
-          opacity: allImagesLoaded ? 1 : 0,
-          transition: 'transform 500ms ease-in-out, opacity 300ms ease-in-out'
-        }}
+        className="relative w-full transition-transform duration-500 ease-in-out motion-reduce:transition-none"
+        style={{ transform: `translateX(-${currentIndex * 100}%)` }}
       >
-        <div className={`flex w-full ${useAutoHeight ? '' : 'h-full'}`}>
+        <div className="flex w-full">
           {slides.map((slide, index) => (
             <div
               key={slide.image ? `${slide.image}-${index}` : index}
-              className={`relative w-full flex-shrink-0 ${useAutoHeight ? '' : 'h-full'}`}
+              aria-hidden={currentIndex !== index}
+              className={`relative overflow-hidden w-full flex-shrink-0 ${useAutoHeight ? '' : 'grid grid-cols-1 min-h-[clamp(20rem,96vw,24rem)] md:min-h-[500px]'}`}
+              style={{ minHeight: height }}
             >
-              {/* 背景图片 */}
-              {useAutoHeight && slide.image ? (
-                <img
-                  src={slide.image}
-                  alt={slide.title || 'banner'}
-                  className="w-full h-auto block"
-                />
-              ) : (
-                <div 
-                  className="absolute inset-0 bg-cover bg-center"
-                  style={{ backgroundImage: `url(${slide.image})` }}
-                />
-              )}
-              
-              
-              {/* 文字叠加 */}
-              <div className={`absolute max-w-md md:max-w-lg px-4 md:px-8 z-10 ${getOverlayPositionClass(slide.overlayPosition)}`}>
-                <div className="bg-black bg-opacity-30 backdrop-blur-sm rounded-xl p-6 md:p-8">
-                  {slide.title && (
-                    <h2
-                      className="text-2xl md:text-4xl font-bold text-text-primary mb-3 md:mb-4 leading-tight"
-                      style={
-                        slide.titleColor
-                          ? { color: slide.titleColor }
-                          : titleColorMode === 'custom' && customTitleColor
-                          ? { color: customTitleColor }
-                          : undefined
-                      }
-                    >
-                      {slide.title}
-                    </h2>
-                  )}
-                  {slide.description && (
-                    <p
-                      className="text-base md:text-lg text-text-secondary mb-4 md:mb-6 opacity-90"
-                      style={
-                        slide.descriptionColor
-                          ? { color: slide.descriptionColor }
-                          : subtitleColorMode === 'custom' && customSubtitleColor
-                          ? { color: customSubtitleColor }
-                          : undefined
-                      }
-                    >
-                      {slide.description}
-                    </p>
-                  )}
-                  {slide.buttonText && (
-                    <a
-                      href={slide.buttonLink || '#'}
-                      className="inline-flex items-center gap-2 px-1 py-2 text-text-primary font-medium group/banner-btn transition-colors duration-300 hover:text-primary banner-slide-button"
-                      style={
-                        slide.buttonTextColor
-                          ? { color: slide.buttonTextColor }
-                          : buttonColorMode === 'custom' && customButtonColor
-                          ? { color: customButtonColor }
-                          : undefined
-                      }
-                    >
-                      <span>{slide.buttonText}</span>
-                      <svg
-                        className="w-4 h-4 flex-shrink-0 transition-transform duration-300 group-hover/banner-btn:translate-x-1.5"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
-                      </svg>
-                    </a>
-                  )}
-                </div>
-              </div>
+              {renderImage(slide, index)}
+              <BannerCaption
+                slide={slide}
+                isActive={currentIndex === index}
+                autoHeight={useAutoHeight}
+                titleInk={titleColorMode === 'custom' ? customTitleColor : undefined}
+                subtitleInk={subtitleColorMode === 'custom' ? customSubtitleColor : undefined}
+                actionInk={buttonColorMode === 'custom' ? customButtonColor : undefined}
+              />
             </div>
           ))}
         </div>

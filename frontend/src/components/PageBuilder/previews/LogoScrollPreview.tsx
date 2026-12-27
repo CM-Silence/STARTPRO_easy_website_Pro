@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
+import { ContentImage } from './ContentImage'
 import { TemplateComponent } from '@/types/templates'
 import { resolveLogoScrollHeight } from '@/lib/logoScroll'
 
@@ -85,13 +86,14 @@ export const LogoScrollPreview: React.FC<{ component: TemplateComponent }> = ({ 
                       {displayLogos.map((logo: any, index: number) => (
                         <div
                           key={`${groupIndex}-${index}`}
-                          className="logo-item"
+                          className={logo.image ? 'logo-item isolate bg-[var(--color-logo-surface)] rounded-xl p-3' : 'logo-item'}
                         >
                           {logo.image ? (
-                            <img
+                            <ContentImage
+                              sizes="160px"
                               src={logo.image}
                               alt={logo.alt || `Logo ${index + 1}`}
-                              className="logo-image"
+                              className="logo-image mix-blend-multiply"
                               onLoad={(e) => { e.currentTarget.style.visibility = 'visible' }}
                               onError={(e) => {
                                 console.error('Logo image failed to load:', logo.image)
@@ -100,7 +102,7 @@ export const LogoScrollPreview: React.FC<{ component: TemplateComponent }> = ({ 
                               }}
                             />
                           ) : (
-                            <div className="text-text-tertiary flex items-center justify-center w-24">
+                            <div className="text-text-muted flex items-center justify-center w-24">
                               <div className="text-2xl">🏢</div>
                             </div>
                           )}

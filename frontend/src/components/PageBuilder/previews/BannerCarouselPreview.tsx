@@ -1,30 +1,11 @@
 import React, { useEffect, useState, useRef } from "react"
 import { TemplateComponent } from "@/types/templates"
+import { resolveBannerHeight } from "@/lib/bannerHeight"
 
-const getOverlayPositionClass = (
-  position?: 'top-left' | 'top-center' | 'top-right' | 'center-left' | 'center' | 'center-right' | 'bottom-left' | 'bottom-center' | 'bottom-right'
-) => {
-  switch (position) {
-    case 'top-left':
-      return 'top-6 left-6 md:top-10 md:left-10'
-    case 'top-center':
-      return 'top-6 left-1/2 -translate-x-1/2'
-    case 'top-right':
-      return 'top-6 right-6 md:top-10 md:right-10'
-    case 'center-left':
-      return 'top-1/2 left-6 md:left-10 -translate-y-1/2'
-    case 'center-right':
-      return 'top-1/2 right-6 md:right-10 -translate-y-1/2'
-    case 'bottom-left':
-      return 'bottom-6 left-6 md:bottom-10 md:left-10'
-    case 'bottom-center':
-      return 'bottom-6 left-1/2 -translate-x-1/2'
-    case 'bottom-right':
-      return 'bottom-6 right-6 md:bottom-10 md:right-10'
-    default:
-      return 'top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2'
-  }
-}
+import { useBannerImages } from './useBannerImages'
+import { BannerCaption, type OverlayPosition } from './BannerCaption'
+import { useContentInk } from './useContentInk'
+import styles from './MediaOverlay.module.css'
 
 interface BannerSlide {
   mediaType?: 'image' | 'video'
@@ -34,7 +15,7 @@ interface BannerSlide {
   description?: string
   buttonText?: string
   buttonLink?: string
-  overlayPosition?: Parameters<typeof getOverlayPositionClass>[0]
+  overlayPosition?: OverlayPosition
   overlayTheme?: 'light' | 'dark'
   titleColor?: string
   descriptionColor?: string
@@ -68,19 +49,22 @@ export const BannerCarouselPreview: React.FC<{ component: TemplateComponent }> =
     buttonColorMode = 'default',
     customButtonColor = ''
   } = component.props
+  const ink = useContentInk()
   const slides: BannerSlide[] = configuredSlides
+  const height = imageHeightMode === 'custom' ? resolveBannerHeight(component.props.bannerHeight) : undefined
 
-  const containerClass = `${widthOption === 'standard' ? 'max-w-screen-2xl mx-auto' : 'w-full'} ${
+  const containerClass = `${widthOption === 'standard' ? 'max-w-screen-2xl mx-auto rounded-2xl md:rounded-3xl overflow-hidden shadow-semantic' : 'w-full'} ${
     backgroundColorOption === 'transparent' ? '' : 'bg-color-surface'
   }`
 
   const [currentIndex, setCurrentIndex] = useState(0)
-  const [allImagesLoaded, setAllImagesLoaded] = useState(false)
   const [videoResult, setVideoResult] = useState<VideoResult | null>(null)
   const activeVideoRef = useRef<HTMLVideoElement>(null)
   const slideCount = slides.length
   const activeIndex = currentIndex < slideCount ? currentIndex : 0
   const currentSlide = slides[activeIndex]
+  const useAutoHeight = imageHeightMode === 'auto'
+  const renderImage = useBannerImages(slides, activeIndex, useAutoHeight)
   const isVideoSlide = currentSlide?.mediaType === 'video'
   const currentVideoUrl = isVideoSlide ? currentSlide.videoUrl?.trim() : undefined
   const activeVideoResult = videoResult?.index === activeIndex && videoResult.url === currentVideoUrl
@@ -99,29 +83,6 @@ export const BannerCarouselPreview: React.FC<{ component: TemplateComponent }> =
   useEffect(() => {
     setCurrentIndex(0)
   }, [slideCount])
-
-  // 图片预加载
-  useEffect(() => {
-    setAllImagesLoaded(false)
-    const imageUrls = slides.flatMap((slide) => slide.mediaType !== 'video' && slide.image ? [slide.image] : [])
-    if (imageUrls.length === 0) {
-      setAllImagesLoaded(true)
-      return
-    }
-    let cancelled = false
-    let loaded = 0
-    imageUrls.forEach((src: string) => {
-      const img = new Image()
-      img.onload = img.onerror = () => {
-        loaded++
-        if (loaded >= imageUrls.length && !cancelled) {
-          setAllImagesLoaded(true)
-        }
-      }
-      img.src = src
-    })
-    return () => { cancelled = true }
-  }, [slides])
 
   // 每次进入视频页时尝试静音播放。若浏览器拦截，仍可用原生控件手动播放。
   useEffect(() => {
@@ -158,20 +119,18 @@ export const BannerCarouselPreview: React.FC<{ component: TemplateComponent }> =
   if (slideCount === 0) {
     return (
       <div className={containerClass}>
-        <div className="relative overflow-hidden bg-gray-200 dark:bg-gray-700 banner-carousel-preview">
-          <div className="relative w-full h-96 flex items-center justify-center">
-            <div className="text-center text-white">
+        <div className="relative overflow-hidden bg-theme-surfaceAlt banner-carousel-preview">
+          <div className="relative w-full h-96 flex items-center justify-center" style={{ height }}>
+            <div className="text-center text-theme-text">
               <div className="text-5xl mb-4">🖼️</div>
               <h3 className="text-2xl font-bold mb-2">横幅轮播图</h3>
-              <p className="text-lg opacity-90">支持图片和视频的轮播组件</p>
+              <p className="text-lg text-theme-textSecondary">支持图片和视频的轮播组件</p>
             </div>
           </div>
         </div>
       </div>
     )
   }
-
-  const useAutoHeight = imageHeightMode === 'auto'
 
   // 控件亮暗色：跟随当前幻灯片的 overlayTheme（亮=深色控件，暗=浅色控件）
   const overlayTheme = currentSlide?.overlayTheme === 'dark' ? 'dark' : 'light'
@@ -185,18 +144,15 @@ export const BannerCarouselPreview: React.FC<{ component: TemplateComponent }> =
 
   return (
     <div className={containerClass}>
-      <div className="relative overflow-hidden bg-color-background banner-carousel-preview">
-        {/* 滑动容器 - 渲染全部幻灯片 */}
-        <div
-          className={`relative w-full ${useAutoHeight ? '' : 'h-96 md:h-[480px]'} banner-slide-container`}
-        >
+      <div
+        className={`relative overflow-hidden bg-color-background banner-carousel-preview ${styles.frame}`}
+        style={height ? { '--banner-height': `${height}px` } as React.CSSProperties : undefined}
+      >
+        {/* 固定高度为下限。常规文案沿用轨道等高布局，兼顾移动端的长译文。 */}
+        <div className="relative w-full banner-slide-container">
           <div
-            className={`flex w-full ${useAutoHeight ? '' : 'h-full'} transition-transform duration-500 ease-in-out will-change-transform`}
-            style={{
-              transform: `translateX(-${activeIndex * 100}%)`,
-              opacity: isVideoSlide || allImagesLoaded ? 1 : 0,
-              transition: 'transform 500ms ease-in-out, opacity 300ms ease-in-out'
-            }}
+            className="flex w-full transition-transform duration-500 ease-in-out motion-reduce:transition-none"
+            style={{ transform: `translateX(-${activeIndex * 100}%)` }}
           >
             {slides.map((slide, index) => {
               const isActive = index === activeIndex
@@ -212,10 +168,11 @@ export const BannerCarouselPreview: React.FC<{ component: TemplateComponent }> =
                 <div
                   key={isVideo ? `video-${index}-${videoUrl}` : `image-${index}-${slide.image}`}
                   aria-hidden={!isActive}
-                  className={`relative w-full flex-shrink-0 ${useAutoHeight ? '' : 'h-full'}`}
+                  className={`relative overflow-hidden w-full flex-shrink-0 ${isVideo ? '' : styles.photo} ${useAutoHeight ? '' : 'grid grid-cols-1 min-h-[clamp(20rem,96vw,24rem)] md:min-h-[480px]'}`}
+                  style={{ minHeight: height }}
                 >
                   {isVideo ? (
-                    <div className={`relative w-full bg-black ${useAutoHeight ? 'aspect-video' : 'h-full'}`}>
+                    <div className={`relative w-full bg-theme-surfaceAlt ${useAutoHeight ? 'aspect-video' : 'h-full'}`}>
                       {isActive && videoUrl && (
                         <video
                           ref={activeVideoRef}
@@ -235,111 +192,29 @@ export const BannerCarouselPreview: React.FC<{ component: TemplateComponent }> =
                         />
                       )}
                       {isActive && (!videoUrl || activeVideoResult?.failed) && (
-                        <p className="pointer-events-none absolute inset-x-0 top-4 text-center text-sm text-white" role="status">
+                        <p className="pointer-events-none absolute inset-x-0 top-4 text-center text-sm text-theme-textPrimary bg-theme-surface" role="status">
                           {videoUrl ? '视频无法播放' : '请选择视频'}
                         </p>
                       )}
                     </div>
-                  ) : useAutoHeight && slide.image ? (
-                    <>
-                      <img
-                        src={slide.image}
-                        alt={slide.title || 'banner'}
-                        className="w-full h-auto block"
-                        onError={(e) => {
-                          const target = e.target as HTMLImageElement
-                          target.style.display = 'none'
-                        }}
-                      />
-                      <div className="absolute inset-0 bg-black/25" />
-                    </>
-                  ) : (
-                    <div className="absolute inset-0">
-                      {slide.image ? (
-                        <img
-                          src={slide.image}
-                          alt={slide.title || 'banner'}
-                          className="w-full h-full object-cover"
-                          onError={(e) => {
-                            const target = e.target as HTMLImageElement
-                            target.style.display = 'none'
-                          }}
-                        />
-                      ) : (
-                        <div className="w-full h-full bg-gradient-to-br from-primary/70 to-secondary/70 flex items-center justify-center">
-                          <div className="text-5xl opacity-50">???</div>
-                        </div>
-                      )}
-                      <div className="absolute inset-0 bg-black/25" />
-                    </div>
-                  )}
+                  ) : renderImage(slide, index)}
 
-                  {(slide.title || slide.description || slide.buttonText) && (
-                    <div className={`pointer-events-none absolute inset-x-0 top-0 z-10 ${isVideo ? 'bottom-20 overflow-hidden' : 'bottom-0'}`}>
-                      <div className={`absolute ${getOverlayPositionClass(slide.overlayPosition)} banner-slide-content-container px-4 md:px-6`}>
-                        <div className="w-full sm:max-w-3xl bg-color-surface/70 backdrop-blur-sm rounded-xl p-4 md:p-6 lg:p-8 banner-slide-content">
-                          {slide.title && (
-                            <h2
-                              className="text-xl md:text-2xl lg:text-3xl font-bold text-text-primary mb-3 md:mb-4 leading-tight banner-slide-title"
-                              style={
-                                slide.titleColor
-                                  ? { color: slide.titleColor }
-                                  : titleColorMode === 'custom' && customTitleColor
-                                  ? { color: customTitleColor }
-                                  : undefined
-                              }
-                            >
-                              {slide.title}
-                            </h2>
-                          )}
-                          {slide.description && (
-                            <p
-                              className="text-sm md:text-base lg:text-lg text-text-secondary mb-4 md:mb-6 opacity-90 banner-slide-description"
-                              style={
-                                slide.descriptionColor
-                                  ? { color: slide.descriptionColor }
-                                  : subtitleColorMode === 'custom' && customSubtitleColor
-                                  ? { color: customSubtitleColor }
-                                  : undefined
-                              }
-                            >
-                              {slide.description}
-                            </p>
-                          )}
-                          {slide.buttonText && (
-                            <a
-                              href={slide.buttonLink || '#'}
-                            tabIndex={isActive ? undefined : -1}
-                              className="pointer-events-auto inline-flex items-center gap-2 px-1 py-2 text-primary font-medium group/banner-btn transition-colors duration-300 hover:text-secondary banner-slide-button"
-                              style={
-                                slide.buttonTextColor
-                                  ? { color: slide.buttonTextColor }
-                                  : buttonColorMode === 'custom' && customButtonColor
-                                  ? { color: customButtonColor }
-                                  : undefined
-                              }
-                            >
-                              <span>{slide.buttonText}</span>
-                              <svg
-                                className="w-4 h-4 flex-shrink-0 transition-transform duration-300 group-hover/banner-btn:translate-x-1.5"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                              >
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
-                              </svg>
-                            </a>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  )}
+                  <BannerCaption
+                    slide={slide}
+                    isActive={isActive}
+                    isVideo={isVideo}
+                    autoHeight={useAutoHeight}
+                    titleInk={titleColorMode === 'custom' ? customTitleColor : undefined}
+                    subtitleInk={subtitleColorMode === 'custom' ? customSubtitleColor : undefined}
+                    actionInk={buttonColorMode === 'custom' ? customButtonColor : undefined}
+                  />
                 </div>
               )
             })}
           </div>
         </div>
 
+        <div className={isVideoSlide ? 'contents' : styles.mediaBounds}>
           {showIndicators && slideCount > 1 && (
             <div
               aria-hidden={isVideoSlide}
@@ -384,6 +259,7 @@ export const BannerCarouselPreview: React.FC<{ component: TemplateComponent }> =
             </>
           )}
         </div>
+      </div>
 
       {(title || subtitle) && (
         <div className="p-4 bg-color-surface banner-info-container">
@@ -391,7 +267,7 @@ export const BannerCarouselPreview: React.FC<{ component: TemplateComponent }> =
             {title && (
               <h3
                 className="font-bold text-text-primary mb-1 banner-info-title"
-                style={titleColorMode === 'custom' && customTitleColor ? { color: customTitleColor } : undefined}
+                style={titleColorMode === 'custom' && customTitleColor ? { color: ink.text(customTitleColor) } : undefined}
               >
                 {title}
               </h3>
@@ -399,7 +275,7 @@ export const BannerCarouselPreview: React.FC<{ component: TemplateComponent }> =
             {subtitle && (
               <p
                 className="text-sm text-text-secondary banner-info-subtitle"
-                style={subtitleColorMode === 'custom' && customSubtitleColor ? { color: customSubtitleColor } : undefined}
+                style={subtitleColorMode === 'custom' && customSubtitleColor ? { color: ink.text(customSubtitleColor) } : undefined}
               >
                 {subtitle}
               </p>
@@ -431,6 +307,7 @@ export const BannerCarousel: React.FC<{ component: TemplateComponent }> = ({ com
     buttonColorMode = 'default',
     customButtonColor = ''
   } = component.props
+  const ink = useContentInk()
   const containerClass = `${widthOption === 'standard' ? 'max-w-screen-2xl mx-auto' : 'w-full'} ${
     backgroundColorOption === 'transparent' ? '' : 'bg-color-surface'
   }`
@@ -446,6 +323,7 @@ export const BannerCarousel: React.FC<{ component: TemplateComponent }> = ({ com
         showIndicators={showIndicators}
         showArrows={showArrows}
         imageHeightMode={imageHeightMode}
+        bannerHeight={component.props.bannerHeight}
         titleColorMode={titleColorMode}
         customTitleColor={customTitleColor}
         subtitleColorMode={subtitleColorMode}
@@ -462,7 +340,7 @@ export const BannerCarousel: React.FC<{ component: TemplateComponent }> = ({ com
             {title && (
               <h3
                 className="font-bold text-text-primary mb-1 banner-info-title"
-                style={titleColorMode === 'custom' && customTitleColor ? { color: customTitleColor } : undefined}
+                style={titleColorMode === 'custom' && customTitleColor ? { color: ink.text(customTitleColor) } : undefined}
               >
                 {title}
               </h3>
@@ -470,7 +348,7 @@ export const BannerCarousel: React.FC<{ component: TemplateComponent }> = ({ com
             {subtitle && (
               <p
                 className="text-sm text-text-secondary banner-info-subtitle"
-                style={subtitleColorMode === 'custom' && customSubtitleColor ? { color: customSubtitleColor } : undefined}
+                style={subtitleColorMode === 'custom' && customSubtitleColor ? { color: ink.text(customSubtitleColor) } : undefined}
               >
                 {subtitle}
               </p>
