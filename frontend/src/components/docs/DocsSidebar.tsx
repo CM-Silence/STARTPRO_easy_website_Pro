@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react'
 import Link from 'next/link'
-import { Search } from 'lucide-react'
+import { ChevronDown, Search } from 'lucide-react'
+import { useLocale } from '@/i18n/LocaleProvider'
+import { useTranslation } from 'react-i18next'
 import type { DocNode } from '@/types'
 
 interface DocsSidebarProps {
@@ -11,6 +13,8 @@ interface DocsSidebarProps {
 }
 
 export const DocsSidebar: React.FC<DocsSidebarProps> = ({ nodes, activeSlug, expanded, onToggle }) => {
+  const { localize } = useLocale()
+  const { t } = useTranslation('common')
   const [search, setSearch] = useState('')
 
   const emitNavigate = () => {
@@ -41,71 +45,42 @@ export const DocsSidebar: React.FC<DocsSidebarProps> = ({ nodes, activeSlug, exp
       .filter(Boolean) as DocNode[]
   }, [nodes, search])
 
-  const renderTree = (items: DocNode[], depth = 0) => (
-    <ul className="space-y-1">
-      {items.map((node) => {
-        const children = (node.children || []).filter((c) => c.type !== 'folder')
-        const hasChildren = children.length > 0
+  const renderTree = (items: DocNode[]) => (
+    <ul className="doc-tree">
+      {items.map(node => {
+        const children = (node.children || []).filter(child => child.type !== 'folder')
         const isFolder = node.type === 'folder'
-        const hasSearch = Boolean(search.trim())
-        const isOpen = hasSearch ? true : expanded.has(node.slug)
-        const isActive = node.slug === activeSlug
-        const indent = 10 + depth * 14
-        const isParent = depth === 0
-        const bgColor =
-          isActive || (isFolder && isOpen)
-            ? isParent
-              ? 'var(--color-primary-bg-parent)'
-              : 'var(--color-primary-bg-child)'
-            : 'transparent'
-        const textClass = isActive ? 'text-[var(--color-primary)] font-semibold' : 'text-[var(--color-text-primary)]'
-        const radius = isParent ? 8 : 9999
-
-        const firstDoc =
-          node.children?.find((c) => c.type !== 'folder' && c.slug.endsWith('/index')) ||
-          node.children?.find((c) => c.type !== 'folder')
-
-        const handleFolderClick = () => {
-          // 单文件夹展开
-          const nextOpen = isOpen ? new Set<string>() : new Set<string>([node.slug])
-          onToggle(Array.from(nextOpen)[0] || '')
-          if (firstDoc && typeof window !== 'undefined') {
-            window.location.href = `/docs/${firstDoc.slug}`
-            emitNavigate()
-          }
-        }
+        const isOpen = isFolder && (Boolean(search.trim()) || expanded.has(node.slug))
+        const firstDoc = children.find(child => child.slug.endsWith('/index')) || children[0]
+        const target = isFolder ? firstDoc : node
 
         return (
           <li key={node.id}>
-            <div
-              className={`flex items-center justify-between px-3 py-2 cursor-pointer transition-colors ${textClass}`}
-              style={{ paddingLeft: `${indent}px`, backgroundColor: bgColor, borderRadius: radius }}
-              onClick={() => {
-                if (isFolder) handleFolderClick()
-              }}
-            >
-              {isFolder ? (
-                <span className="block flex-1 truncate">{node.title}</span>
-              ) : (
+            <div className={`doc-tree__row ${isOpen ? 'is-open' : ''}`}>
+              {target ? (
                 <Link
-                  href={`/docs/${node.slug}`}
-                  className={`block flex-1 truncate ${
-                    isActive
-                      ? 'text-[var(--color-primary)]'
-                      : 'text-[var(--color-text-primary)] hover:text-[var(--color-primary)]'
-                  }`}
+                  href={localize(`/docs/${target.slug}`)}
+                  className="doc-tree__item"
+                  aria-current={node.slug === activeSlug ? 'page' : undefined}
                   onClick={emitNavigate}
+                  title={node.title}
                 >
                   {node.title}
                 </Link>
+              ) : <span className="doc-tree__item">{node.title}</span>}
+              {isFolder && children.length > 0 && (
+                <button
+                  type="button"
+                  aria-label={t('nav.expandSubmenu', { label: node.title })}
+                  aria-expanded={isOpen}
+                  onClick={() => onToggle(node.slug)}
+                  disabled={Boolean(search.trim())}
+                >
+                  <ChevronDown size={16} aria-hidden />
+                </button>
               )}
-              {hasChildren && isFolder ? (
-                <span className="ml-2 text-xl leading-none font-semibold text-[var(--color-text-secondary)]">
-                  {isOpen ? '▾' : '▸'}
-                </span>
-              ) : null}
             </div>
-            {hasChildren && isOpen && children.length > 0 && <div className="mt-1">{renderTree(children, depth + 1)}</div>}
+            {isOpen && children.length > 0 && renderTree(children)}
           </li>
         )
       })}
@@ -113,7 +88,7 @@ export const DocsSidebar: React.FC<DocsSidebarProps> = ({ nodes, activeSlug, exp
   )
 
   return (
-    <div className="space-y-3">
+    <div className="doc-sidebar">
       <form
         className="doc-sidebar-search"
         onSubmit={(e) => {
@@ -126,14 +101,17 @@ export const DocsSidebar: React.FC<DocsSidebarProps> = ({ nodes, activeSlug, exp
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            aria-label="搜索文档"
+            aria-label={t('docs.search')}
+            placeholder={t('docs.search')}
             className="doc-sidebar-search__input"
           />
         </div>
       </form>
-      {filteredNodes.length ? renderTree(filteredNodes) : (
-        <div className="text-sm text-[var(--color-text-secondary)] px-2">暂无匹配结果</div>
-      )}
+      <div className="doc-sidebar__results">
+        {filteredNodes.length ? renderTree(filteredNodes) : (
+          <div role="status" className="text-sm text-theme-textSecondary px-2">{t('docs.noResults')}</div>
+        )}
+      </div>
     </div>
   )
 }

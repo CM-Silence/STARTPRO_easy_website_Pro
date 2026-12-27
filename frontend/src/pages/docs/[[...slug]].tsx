@@ -1,8 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import Head from 'next/head'
+import Link from 'next/link'
+import { useSettings } from '@/contexts/SettingsContext'
+import { themeHtmlColors } from '@/styles/themeHtml'
+import { visitorHeaders } from '@/lib/visitorHeaders'
 import dynamic from 'next/dynamic'
 import type { GetServerSideProps } from 'next'
-import type { Doc, DocNode } from '@/types'
+import type { Doc, DocNode, Settings } from '@/types'
 import DOMPurify from 'isomorphic-dompurify'
 import { marked } from 'marked'
 import { DocsLayout } from '@/components/docs/DocsLayout'
@@ -15,25 +19,16 @@ import { useLocale } from '@/i18n/LocaleProvider'
 const PdfViewer = dynamic(() => import('@/components/docs/PdfViewer'), { ssr: false })
 
 interface DocsPageProps {
+  initialLocale: string
   doc: Doc
   tree: DocNode[]
   slugPath: string
-  settings: {
-    site_name?: string | null
-    site_logo?: string | null
-    site_favicon?: string | null
-    copyright?: string | null
-    icp?: string | null
-    site_statement?: string | null
-    site_description?: string | null
-    company_name?: string | null
-  }
-  initialTheme?: 'light' | 'dark' | null
+  settings: Partial<Settings> & { icp?: string }
 }
 
 const findFirstPublishedSlug = (nodes: DocNode[]): string | null => {
   for (const node of nodes) {
-    if (node.status === 'published') return node.slug
+    if (node.type !== 'folder' && node.status === 'published') return node.slug
     if (node.children) {
       const child = findFirstPublishedSlug(node.children)
       if (child) return child
@@ -52,34 +47,23 @@ const filterPublishedTree = (nodes: DocNode[]): DocNode[] =>
     }))
 
 const Breadcrumbs = ({ items }: { items: { label: string; href?: string }[] }) => (
-  <nav className="text-sm text-[var(--color-text-secondary)] flex flex-wrap items-center gap-x-1">
+  <nav className="text-sm text-theme-textSecondary flex items-center">
     <span>/</span>
     {items.map((item, idx) => (
       <React.Fragment key={item.href || item.label + idx}>
         {idx > 0 && <span>/</span>}
-        <span className={item.href ? 'hover:underline' : 'text-[var(--color-text-primary)]'}>{item.label}</span>
+        {item.href
+          ? <Link className="doc-crumb-label" href={item.href} title={item.label}>{item.label}</Link>
+          : <span className="doc-crumb-label" title={item.label} aria-current={idx === items.length - 1 ? 'page' : undefined}>{item.label}</span>}
       </React.Fragment>
     ))}
   </nav>
 )
 
-export default function DocsPage({ doc, tree, slugPath, settings, initialTheme }: DocsPageProps) {
+export default function DocsPage({ doc, tree, slugPath, settings }: DocsPageProps) {
   const { t } = useTranslation('common')
   const { localize } = useLocale()
-  // 主题初始值来自请求 Cookie（SSR 已按用户上次选择渲染），避免切换语言/导航时闪回默认暗色
-  const [theme, setTheme] = useState<'light' | 'dark'>(initialTheme || 'dark')
-  const toggleTheme = () => {
-    setTheme((prev) => {
-      const next = prev === 'light' ? 'dark' : 'light'
-      try {
-        document.cookie = `docs-theme=${next};path=/;max-age=31536000`
-        window.localStorage.setItem('docs-theme', next)
-      } catch {
-        /* ignore */
-      }
-      return next
-    })
-  }
+  const { settings: liveSettings } = useSettings()
   const [headings, setHeadings] = useState<{ id: string; text: string; level: number }[]>([])
   const [activeHeadingId, setActiveHeadingId] = useState<string>('')
   const isPdf = doc.content_format === 'pdf'
@@ -89,10 +73,11 @@ export default function DocsPage({ doc, tree, slugPath, settings, initialTheme }
     const content = doc.content || ''
     const looksLikeHtml = /<\/?[a-z][\s\S]*>/i.test(content)
     const format = doc.content_format || (looksLikeHtml ? 'html' : 'markdown')
-    if (format === 'markdown') return marked.parse(content)
+    // 服务端和客户端渲染都需要同步拿到 HTML，再映射颜色并消毒。
+    if (format === 'markdown') return marked.parser(marked.lexer(content))
     return content
   }, [doc.content, doc.content_format, isPdf])
-  const safeHtml = useMemo(() => DOMPurify.sanitize(rawHtml), [rawHtml])
+  const safeHtml = useMemo(() => DOMPurify.sanitize(themeHtmlColors(rawHtml), { FORBID_TAGS: ['style'] }), [rawHtml])
   const siteName = settings.site_name || doc.title
   const logoName = siteName || t('docs.home')
 
@@ -101,7 +86,7 @@ export default function DocsPage({ doc, tree, slugPath, settings, initialTheme }
     if (typeof document !== 'undefined') {
       document.title = `${t('docs.title')} - ${doc.title}`
     }
-  }, [doc.title])
+  }, [doc.title, t])
 
   const findPath = useCallback((nodes: DocNode[], target: string, path: string[] = []): string[] | null => {
     for (const node of nodes) {
@@ -119,18 +104,6 @@ export default function DocsPage({ doc, tree, slugPath, settings, initialTheme }
     const path = findPath(tree, slugPath) || []
     return new Set(path)
   }, [tree, slugPath, findPath])
-
-  // 仅展示文件夹 + 其文档（保持与后台一致）
-  const sidebarTree = useMemo(
-    () =>
-      tree
-        .filter((n) => n.type === 'folder')
-        .map((folder) => ({
-          ...folder,
-          children: (folder.children || []).filter((c) => c.type !== 'folder' && c.status === 'published')
-        })),
-    [tree]
-  )
 
   const [expanded, setExpanded] = useState<Set<string>>(defaultExpanded)
 
@@ -166,10 +139,11 @@ export default function DocsPage({ doc, tree, slugPath, settings, initialTheme }
       const node = findNodeBySlug(tree, current)
       const label = node?.title || part
       const isLast = idx === parts.length - 1
-      items.push({ label: isLast ? doc.title : label, href: isLast ? undefined : localize(`/docs/${current}`) })
+      const slug = node && !isLast ? findFirstPublishedSlug([node]) : null
+      items.push({ label: isLast ? doc.title : label, href: slug ? localize(`/docs/${slug}`) : undefined })
     })
     return items
-  }, [slugPath, tree, findNodeBySlug, doc.title])
+  }, [slugPath, tree, findNodeBySlug, doc.title, localize])
 
   const Toc = () => {
     if (!headings.length) return null
@@ -197,26 +171,25 @@ export default function DocsPage({ doc, tree, slugPath, settings, initialTheme }
 
   return (
     <>
-        <Head>
-          <title>{t('docs.title')} - {doc.title}</title>
-          {settings.site_favicon ? (
-            <>
-              <link id="favicon" rel="icon" href={settings.site_favicon} />
-              <link rel="shortcut icon" href={settings.site_favicon} />
-            </>
-          ) : null}
-        </Head>
+      <Head>
+        <title>{t('docs.title')} - {doc.title}</title>
+        {settings.site_favicon ? (
+          <>
+            <link id="favicon" rel="icon" href={settings.site_favicon} />
+            <link rel="shortcut icon" href={settings.site_favicon} />
+          </>
+        ) : null}
+      </Head>
       <DocsLayout
-        theme={theme}
-        onToggleTheme={toggleTheme}
+        settings={liveSettings ?? settings}
         logo={{ url: settings.site_logo || undefined, name: logoName }}
         footer={{
           copyright: settings.copyright,
           statement: settings.site_statement
         }}
         breadcrumbs={<Breadcrumbs items={breadcrumbItems} />}
-        sidebar={<DocsSidebar nodes={sidebarTree} activeSlug={slugPath} expanded={expanded} onToggle={toggle} />}
-        toc={<Toc />}
+        sidebar={<DocsSidebar nodes={tree} activeSlug={slugPath} expanded={expanded} onToggle={toggle} />}
+        toc={!isPdf && headings.length > 0 ? <Toc /> : undefined}
       >
         <DocContent
           title={doc.title}
@@ -229,8 +202,6 @@ export default function DocsPage({ doc, tree, slugPath, settings, initialTheme }
           onActiveHeadingChange={setActiveHeadingId}
         />
       </DocsLayout>
-
-      
     </>
   )
 }
@@ -240,17 +211,6 @@ export const getServerSideProps: GetServerSideProps<DocsPageProps> = async (cont
   const slugPath = Array.isArray(slugParam) ? slugParam.join('/') : ''
   const locale = ((context.req.headers['x-locale'] as string) || 'zh').toString()
   const baseUrl = process.env.API_BASE_URL || 'http://localhost:3003'
-
-  // 读取用户上次选择的文档主题，SSR 直接按该主题渲染，避免导航时闪回默认暗色
-  const cookie = (context.req.headers.cookie || '').split(';').reduce<Record<string, string>>((acc, c) => {
-    const idx = c.indexOf('=')
-    if (idx === -1) return acc
-    const k = c.slice(0, idx).trim()
-    const v = c.slice(idx + 1).trim()
-    if (k === 'docs-theme' && (v === 'light' || v === 'dark')) acc[k] = v
-    return acc
-  }, {})
-  const cookieTheme = cookie['docs-theme'] ? (cookie['docs-theme'] as 'light' | 'dark') : null
 
   try {
     const [treeRes, settingsRes] = await Promise.all([
@@ -272,19 +232,18 @@ export const getServerSideProps: GetServerSideProps<DocsPageProps> = async (cont
       return { notFound: true }
     }
 
-    const docRes = await fetch(`${baseUrl}/api/docs/${slugPath}?lang=${locale}`)
+    const docRes = await fetch(`${baseUrl}/api/docs/${slugPath}?lang=${locale}`, {
+      headers: visitorHeaders(context.req)
+    })
     if (docRes.status === 404) return { notFound: true }
     const docData = await docRes.json()
 
     const settingsJson = settingsRes && settingsRes.ok ? await settingsRes.json() : { data: {} }
     const settings = settingsJson?.data || {}
 
-    // 主题：用户已在 Cookie 保存的选择优先；否则用后台配置的「前台默认主题」
-    const initialTheme =
-      cookieTheme || (settings.docs_default_theme === 'light' ? 'light' : 'dark')
-
     return {
       props: {
+        initialLocale: locale,
         doc: docData.data,
         tree,
         slugPath,
@@ -296,9 +255,15 @@ export const getServerSideProps: GetServerSideProps<DocsPageProps> = async (cont
           icp: settings.icp || settings.icp_number || '',
           site_statement: settings.site_statement || '',
           site_description: settings.site_description || '',
-          company_name: settings.company_name || ''
-        },
-        initialTheme
+          company_name: settings.company_name || '',
+          site_theme: settings.site_theme || '',
+          theme_background: settings.theme_background || 'theme-default',
+          site_font: settings.site_font || 'inter',
+          site_font_custom_name: settings.site_font_custom_name || '',
+          site_font_url: settings.site_font_url || '',
+          page_transition: settings.page_transition || 'slide',
+          ...(settings.custom_theme ? { custom_theme: settings.custom_theme } : {})
+        }
       }
     }
   } catch (error) {

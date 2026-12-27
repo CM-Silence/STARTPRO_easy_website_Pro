@@ -22,7 +22,7 @@ interface PdfViewerProps {
 
 const PdfViewer: React.FC<PdfViewerProps> = ({ src, fileName }) => {
   const { t } = useTranslation('common')
-  const containerRef = useRef<HTMLDivElement | null>(null)
+  const stageRef = useRef<HTMLDivElement | null>(null)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const renderTaskRef = useRef<{ cancel: () => void } | null>(null)
 
@@ -76,16 +76,14 @@ const PdfViewer: React.FC<PdfViewerProps> = ({ src, fileName }) => {
     }
   }, [src, t])
 
-  // 监听容器宽度（fit-width 显示基准）
+  // 按画布所在区域的内容宽度适配，扣除外框与内边距，避免 CSS 再单独挤压宽度。
   useEffect(() => {
-    const el = containerRef.current
+    const el = stageRef.current
     if (!el) return
-    const measure = () => setViewerWidth(el.clientWidth)
-    measure()
-    const ro = new ResizeObserver(measure)
+    const ro = new ResizeObserver(([entry]) => setViewerWidth(entry.contentRect.width))
     ro.observe(el)
     return () => ro.disconnect()
-  }, [])
+  }, [error])
 
   // 渲染当前页
   useEffect(() => {
@@ -97,6 +95,7 @@ const PdfViewer: React.FC<PdfViewerProps> = ({ src, fileName }) => {
     const renderPage = async () => {
       try {
         const page = await doc.getPage(pageNum)
+        if (cancelled) return
         const baseViewport = page.getViewport({ scale: 1 })
         // 先按容器宽度 fit，再叠加用户缩放比例
         const fitScale = viewerWidth / baseViewport.width
@@ -148,7 +147,7 @@ const PdfViewer: React.FC<PdfViewerProps> = ({ src, fileName }) => {
   }
 
   return (
-    <div className="pdf-viewer" ref={containerRef}>
+    <div className="pdf-viewer">
       <div className="pdf-viewer__toolbar">
         <div className="pdf-viewer__nav">
           <button
@@ -213,7 +212,7 @@ const PdfViewer: React.FC<PdfViewerProps> = ({ src, fileName }) => {
           <Download className="w-4 h-4" />
         </a>
       </div>
-      <div className="pdf-viewer__stage">
+      <div className="pdf-viewer__stage" ref={stageRef}>
         {loading ? (
           <div className="pdf-viewer__hint">
             <Loader2 className="w-6 h-6 animate-spin" />

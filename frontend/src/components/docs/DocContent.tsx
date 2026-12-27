@@ -1,4 +1,6 @@
 import React, { useEffect, useRef } from 'react'
+import { FileText } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 interface DocContentProps {
   title: string
@@ -26,6 +28,7 @@ export const DocContent: React.FC<DocContentProps> = ({
   onActiveHeadingChange
 }) => {
   const containerRef = useRef<HTMLDivElement>(null)
+  const { t } = useTranslation('common')
   const isPdf = Boolean(pdfViewer)
 
   const copyText = async (text: string) => {
@@ -58,23 +61,24 @@ export const DocContent: React.FC<DocContentProps> = ({
     if (!root) return
     // 为所有 <pre> 添加复制按钮
     const pres = Array.from(root.querySelectorAll('pre'))
-    pres.forEach((pre) => {
-      if (pre.querySelector('.code-copy-btn')) return
+    const buttons = pres.map((pre) => {
+      const codeText = pre.querySelector('code')?.textContent || pre.textContent || ''
       const btn = document.createElement('button')
+      btn.type = 'button'
       btn.className = 'code-copy-btn'
-      btn.innerText = '复制'
+      btn.innerText = t('docs.copy')
       btn.addEventListener('click', async (e) => {
         e.stopPropagation()
         e.preventDefault()
-        const codeEl = pre.querySelector('code')
-        const codeText = codeEl?.textContent || pre.textContent || ''
         const ok = await copyText(codeText.trim())
-        btn.innerText = ok ? '已复制' : '复制失败'
-        setTimeout(() => (btn.innerText = '复制'), 1200)
+        btn.innerText = ok ? t('docs.copied') : t('docs.copyFailed')
+        setTimeout(() => (btn.innerText = t('docs.copy')), 1200)
       })
       pre.appendChild(btn)
+      return btn
     })
-  }, [html, isPdf])
+    return () => buttons.forEach(btn => btn.remove())
+  }, [html, isPdf, t])
 
   useEffect(() => {
     if (isPdf) return
@@ -118,7 +122,7 @@ export const DocContent: React.FC<DocContentProps> = ({
     <div className="doc-main__inner">
       <header className="doc-header">
         <h1 className="doc-title">
-          <span aria-hidden="true" style={{ marginRight: '8px' }}>📄</span>
+          <FileText aria-hidden className="doc-title__icon" />
           {title}
         </h1>
         {summary && <p className="doc-summary">{summary}</p>}

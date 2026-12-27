@@ -4,7 +4,7 @@
   flex-direction: column;
   gap: 12px;
   width: 100%;
-  color: var(--color-text-primary, #e5e7eb);
+  color: var(--color-text-primary);
 }
 
 .pdf-viewer__toolbar {
@@ -14,9 +14,9 @@
   flex-wrap: wrap;
   gap: 8px;
   padding: 8px 10px;
-  border: 1px solid var(--color-border, #334155);
+  border: 1px solid var(--color-border);
   border-radius: 10px;
-  background: var(--color-surface-alt, #0f172a);
+  background: var(--color-surface-alt);
 }
 
 .pdf-viewer__nav,
@@ -30,40 +30,44 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: 34px;
+  height: 34px;
   padding: 0;
-  border: 1px solid var(--color-border, #334155);
+  border: 1px solid var(--color-border);
   border-radius: 8px;
-  background: var(--color-surface, #0f141d);
-  color: var(--color-text-primary, #e5e7eb);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
   cursor: pointer;
-  transition: background 0.15s ease, opacity 0.15s ease;
+  flex-shrink: 0;
 }
 
 .pdf-viewer__btn:hover:not(:disabled) {
-  background: var(--color-border, #334155);
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-primary-contrast);
 }
 
 .pdf-viewer__btn:disabled {
-  opacity: 0.4;
+  background: var(--color-surface-alt);
+  color: var(--color-text-muted);
+  border-color: var(--color-divider);
   cursor: not-allowed;
 }
 
 .pdf-viewer__download {
   text-decoration: none;
-  width: 30px;
-  height: 30px;
+  width: 34px;
+  height: 34px;
 }
 
 .pdf-viewer__page-input {
   width: 56px;
-  height: 30px;
+  height: 34px;
   padding: 0 6px;
-  border: 1px solid var(--color-border, #334155);
+  border: 1px solid var(--color-border);
   border-radius: 8px;
-  background: var(--color-surface, #0f141d);
-  color: var(--color-text-primary, #e5e7eb);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
   text-align: center;
   font-size: 13px;
   -moz-appearance: textfield;
@@ -80,30 +84,32 @@
 .pdf-viewer__zoom-value {
   min-width: 32px;
   font-size: 13px;
-  color: var(--color-text-secondary, #c2c7d0);
+  color: var(--color-text-secondary);
   white-space: nowrap;
 }
 
 .pdf-viewer__stage {
   display: flex;
-  justify-content: center;
+  justify-content: flex-start;
   align-items: flex-start;
   width: 100%;
   min-height: 300px;
   position: relative;
   overflow: auto;
   padding: 8px;
-  border: 1px solid var(--color-border, #334155);
+  border: 1px solid var(--color-border);
   border-radius: 10px;
-  background: var(--color-surface-alt, #0f172a);
+  background: var(--color-surface-alt);
 }
 
 .pdf-viewer__canvas {
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
-  background: #fff;
+  /* 实际尺寸由 pdf.js 按缩放倍率给出。放大后只允许阅读器内部滚动。 */
+  flex: none;
+  margin-inline: auto;
+  max-width: none;
+  box-shadow: 0 2px 12px rgba(var(--color-shadow-rgb), .12);
+  background: var(--color-surface);
   border-radius: 2px;
-  max-width: 100%;
-  height: auto;
 }
 
 .pdf-viewer__hint {
@@ -113,7 +119,7 @@
   gap: 8px;
   margin: auto;
   padding: 24px;
-  color: var(--color-text-secondary, #c2c7d0);
+  color: var(--color-text-secondary);
   font-size: 14px;
 }
 
@@ -128,15 +134,30 @@
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  background: var(--color-surface, #0f141d);
-  color: var(--color-primary, #58c4dc);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+  background: var(--color-surface);
+  color: var(--color-primary);
+  box-shadow: 0 4px 16px rgba(var(--color-shadow-rgb), .16);
 }
 
 .pdf-viewer--error {
   padding: 20px;
   text-align: center;
-  color: var(--color-text-secondary, #c2c7d0);
-  border: 1px dashed var(--color-border, #334155);
+  color: var(--color-text-secondary);
+  border: 1px dashed var(--color-border);
   border-radius: 10px;
+}
+
+.pdf-viewer__page-input:focus {
+  border-color: var(--color-primary);
+}
+
+@media (max-width: 480px) {
+  .pdf-viewer__toolbar {
+    padding: 6px;
+  }
+
+  .pdf-viewer__nav,
+  .pdf-viewer__zoom {
+    gap: 4px;
+  }
 }
