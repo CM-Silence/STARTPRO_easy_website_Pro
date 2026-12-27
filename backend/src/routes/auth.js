@@ -3,6 +3,7 @@ const bcrypt = require('bcryptjs')
 const crypto = require('crypto')
 const router = express.Router()
 const db = require('../config/database')
+const withTransaction = require('../utils/withTransaction')
 const { 
   authenticateToken, 
   generateToken, 
@@ -54,13 +55,13 @@ const clearRefreshCookie = (res) => {
   res.clearCookie(REFRESH_COOKIE_NAME, { ...getRefreshCookieOptions(), maxAge: 0 })
 }
 
-const saveRefreshToken = async ({ userId, token, req }) => {
+const saveRefreshToken = async ({ userId, token, req }, connection = db) => {
   const tokenHash = sha256Hex(token)
   const expiresAt = new Date(Date.now() + REFRESH_TOKEN_DAYS * 24 * 60 * 60 * 1000)
   const ipAddress = req.ip || req.connection?.remoteAddress || null
   const userAgent = req.get('User-Agent') || null
 
-  const [result] = await db.execute(
+  const [result] = await connection.execute(
     `INSERT INTO refresh_tokens (user_id, token_hash, expires_at, ip_address, user_agent)
      VALUES (?, ?, ?, ?, ?)`,
     [userId, tokenHash, expiresAt, ipAddress, userAgent]
@@ -69,10 +70,20 @@ const saveRefreshToken = async ({ userId, token, req }) => {
   return { id: result.insertId, expiresAt }
 }
 
-const issueAuthTokens = async ({ userId, req, res }) => {
+const issueAuthTokens = async ({ userId, req, res, expectedPasswordHash }) => {
   const accessToken = generateToken(userId)
   const refreshToken = generateRefreshToken()
-  await saveRefreshToken({ userId, token: refreshToken, req })
+  if (expectedPasswordHash) {
+    const issued = await withTransaction(async (connection) => {
+      const [users] = await connection.execute('SELECT password FROM users WHERE id = ? FOR UPDATE', [userId])
+      if (users[0]?.password !== expectedPasswordHash) return false
+      await saveRefreshToken({ userId, token: refreshToken, req }, connection)
+      return true
+    })
+    if (!issued) return null
+  } else {
+    await saveRefreshToken({ userId, token: refreshToken, req })
+  }
   setRefreshCookie(res, refreshToken)
   return { accessToken }
 }
@@ -114,7 +125,9 @@ router.post('/login', validateLogin, async (req, res) => {
     )
 
     // 生成JWT令牌
-    const { accessToken } = await issueAuthTokens({ userId: user.id, req, res })
+    const tokens = await issueAuthTokens({ userId: user.id, req, res, expectedPasswordHash: user.password })
+    if (!tokens) return res.status(401).json({ success: false, message: '请重新登录' })
+    const { accessToken } = tokens
 
     // 记录登录日志
     await db.execute(
@@ -210,42 +223,26 @@ router.post('/refresh', async (req, res) => {
     }
 
     const tokenHash = sha256Hex(refreshToken)
-    const [rows] = await db.execute(
-      `SELECT id, user_id, expires_at, revoked_at
-       FROM refresh_tokens
-       WHERE token_hash = ?
-       LIMIT 1`,
-      [tokenHash]
-    )
+    const rotated = await withTransaction(async (connection) => {
+      const [rows] = await connection.execute(
+        `SELECT id, user_id, expires_at, revoked_at FROM refresh_tokens
+         WHERE token_hash = ? FOR UPDATE`, [tokenHash]
+      )
+      const row = rows[0]
+      if (!row || row.revoked_at || new Date(row.expires_at).getTime() <= Date.now()) return null
 
-    if (!rows || rows.length === 0) {
-      clearRefreshCookie(res)
-      return res.status(401).json({ success: false, message: 'Invalid refresh token' })
-    }
-
-    const row = rows[0]
-    if (row.revoked_at) {
-      clearRefreshCookie(res)
-      return res.status(401).json({ success: false, message: 'Refresh token revoked' })
-    }
-
-    if (!row.expires_at || new Date(row.expires_at).getTime() <= Date.now()) {
-      await db.execute('UPDATE refresh_tokens SET revoked_at = NOW() WHERE id = ?', [row.id]).catch(() => {})
-      clearRefreshCookie(res)
-      return res.status(401).json({ success: false, message: 'Refresh token expired' })
-    }
-
-    // rotate refresh token
-    const newRefresh = generateRefreshToken()
-    const { id: newId } = await saveRefreshToken({ userId: row.user_id, token: newRefresh, req })
-    await db.execute(
-      'UPDATE refresh_tokens SET revoked_at = NOW(), replaced_by_id = ?, last_used_at = NOW() WHERE id = ?',
-      [newId, row.id]
-    )
-
-    setRefreshCookie(res, newRefresh)
-
-    const accessToken = generateToken(row.user_id)
+      const refresh = generateRefreshToken()
+      const { id } = await saveRefreshToken({ userId: row.user_id, token: refresh, req }, connection)
+      await connection.execute(
+        'UPDATE refresh_tokens SET revoked_at = NOW(), replaced_by_id = ?, last_used_at = NOW() WHERE id = ?',
+        [id, row.id]
+      )
+      return { refresh, accessToken: generateToken(row.user_id) }
+    })
+    // A concurrent successful refresh may already have set the new cookie.
+    if (!rotated) return res.status(401).json({ success: false, message: 'Invalid or expired refresh token' })
+    setRefreshCookie(res, rotated.refresh)
+    const accessToken = rotated.accessToken
     res.json({ success: true, data: { token: accessToken } })
   } catch (error) {
     console.error('refresh failed:', error)
@@ -337,6 +334,7 @@ router.put('/profile', authenticateToken, validateUpdateProfile, async (req, res
     }
 
     // 更新密码
+    let previousPasswordHash
     if (newPassword) {
       if (!currentPassword) {
         return res.status(400).json({
@@ -359,6 +357,7 @@ router.put('/profile', authenticateToken, validateUpdateProfile, async (req, res
         })
       }
 
+      previousPasswordHash = users[0].password
       const hashedPassword = await bcrypt.hash(newPassword, 12)
       updates.push('password = ?')
       values.push(hashedPassword)
@@ -371,12 +370,20 @@ router.put('/profile', authenticateToken, validateUpdateProfile, async (req, res
       })
     }
 
-    // 执行更新
     values.push(req.user.id)
-    await db.execute(
-      `UPDATE users SET ${updates.join(', ')}, updated_at = NOW() WHERE id = ?`,
-      values
-    )
+    const sql = `UPDATE users SET ${updates.join(', ')}, updated_at = NOW() WHERE id = ?`
+    if (newPassword) {
+      const changed = await withTransaction(async (connection) => {
+        const [result] = await connection.execute(sql + " AND password = ? AND auth_provider = 'local'", [...values, previousPasswordHash])
+        if (!result.affectedRows) return false
+        await connection.execute('UPDATE refresh_tokens SET revoked_at = NOW() WHERE user_id = ? AND revoked_at IS NULL', [req.user.id])
+        return true
+      })
+      if (!changed) return res.status(409).json({ success: false, message: '账号状态已变更，请重新登录。' })
+      clearRefreshCookie(res)
+    } else {
+      await db.execute(sql, values)
+    }
 
     res.json({
       success: true,

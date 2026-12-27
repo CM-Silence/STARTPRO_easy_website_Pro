@@ -26,10 +26,9 @@ export const clearAccessToken = () => {
   }
 }
 
-let refreshPromise: Promise<string> | null = null
-
 class ApiClient {
   private client: AxiosInstance
+  private refreshing: Promise<ApiResponse<{ token: string }>> | null = null
 
   constructor() {
     // 检查是否在浏览器环境中
@@ -77,24 +76,10 @@ class ApiClient {
         if (status === 401 && typeof window !== 'undefined' && !isAuthEndpoint && !originalRequest._retry) {
           originalRequest._retry = true
           try {
-            if (!refreshPromise) {
-              refreshPromise = this.client
-                .post('/auth/refresh')
-                .then((r: AxiosResponse<ApiResponse<{ token: string }>>) => {
-                  const token = (r.data as any)?.data?.token
-                  if (!token) throw new Error('Missing refreshed token')
-                  setAccessToken(token)
-                  return token
-                })
-                .finally(() => {
-                  refreshPromise = null
-                })
-            }
-
-            const newToken = await refreshPromise
+            const { data } = await this.refreshSession()
             originalRequest.headers = {
               ...(originalRequest.headers || {}),
-              Authorization: `Bearer ${newToken}`
+              Authorization: `Bearer ${data!.token}`
             }
             return this.client(originalRequest)
           } catch {
@@ -109,6 +94,22 @@ class ApiClient {
         return Promise.reject(error)
       }
     )
+  }
+
+  refreshSession(): Promise<ApiResponse<{ token: string }>> {
+    if (this.refreshing) return this.refreshing
+    const rotate = async () => {
+      const result = await this.post<{ token: string }>('/auth/refresh')
+      if (!result.data?.token) throw new Error('Missing refreshed token')
+      setAccessToken(result.data.token)
+      return result
+    }
+    // All same-origin tabs share the refresh cookie. Wait for the previous
+    // response to install its rotated cookie before issuing another request.
+    const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined
+    const request = locks ? locks.request('pailink-session-refresh', rotate) : rotate()
+    this.refreshing = Promise.resolve(request).finally(() => { this.refreshing = null })
+    return this.refreshing
   }
 
   async get<T = any>(url: string, config?: AxiosRequestConfig): Promise<ApiResponse<T>> {
@@ -168,7 +169,7 @@ export const authApi = {
 
   logout: () => api.post('/auth/logout'),
 
-  refresh: () => api.post('/auth/refresh'),
+  refresh: () => api.refreshSession(),
 
   getProfile: () => api.get('/auth/profile'),
 

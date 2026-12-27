@@ -1,50 +1,30 @@
 const jwt = require('jsonwebtoken')
 const db = require('../config/database')
+const { getJwtSecret } = require('../config/jwt')
 
-// JWT验证中间件
-const authenticateToken = async (req, res, next) => {
-  const authHeader = req.headers['authorization']
-  const token = authHeader && authHeader.split(' ')[1] // Bearer TOKEN
-
-  if (!token) {
-    return res.status(401).json({
-      success: false,
-      message: '访问令牌是必需的'
-    })
-  }
-
+const resolveIdentity = async (req) => {
+  if (req.authResult) return req.authResult
+  const token = /^Bearer\s+(\S+)$/i.exec(req.headers.authorization || '')?.[1]
+  if (!token) return (req.authResult = { status: 401, message: '访问令牌是必需的' })
+  let decoded
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your-secret-key')
-    
-    // 验证用户是否仍然存在
-    const [users] = await db.execute(
-      'SELECT id, username, email, role FROM users WHERE id = ?',
-      [decoded.userId]
-    )
-
-    if (users.length === 0) {
-      return res.status(401).json({
-        success: false,
-        message: '用户不存在'
-      })
-    }
-
-    req.user = users[0]
-    next()
+    decoded = jwt.verify(token, getJwtSecret(), { algorithms: ['HS256'] })
   } catch (error) {
-    if (error.name === 'TokenExpiredError') {
-      return res.status(401).json({
-        success: false,
-        message: '令牌已过期'
-      })
-    }
-    
-    return res.status(403).json({
-      success: false,
-      message: '无效的令牌'
-    })
+    return (req.authResult = error.name === 'TokenExpiredError'
+      ? { status: 401, message: '令牌已过期' }
+      : { status: 403, message: '无效的令牌' })
   }
+  const [users] = await db.execute('SELECT id, username, email, role FROM users WHERE id = ?', [decoded.userId])
+  req.user = users[0]
+  return (req.authResult = req.user ? { status: 200 } : { status: 401, message: '用户不存在' })
 }
+
+const optionalAuthenticateToken = (req, res, next) =>
+  resolveIdentity(req).then(() => next(), next)
+
+const authenticateToken = (req, res, next) =>
+  resolveIdentity(req).then(({ status, message }) =>
+    status === 200 ? next() : res.status(status).json({ success: false, message }), next)
 
 // 角色权限验证中间件
 const requireRole = (roles) => {
@@ -114,7 +94,7 @@ const logActivity = (action, resourceType) => {
 const generateToken = (userId) => {
   return jwt.sign(
     { userId },
-    process.env.JWT_SECRET || 'your-secret-key',
+    getJwtSecret(),
     { expiresIn: process.env.JWT_EXPIRES_IN || '15m' }
   )
 }
@@ -122,13 +102,14 @@ const generateToken = (userId) => {
 // 验证令牌（不抛出错误）
 const verifyToken = (token) => {
   try {
-    return jwt.verify(token, process.env.JWT_SECRET || 'your-secret-key')
+    return jwt.verify(token, getJwtSecret(), { algorithms: ['HS256'] })
   } catch (error) {
     return null
   }
 }
 
 module.exports = {
+  optionalAuthenticateToken,
   authenticateToken,
   requireRole,
   requireAdmin,

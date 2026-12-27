@@ -15,7 +15,7 @@ const parseCookies = (req) => {
   header.split(';').forEach((part) => {
     const [rawKey, ...rawValueParts] = part.trim().split('=')
     if (!rawKey) return
-    out[rawKey] = decodeURIComponent(rawValueParts.join('=') || '')
+    try { out[rawKey] = decodeURIComponent(rawValueParts.join('=') || '') } catch { /* Ignore malformed cookies. */ }
   })
   return out
 }
@@ -62,12 +62,12 @@ router.get('/start/:method', async (req, res) => {
     return loginRedirect(res, 'disabled')
   }
 
-  const methodConfig = await authMethods.getMethod(methodKey)
-  if (!methodConfig || !methodConfig.isEnabled || !methodConfig.configured) {
-    return loginRedirect(res, 'disabled')
-  }
-
   try {
+    const methodConfig = await authMethods.getMethod(methodKey)
+    if (!methodConfig || !methodConfig.isEnabled || !methodConfig.configured) {
+      return loginRedirect(res, 'disabled')
+    }
+
     const client = await kc.getMethodClient(methodKey, methodConfig.config)
     const redirectUri = `${requestOrigin(req)}/api/auth/keycloak/${methodKey}/callback`
     const { state, nonce, codeVerifier, codeChallenge } = kc.createOidcState(methodKey)
@@ -163,8 +163,7 @@ router.get('/:method/callback', async (req, res) => {
 
     // 签发一次性 code，交给前端中转页换取本地会话
     const code = kc.createSsoCode(user.id)
-    const target = `${requestOrigin(req)}/admin/sso?${new URLSearchParams({ code }).toString()}`
-    res.redirect(target)
+    ssoRedirect(res, { code })
   } catch (error) {
     console.error('Keycloak SSO 回调处理失败:', error.message)
     ssoRedirect(res, { error: 'token_exchange_failed' })

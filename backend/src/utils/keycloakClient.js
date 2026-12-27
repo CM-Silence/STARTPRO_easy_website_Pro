@@ -1,8 +1,7 @@
 // Keycloak SSO 客户端封装（方法实例化：每个方法的连接配置存 auth_methods.config）
 // - 每实例独立 issuer discovery 懒加载单例 + 失败熔断（5 分钟内不再重试）
 // - 配置变更（签名比对）时自动重建 client
-// - auto_create 开启时：keycloak_id 命中 / email 认领 / 建新户（撞名加后缀），新户角色 = 方法配置的角色组
-//   auto_create 关闭时：仅匹配已有账号（keycloak_id / email），不建户、不改角色
+// - 已绑定账号按已验证的 issuer + sub 匹配；首次开户遵守方法的角色配置。
 const { Issuer, generators } = require('openid-client')
 const bcrypt = require('bcryptjs')
 const crypto = require('crypto')
@@ -74,70 +73,75 @@ const extractClaims = (claims) => ({
   familyName: claims.family_name || ''
 })
 
-const logActivity = async ({ userId, action, description, req }) => {
-  await db.execute(
+const logActivity = async ({ userId, action, description, req, connection }) => {
+  await connection.execute(
     'INSERT INTO activity_logs (user_id, action, resource_type, description, ip_address, user_agent) VALUES (?, ?, ?, ?, ?, ?)',
     [userId, action, 'auth', description, req.ip || req.connection?.remoteAddress || null, req.get('User-Agent') || null]
   ).catch(() => {})
 }
 
-// 认领/建户并返回本地用户行（含 role）；autoCreate=false 且无匹配时返回 null
-const resolveSsoUser = async ({ claims, methodKey, autoCreate, autoCreateRole, req }) => {
+const findIdentity = async (connection, issuer, subject) => {
+  const [rows] = await connection.execute(
+    `SELECT u.id, u.username, u.email, u.role
+       FROM oidc_identities i JOIN users u ON u.id = i.user_id
+      WHERE i.issuer = ? AND i.subject = ?`, [issuer, subject]
+  )
+  return rows[0] || null
+}
+
+const resolveSsoUser = async ({ claims, autoCreate, autoCreateRole, req }) => {
+  // callback() validated the issuer, audience, nonce, and signature before this point.
+  const issuer = claims.iss
   const { sub, preferredUsername, email, givenName, familyName } = extractClaims(claims)
+  if (typeof issuer !== 'string' || !issuer || typeof sub !== 'string' || !sub ||
+      Buffer.byteLength(issuer) > 1024 || Buffer.byteLength(sub) > 255) return null
 
-  // 1. keycloak_id 命中 → 直接登录（角色在创建时已定，后续不覆盖）
-  let [rows] = await db.execute(
-    'SELECT id, username, email, role FROM users WHERE keycloak_id = ? LIMIT 1',
-    [sub]
+  const existing = await findIdentity(db, issuer, sub)
+  if (existing) return { user: existing, created: false, claimed: false }
+  if (!autoCreate || !email || claims.email_verified !== true) return null
+
+  // A colliding email is reserved for its owner. Linking a pre-existing or
+  // ambiguous legacy account requires an explicit administrator mapping.
+  const [reserved] = await db.execute(
+    `SELECT u.id FROM users u LEFT JOIN oidc_identities i ON i.user_id = u.id
+     WHERE u.email = ? OR (u.keycloak_id = ? AND i.user_id IS NULL) LIMIT 1`, [email, sub]
   )
-  if (rows.length > 0) {
-    return { user: rows[0], created: false, claimed: false }
-  }
+  if (reserved.length) return null
 
-  // 2. email 精确唯一命中 → 认领现有账号（保留本地密码与本地角色）
-  if (email) {
-    [rows] = await db.execute(
-      'SELECT id, username, email, role FROM users WHERE email = ? LIMIT 2',
-      [email]
-    )
-    if (rows.length === 1) {
-      const user = rows[0]
-      await db.execute(
-        "UPDATE users SET keycloak_id = ?, auth_provider = 'keycloak', updated_at = NOW() WHERE id = ?",
-        [sub, user.id]
-      )
-      return { user, created: false, claimed: true }
-    }
-    // email 命中多个（理论不应发生，email 有唯一约束）或为空 → 走建户
-  }
-
-  // 3. 未开启自动建户：拒绝未登记的账号
-  if (!autoCreate) {
-    return null
-  }
-
-  // 4. 新建用户，角色 = 方法配置的角色组；username 冲突时自动加数字后缀
   const role = ['admin', 'editor', 'viewer'].includes(autoCreateRole) ? autoCreateRole : 'viewer'
-  let username = preferredUsername
-  let suffix = 1
-  // eslint-disable-next-line no-constant-condition
-  while (true) {
-    [rows] = await db.execute('SELECT id FROM users WHERE username = ? LIMIT 1', [username])
-    if (rows.length === 0) break
-    suffix += 1
-    username = `${preferredUsername}${suffix}`
-  }
-
-  // 列 NOT NULL：塞不可用的随机哈希，使本地密码登录不可能成功
   const unusablePassword = await bcrypt.hash(crypto.randomBytes(48).toString('hex'), 12)
-  const [result] = await db.execute(
-    `INSERT INTO users (username, email, password, role, first_name, last_name, language, keycloak_id, auth_provider, last_login)
-     VALUES (?, ?, ?, ?, ?, ?, 'zh-CN', ?, 'keycloak', NOW())`,
-    [username, email, unusablePassword, role, givenName || null, familyName || null, sub]
-  )
-
-  await logActivity({ userId: result.insertId, action: 'create', description: `[Keycloak] SSO 首次登录创建账号 ${username}（角色 ${role}）`, req })
-  return { user: { id: result.insertId, username, email, role }, created: true, claimed: false }
+  const connection = await db.getConnection()
+  try {
+    await connection.beginTransaction()
+    const baseName = preferredUsername.slice(0, 50)
+    let username = baseName
+    let suffix = 1
+    while (true) {
+      const [rows] = await connection.execute('SELECT id FROM users WHERE username = ? LIMIT 1', [username])
+      if (!rows.length) break
+      const number = String(++suffix)
+      username = baseName.slice(0, 50 - number.length) + number
+    }
+    const [result] = await connection.execute(
+      `INSERT INTO users (username, email, password, role, first_name, last_name, language, auth_provider, last_login)
+       VALUES (?, ?, ?, ?, ?, ?, 'zh-CN', 'keycloak', NOW())`,
+      [username, email, unusablePassword, role, givenName || null, familyName || null]
+    )
+    const user = { id: result.insertId, username, email, role }
+    await connection.execute(
+      'INSERT INTO oidc_identities (user_id, issuer, subject) VALUES (?, ?, ?)', [user.id, issuer, sub]
+    )
+    await connection.commit()
+    await logActivity({ userId: user.id, action: 'create', description: `[Keycloak] SSO 首次登录创建账号 ${username}（角色 ${role}）`, req, connection })
+    return { user, created: true, claimed: false }
+  } catch (error) {
+    await connection.rollback()
+    if (error.code !== 'ER_DUP_ENTRY') throw error
+    const user = await findIdentity(connection, issuer, sub)
+    return user ? { user, created: false, claimed: false } : null
+  } finally {
+    connection.release()
+  }
 }
 
 // OIDC 一次性 state / 一次性 exchange code 的内存存储（单实例部署）
