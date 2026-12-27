@@ -11,7 +11,7 @@ const TEXT_FADE = 160
 const TEXT_DELAY = 330
 
 /**
- * 白色幕布式转场（自包含、元素常驻缓存、WAAPI/合成器驱动）：
+ * 主题幕布式转场（自包含、元素常驻缓存、WAAPI/合成器驱动）：
  * - 滑块是单个常驻 DOM 节点（挂在 _app，不随路由挂载/销毁），复用缓存避免卡顿。
  * - 首屏不播滑块动画，幕布初始即藏在屏外；仅后续真实导航时取出。
  * - 拦截页面内锚点点击：先让滑块从底部上划遮满全屏（这段动画独占、不含并加载任务）→
@@ -33,7 +33,7 @@ export function Cover({ enabled }: { enabled: boolean }) {
   const revealedGen = useRef(0)     // 已上移的代际，确保每次切换只播一次上移、绝不漏播
   const pushTimer = useRef<number | null>(null)
   const prefetchedRef = useRef<Set<string>>(new Set())
-  const [mountedWithMotion, setMountedWithMotion] = useState(!reduceMotion)
+  const [mountedWithMotion, setMountedWithMotion] = useState(false)
 
   useEffect(() => {
     setMountedWithMotion(!reduceMotion)
@@ -97,12 +97,13 @@ export function Cover({ enabled }: { enabled: boolean }) {
 
   // 新页就绪后上移：图片解码最多等 0.6s + 保证画一帧；另设兜底超时，永不卡住/漏播
   const settleAndReveal = (gen: number) => {
-    const images = Array.from(document.images)
+    // 延迟图片保持按需加载，屏外图片不应延长幕布停留时间。
+    const images = Array.from(document.images).filter(img => !img.complete && img.loading !== 'lazy')
     const imageWait = images.length
       ? Promise.race([
           Promise.all(
             images.map((img) =>
-              img.complete ? Promise.resolve() : img.decode ? img.decode().catch(() => {}) : Promise.resolve()
+              img.decode ? img.decode().catch(() => {}) : Promise.resolve()
             )
           ),
           new Promise<void>((r) => window.setTimeout(r, 600))
@@ -245,17 +246,17 @@ export function Cover({ enabled }: { enabled: boolean }) {
     <div
       ref={curtainRef}
       className="fixed inset-0 z-[10000] overflow-hidden will-change-transform"
-      style={{ backgroundColor: '#ffffff', transform: 'translateY(-100%)', pointerEvents: 'none' }}
+      style={{ backgroundColor: 'var(--color-background)', transform: 'translateY(-100%)', pointerEvents: 'none' }}
     >
       {/* 主题色渐变花纹（柔光 + 细网格） */}
       <div
         className="absolute inset-0 pointer-events-none"
         style={{
           background: [
-            `radial-gradient(circle at 14% 22%, rgba(var(--color-accent-rgb, 0,212,255), 0.16) 0%, transparent 44%)`,
-            `radial-gradient(circle at 86% 18%, rgba(var(--color-primary-rgb, 59,130,246), 0.15) 0%, transparent 46%)`,
-            `radial-gradient(circle at 55% 96%, rgba(var(--color-accent-rgb, 0,212,255), 0.11) 0%, transparent 50%)`,
-            'linear-gradient(115deg, #ffffff 55%, #f4f7ff 100%)'
+            `radial-gradient(circle at 14% 22%, rgba(var(--color-accent-rgb, 0,212,255), 0.085) 0%, transparent 44%)`,
+            `radial-gradient(circle at 86% 18%, rgba(var(--color-primary-rgb, 59,130,246), 0.08) 0%, transparent 46%)`,
+            `radial-gradient(circle at 55% 96%, rgba(var(--color-accent-rgb, 0,212,255), 0.06) 0%, transparent 50%)`,
+            'var(--gradient-hero)'
           ].join(', ')
         }}
       />

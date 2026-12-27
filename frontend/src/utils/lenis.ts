@@ -7,6 +7,24 @@ import Lenis from 'lenis'
  */
 let instance: Lenis | null = null
 let rafId = 0
+let lastFrame = 0
+let elapsed = 0
+
+// Lenis 按相邻两次 raf 的时间差推进，唤醒时只计入实际的滚动时间。
+function advanceScroll(time: number) {
+  rafId = 0
+  if (!instance?.isSmooth) return
+  elapsed += Math.min(60, Math.max(0, time - lastFrame))
+  lastFrame = time
+  instance.raf(elapsed)
+  if (instance.isSmooth) rafId = requestAnimationFrame(advanceScroll)
+}
+
+function scheduleScroll() {
+  if (rafId) return
+  lastFrame = performance.now()
+  rafId = requestAnimationFrame(advanceScroll)
+}
 
 export function getLenis(): Lenis | null {
   return instance
@@ -16,8 +34,10 @@ export function getLenis(): Lenis | null {
 export function scrollToTop() {
   if (instance) {
     instance.scrollTo(0)
+    scheduleScroll()
   } else {
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })
   }
 }
 
@@ -38,17 +58,17 @@ export function createLenis(opts: SmoothScrollOptions = {}) {
     touchMultiplier: 1.4
   })
 
-  const raf = (time: number) => {
-    instance?.raf(time)
-    rafId = requestAnimationFrame(raf)
-  }
-  rafId = requestAnimationFrame(raf)
+  // 触摸滚动交给浏览器，空闲时不占用动画帧。
+  instance.on('virtual-scroll', ({ event }) => {
+    if (event.type === 'wheel' && !instance?.isStopped) scheduleScroll()
+  })
   return instance
 }
 
 export function destroyLenis() {
   if (rafId) cancelAnimationFrame(rafId)
   rafId = 0
+  elapsed = 0
   if (instance) {
     instance.destroy()
     instance = null

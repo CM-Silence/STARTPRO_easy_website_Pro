@@ -1,0 +1,15 @@
+/* Use the browser's view timeline. Touch screens and older browsers keep normal flow. */
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (min-width: 768px) {
+  @supports (animation-timeline: view()) {
+    .parallax {
+      animation: pass linear both;
+      animation-timeline: view();
+    }
+  }
+}
+
+@keyframes pass {
+  0% { translate: 0 var(--parallax-offset); }
+  40%, 60% { translate: none; }
+  100% { translate: 0 calc(-1 * var(--parallax-offset)); }
+}

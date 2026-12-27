@@ -30,9 +30,10 @@ export function Tilt({ className, maxDeg = 7, scale = 1, glare = true, style, ch
   const rotateY = useSpring(useTransform(x, [0, 100], [-maxDeg, maxDeg]), { stiffness: 200, damping: 20 })
   const glowX: MotionValue<number> = useTransform(x, [0, 100], [10, -5])
   const glowY: MotionValue<number> = useTransform(y, [0, 100], [10, -5])
-  const glareBg = useMotionTemplate`radial-gradient(circle at ${glowX}% ${glowY}%, rgba(255,255,255,0.18), rgba(255,255,255,0) 45%)`
+  const glareBg = useMotionTemplate`radial-gradient(circle at ${glowX}% ${glowY}%, rgba(var(--color-accent-rgb),0.06), transparent 45%)`
 
-  const handleMove = (e: React.MouseEvent) => {
+  const handleMove = (e: React.PointerEvent) => {
+    if (reduce || e.pointerType === 'touch') return
     const el = ref.current
     if (!el) return
     const rect = el.getBoundingClientRect()
@@ -51,19 +52,18 @@ export function Tilt({ className, maxDeg = 7, scale = 1, glare = true, style, ch
       className={className}
       style={{
         ...style,
-        willChange: 'transform',
         ...(reduce
           ? {}
           : { rotateX, rotateY, transformPerspective: 900, transformStyle: 'preserve-3d' })
       }}
-      whileHover={reduce ? undefined : { scale }}
-      onMouseMove={handleMove}
-      onMouseLeave={reset}
+      whileHover={reduce || scale === 1 ? undefined : { scale }}
+      onPointerMove={handleMove}
+      onPointerLeave={reset}
     >
       {children}
-      {glare && !reduce && (
+      {glare && (
         <motion.div
-          className="pointer-events-none absolute inset-0 rounded-[inherit]"
+          className="pointer-events-none absolute inset-0 rounded-[inherit] motion-reduce:hidden [@media(hover:none)]:hidden"
           style={{ background: glareBg }}
         />
       )}

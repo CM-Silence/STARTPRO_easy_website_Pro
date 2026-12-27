@@ -56,7 +56,7 @@ export function HoverFX({ hover = 'none', duration, className, style, children }
         style={style}
         whileHover={{
           y: -4,
-          boxShadow: '0 0 0 1px rgba(0,212,255,0.35), 0 0 24px rgba(0,212,255,0.28)'
+          boxShadow: '0 0 0 1px rgba(var(--color-accent-rgb),0.35), 0 0 24px rgba(var(--color-accent-rgb),0.18)'
         }}
         transition={transition}
       >

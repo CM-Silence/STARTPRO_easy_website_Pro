@@ -1,5 +1,3 @@
-import type { Variants } from 'framer-motion'
-
 /**
  * 组件动效预设与工具。
  * 所有「华丽度」相关动效的默认值与方向/缓动集中定义，供 Reveal / Parallax / Tilt / CountUp 复用。
@@ -58,31 +56,15 @@ export function getHoverTransition(props?: Record<string, any> | null) {
   return { type: 'tween' as const, duration: s.hoverDuration, ease: EASINGS.easeOut }
 }
 
-/** 根据方向计算初隐/可见 Variants */
-export function directionVariants(settings: MotionSettings): Variants {
-  const d = settings.distance
-  const offset: Partial<Record<RevealDirection, { x?: number; y?: number; scale?: number }>> = {
-    up: { y: d },
-    down: { y: -d },
-    left: { x: d },
-    right: { x: -d },
-    zoom: { scale: 0.9 },
-    none: {}
-  }
-  const hidden = { opacity: 0, ...(offset[settings.direction] || {}) }
-  return {
-    hidden,
-    visible: {
-      opacity: 1,
-      x: 0,
-      y: 0,
-      scale: 1,
-      transition: {
-        duration: settings.duration,
-        delay: settings.delay,
-        ease: EASINGS[settings.ease]
-      }
-    }
+/** 与 CSS 视差的 translate 分离，进入动画只改变 transform。 */
+export function revealTransform(direction: RevealDirection, distance: number) {
+  switch (direction) {
+    case 'up': return `translateY(${distance}px)`
+    case 'down': return `translateY(${-distance}px)`
+    case 'left': return `translateX(${distance}px)`
+    case 'right': return `translateX(${-distance}px)`
+    case 'zoom': return 'scale(0.9)'
+    default: return 'none'
   }
 }
 

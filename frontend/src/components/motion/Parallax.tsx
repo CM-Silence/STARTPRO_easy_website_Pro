@@ -1,29 +1,24 @@
-import React, { useRef } from 'react'
-import { motion, useScroll, useTransform, useSpring, useReducedMotion } from 'framer-motion'
+import React from 'react'
+import styles from './Parallax.module.css'
 
-/**
- * 滚动联动视差容器：随元素进出视口，内容按 speed 系数缓动错位。
- * prefers-reduced-motion / SSR 时原样输出（y=0）。
- */
 interface ParallaxProps {
-  speed?: number        // 位移系数，建议 -0.4 ~ 0.4；正=向后扫，负=向前
+  speed?: number
   className?: string
   style?: React.CSSProperties
   children: React.ReactNode
 }
 
-export function Parallax({ speed = 0.25, className, style, children }: ParallaxProps) {
-  const reduce = useReducedMotion()
-  const ref = useRef<HTMLDivElement>(null)
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end start'] })
-  const raw = useTransform(scrollYProgress, [0, 1], [speed * 120, -speed * 120])
-  const y = useSpring(raw, { stiffness: 140, damping: 26, mass: 0.5 })
+// Keep the offset within the space between two adjacent blocks.
+export function parallaxProps({ speed = 0.25, className = '', style }: Omit<ParallaxProps, 'children'>) {
+  if (!speed) return { className, style }
+  return {
+    className: `${styles.parallax} ${className}`,
+    style: { ...style, '--parallax-offset': `${Math.max(-14, Math.min(14, speed * 48))}px` } as React.CSSProperties
+  }
+}
 
-  return (
-    <motion.div ref={ref} className={className} style={{ ...style, y: reduce ? 0 : y }}>
-      {children}
-    </motion.div>
-  )
+export function Parallax({ children, ...props }: ParallaxProps) {
+  return <div {...parallaxProps(props)}>{children}</div>
 }
 
 export default Parallax
