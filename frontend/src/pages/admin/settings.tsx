@@ -20,7 +20,8 @@ import AdminLayout from '@/components/AdminLayout'
 import ThemeAwareFooter from '@/components/ThemeAwareFooter'
 import AssetPickerModal, { SelectedAsset } from '@/components/AssetPickerModal'
 import { ThemeAwareInput, ThemeAwareSelect, ThemeAwareTextarea } from '@/components/ThemeAwareFormControls'
-import BackgroundRenderer from '@/components/theme-backgrounds/BackgroundRenderer'
+import ThemePreview from '@/components/admin/settings/ThemePreview'
+import { backgroundOptions } from '@/components/admin/settings/themeOptions'
 import FontSelector from '@/components/admin/settings/FontSelector'
 import ThemeColorField from '@/components/admin/settings/ThemeColorField'
 import toast from 'react-hot-toast'
@@ -31,24 +32,16 @@ import SyncStatusBadge from '@/components/admin/SyncStatusBadge'
 import { Sparkles } from 'lucide-react'
 import { useSettings } from '@/contexts/SettingsContext'
 import type { Settings, FooterSection, FooterLayout, FooterSocialLink, PageTransitionChoice } from '@/types'
-import { getThemeById, resolveBackgroundEffect, type ThemeBackgroundChoice } from '@/styles/themes'
+import { normalizeColor } from '@/styles/themeColors'
+import { defaultTheme, getSettingsTheme, getThemeVariables, type ThemeBackgroundChoice } from '@/styles/themes'
 
 const EMPTY_FOOTER_LAYOUT: FooterLayout = {
   brand: { name: '', description: '', logo: '' },
   sections: []
 }
 
-const backgroundOptions = [
-  { value: 'theme-default', label: '系统默认背景' },
-  { value: 'starfield', label: '星空粒子特效' },
-  { value: 'gradient', label: '动态渐变' },
-  { value: 'pattern', label: '几何纹理' },
-  { value: 'mesh', label: '动态光纹' },
-  { value: 'grid', label: '赛博网格' }
-]
-
 const pageTransitionOptions = [
-  { value: 'slide', label: '白色幕布（上划）' },
+  { value: 'slide', label: '主题幕布（上划）' },
   { value: 'none', label: '无过渡' }
 ]
 
@@ -106,7 +99,7 @@ const sanitizeFooterSocialLinksPayload = (links?: FooterSocialLink[] | null): Fo
     }))
 }
 
-// 本页只编辑并保存这些键。其余设置（docs_default_theme、social_links、copyright 等）
+// 本页只编辑并保存这些键。其余设置（social_links、copyright 等）
 // 由各自的后台页面维护，不随本页整表回传，避免页面之间互相覆盖或触发校验冲突。
 const OWNED_SETTING_KEYS: (keyof Settings)[] = [
   'site_name',
@@ -217,7 +210,7 @@ export default function AdminSettingsPage() {
       site_font: 'inter',
       site_font_custom_name: '',
       site_font_url: '',
-      site_theme: 'neo-futuristic',
+      site_theme: defaultTheme.id,
       theme_background: 'theme-default' as ThemeBackgroundChoice,
       page_transition: 'slide' as PageTransitionChoice,
       transition_main_title: '',
@@ -247,29 +240,14 @@ export default function AdminSettingsPage() {
   const footerSections = watchedFooterLayout.sections || []
   const watchedFooterSocialLinks = watch('footer_social_links') || []
   const backgroundPreference = (watch('theme_background') || 'theme-default') as ThemeBackgroundChoice
-  const selectedThemeId = watch('site_theme') || settings?.site_theme || 'neo-futuristic'
+  const selectedThemeId = watch('site_theme') || settings?.site_theme || defaultTheme.id
   const customFontName = watch('site_font_custom_name') || ''
   const customFontUrl = watch('site_font_url') || ''
 
-  const previewTheme = useMemo(() => getThemeById(selectedThemeId), [selectedThemeId])
-  const previewBackgroundEffect = resolveBackgroundEffect(previewTheme, backgroundPreference)
-  const previewFieldBaseStyle: React.CSSProperties = {
-    background: previewTheme.semantic.mutedBg,
-    border: `1px solid ${previewTheme.semantic.panelBorder}`,
-    borderRadius: '0.85rem',
-    color: previewTheme.colors.text.primary,
-    padding: '0.65rem 0.9rem',
-    width: '100%',
-    fontSize: '0.9rem',
-    boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.04)'
-  }
-  const previewSelectStyle: React.CSSProperties = {
-    ...previewFieldBaseStyle,
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: '0.5rem'
-  }
+  const previewTheme = useMemo(
+    () => getSettingsTheme({ site_theme: selectedThemeId, custom_theme: settings?.custom_theme }),
+    [selectedThemeId, settings?.custom_theme]
+  )
 
   useEffect(() => {
     fetchSettings()
@@ -301,7 +279,7 @@ export default function AdminSettingsPage() {
           site_font: (serverSettings as any)?.site_font || 'inter',
           site_font_custom_name: (serverSettings as any)?.site_font_custom_name || '',
           site_font_url: (serverSettings as any)?.site_font_url || '',
-          site_theme: (serverSettings as any)?.site_theme || 'neo-futuristic',
+          site_theme: (serverSettings as any)?.site_theme || defaultTheme.id,
           quick_links: [],
           site_statement: '',
           icp_link: '',
@@ -434,8 +412,6 @@ export default function AdminSettingsPage() {
     setValue(`footer_social_links.${index}.color` as const, value, { shouldDirty: true })
   }
 
-  const isValidHexColor = (value: string) => /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test((value || '').trim())
-
   const onSubmit = async (data: Settings) => {
     setIsSaving(true)
     try {
@@ -448,7 +424,7 @@ export default function AdminSettingsPage() {
       if (response.success) {
         toast.success('设置保存成功')
         // 本地状态保留未由本页维护的键（如 custom_theme），避免保存后预览状态被清空
-        setSettings(data)
+        setSettings({ ...settings, ...data, ...payload })
         reset(payload)
         await refreshSettings()
       } else {
@@ -466,7 +442,7 @@ export default function AdminSettingsPage() {
     return (
       <AdminLayout title="系统设置">
         <div className="flex items-center justify-center h-64">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-tech-accent" />
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-theme-accent" />
         </div>
       </AdminLayout>
     )
@@ -481,7 +457,7 @@ export default function AdminSettingsPage() {
           <button
             type="button"
             onClick={() => setSyncOpen(true)}
-            className="inline-flex items-center px-4 h-10 rounded-lg bg-violet-100 text-violet-700 hover:bg-violet-200 text-sm transition-colors"
+            className="inline-flex items-center px-4 h-10 rounded-lg bg-semantic-tagBg text-semantic-tagText hover:shadow-sm text-sm transition-colors"
           >
             <Sparkles className="w-4 h-4 mr-1" />AI 一键转换到其他语言
           </button>
@@ -531,7 +507,7 @@ export default function AdminSettingsPage() {
                   <input
                     type="checkbox"
                     {...register('allow_search_index' as const)}
-                    className="h-4 w-4 text-tech-accent border-theme-divider rounded"
+                    className="h-4 w-4 text-theme-accent border-theme-divider rounded"
                     defaultChecked
                   />
                   <span>允许搜索引擎收录</span>
@@ -580,7 +556,7 @@ export default function AdminSettingsPage() {
                   </div>
                   <div className="flex items-center justify-center w-14 h-14 rounded-lg border border-theme-divider bg-theme-surfaceAlt overflow-hidden">
                     {watchedLogo ? (
-                      <img src={watchedLogo} alt="Logo 预览" className="w-full h-full object-contain" />
+                      <img src={watchedLogo} alt="Logo 预览" className="w-full h-full bg-[var(--color-logo-surface)] object-contain" />
                     ) : (
                       <ImageIcon className="w-6 h-6 text-theme-textSecondary" />
                     )}
@@ -609,7 +585,7 @@ export default function AdminSettingsPage() {
                   </div>
                   <div className="flex items-center justify-center w-14 h-14 rounded-lg border border-theme-divider bg-theme-surfaceAlt overflow-hidden">
                     {watchedFavicon ? (
-                      <img src={watchedFavicon} alt="Favicon 预览" className="w-full h-full object-contain" />
+                      <img src={watchedFavicon} alt="Favicon 预览" className="w-full h-full bg-[var(--color-logo-surface)] object-contain" />
                     ) : (
                       <ImageIcon className="w-6 h-6 text-theme-textSecondary" />
                     )}
@@ -659,19 +635,25 @@ export default function AdminSettingsPage() {
                   customThemeConfigured={Boolean(settings?.custom_theme)}
                 />
               </div>
-              <div>
-                <label className="block text-sm font-medium text-theme-text mb-1">背景特效</label>
-                <ThemeAwareSelect {...register('theme_background' as const)}>
+              <div className="space-y-2">
+                <label htmlFor="theme-background" className="block text-sm font-medium text-theme-text">背景特效</label>
+                <ThemeAwareSelect id="theme-background" {...register('theme_background' as const)} className="!appearance-auto">
                   {backgroundOptions.map(option => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
+                    <option key={option.value} value={option.value}>{option.label}</option>
                   ))}
                 </ThemeAwareSelect>
               </div>
-              <div>
-                <label className="block text-sm font-medium text-theme-text mb-1">页面过渡</label>
-                <ThemeAwareSelect {...register('page_transition' as const)}>
+              <div className="md:col-span-2">
+                <ThemePreview
+                  theme={previewTheme}
+                  background={backgroundPreference}
+                  title={watch('company_name') || watch('site_name')}
+                  description={watch('site_description')}
+                />
+              </div>
+              <div className="md:col-span-2">
+                <label htmlFor="page-transition" className="block text-sm font-medium text-theme-text mb-1">页面过渡</label>
+                <ThemeAwareSelect id="page-transition" {...register('page_transition' as const)} className="!appearance-auto">
                   {pageTransitionOptions.map(option => (
                     <option key={option.value} value={option.value}>
                       {option.label}
@@ -699,7 +681,7 @@ export default function AdminSettingsPage() {
                 </div>
                 <p className="text-xs text-theme-textSecondary">转场幕布上品牌大字与其下副标题；留空则使用默认文本。</p>
               </div>
-              <div className="md:col-span-2 rounded-lg border border-semantic-panelBorder p-3 bg-black/5 dark:bg-white/5">
+              <div className="md:col-span-2 rounded-lg border border-semantic-panelBorder p-3 bg-theme-surfaceAlt">
                 <label className="flex items-center justify-between mb-3 cursor-pointer">
                   <span className="text-sm font-medium text-theme-text">
                     平滑滚动
@@ -709,7 +691,7 @@ export default function AdminSettingsPage() {
                     type="checkbox"
                     checked={watch('smooth_scroll') !== 'off'}
                     onChange={(e) => setValue('smooth_scroll', e.target.checked ? 'on' : 'off', { shouldDirty: true })}
-                    className="w-4 h-4 accent-tech-accent"
+                    className="w-4 h-4 accent-theme-accent"
                   />
                 </label>
                 <label className="block text-xs font-medium text-theme-textSecondary mb-1">
@@ -722,7 +704,7 @@ export default function AdminSettingsPage() {
                   step={0.1}
                   value={parseFloat(watch('smooth_scroll_duration') || '0.9')}
                   onChange={(e) => setValue('smooth_scroll_duration', e.target.value, { shouldDirty: true })}
-                  className="w-full accent-tech-accent"
+                  className="w-full accent-theme-accent"
                 />
               </div>
             </div>
@@ -744,14 +726,6 @@ export default function AdminSettingsPage() {
                   />
                 )}
               />
-            </div>
-            <div className="relative rounded-xl overflow-hidden border border-semantic-panelBorder bg-black/5">
-              <BackgroundRenderer effect={previewBackgroundEffect} />
-              <div className="absolute inset-0 flex items-center justify-center">
-                <div className="bg-black/30 text-white px-6 py-3 rounded-lg backdrop-blur-sm">
-                  主题预览区
-                </div>
-              </div>
             </div>
           </motion.div>
 
@@ -838,7 +812,7 @@ export default function AdminSettingsPage() {
                           <ThemeAwareInput type="text" {...register(`footer_layout.sections.${sectionIndex}.description` as const)} className="px-3" placeholder="用于说明该栏目展示内容" />
                         </div>
                       </div>
-                      <button type="button" onClick={() => removeFooterSection(sectionIndex)} className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors ml-4">
+                      <button type="button" onClick={() => removeFooterSection(sectionIndex)} className="p-2 text-theme-error hover:bg-theme-surface rounded-lg transition-colors ml-4">
                         <Trash2 className="w-5 h-5" />
                       </button>
                     </div>
@@ -866,7 +840,7 @@ export default function AdminSettingsPage() {
                               </ThemeAwareSelect>
                             </div>
                             <div className="flex items-end justify-between md:justify-end">
-                              <button type="button" onClick={() => removeFooterLink(sectionIndex, linkIndex)} className="inline-flex items-center px-3 py-2 text-sm text-red-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors">
+                              <button type="button" onClick={() => removeFooterLink(sectionIndex, linkIndex)} className="inline-flex items-center px-3 py-2 text-sm text-theme-error hover:bg-theme-surfaceAlt rounded-lg transition-colors">
                                 <Trash2 className="w-4 h-4 mr-2" />
                                 删除
                               </button>
@@ -881,7 +855,7 @@ export default function AdminSettingsPage() {
                     </div>
                   </div>
                 ))}
-                <button type="button" onClick={addFooterSection} className="inline-flex items-center px-4 py-2 bg-tech-accent text-white rounded-lg hover:bg-tech-accent/90 transition-colors">
+                <button type="button" onClick={addFooterSection} className="inline-flex items-center px-4 py-2 bg-semantic-cta-primary text-semantic-cta-text rounded-lg hover:shadow-md transition-shadow">
                   <Plus className="w-4 h-4 mr-2" />
                   新增栏目
                 </button>
@@ -896,7 +870,7 @@ export default function AdminSettingsPage() {
               <div className="space-y-4">
                 {footerSocialFields.map((field, index) => {
                   const currentColor = (watchedFooterSocialLinks[index]?.color as string) || ''
-                  const colorPreview = isValidHexColor(currentColor) ? currentColor : '#1385f0ff'
+                  const colorPreview = normalizeColor(currentColor, previewTheme.colors.accent)
                   return (
                     <div key={field.id} className="grid grid-cols-1 md:grid-cols-8 gap-3 border border-theme-divider rounded-lg p-3 bg-theme-surfaceAlt/60">
                       <div>
@@ -942,7 +916,7 @@ export default function AdminSettingsPage() {
                             onChange={event => handleSocialColorChange(index, event.target.value)}
                             className="h-10 w-16 rounded border border-theme-divider bg-transparent cursor-pointer"
                           />
-                          <ThemeAwareInput type="text" placeholder="示例：#0EA5E9" {...register(`footer_social_links.${index}.color` as const)} className="flex-1" />
+                          <ThemeAwareInput type="text" placeholder="默认跟随主题" {...register(`footer_social_links.${index}.color` as const)} className="flex-1" />
                           <button type="button" onClick={() => handleSocialColorChange(index, '')} className="px-3 py-2 text-xs rounded-lg border border-theme-divider text-theme-textSecondary hover:text-theme-text transition-colors">
                             清除颜色
                           </button>
@@ -959,7 +933,7 @@ export default function AdminSettingsPage() {
                             <input
                               type="checkbox"
                               {...register(`footer_social_links.${index}.show_hover_image` as const)}
-                              className="h-4 w-4 text-tech-accent border-theme-divider rounded"
+                              className="h-4 w-4 text-theme-accent border-theme-divider rounded"
                             />
                             <span>启用悬浮图片提示</span>
                           </label>
@@ -1004,7 +978,7 @@ export default function AdminSettingsPage() {
                             <option value="_self">当前窗口</option>
                           </ThemeAwareSelect>
                         </div>
-                        <button type="button" onClick={() => removeFooterSocialLink(index)} className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors">
+                        <button type="button" onClick={() => removeFooterSocialLink(index)} className="p-2 text-theme-error hover:bg-theme-surface rounded-lg transition-colors">
                           <Trash2 className="w-5 h-5" />
                         </button>
                       </div>
@@ -1026,7 +1000,7 @@ export default function AdminSettingsPage() {
                       hover_image: ''
                     })
                   }
-                  className="inline-flex items-center px-4 py-2 bg-tech-accent text-white rounded-lg hover:bg-tech-accent/90 transition-colors"
+                  className="inline-flex items-center px-4 py-2 bg-semantic-cta-primary text-semantic-cta-text rounded-lg hover:shadow-md transition-shadow"
                 >
                   <Plus className="w-4 h-4 mr-2" />
                   新增社交链接
@@ -1044,7 +1018,7 @@ export default function AdminSettingsPage() {
                 <p className="text-sm text-theme-textSecondary">实时渲染页脚品牌、栏目与社交信息</p>
               </div>
             </div>
-            <div className="rounded-2xl border border-semantic-panelBorder overflow-hidden">
+            <div className="rounded-2xl border border-semantic-panelBorder overflow-hidden bg-theme-background text-theme-text" style={getThemeVariables(previewTheme)}>
               <ThemeAwareFooter
                 siteName={watchedBrandName || watch('company_name') || '未命名品牌'}
                 icpNumber={watch('icp_number')}
@@ -1065,7 +1039,7 @@ export default function AdminSettingsPage() {
             <button type="button" onClick={() => reset(settings || {})} className="px-6 py-2 border border-theme-divider text-theme-textSecondary rounded-lg hover:text-theme-text hover:bg-theme-surfaceAlt transition-colors" disabled={!isDirty || isSaving}>
               重置
             </button>
-            <button type="submit" disabled={isSaving} className="inline-flex items-center px-6 py-2 bg-tech-accent text-white rounded-lg hover:bg-tech-accent/90 transition-colors disabled:opacity-50">
+            <button type="submit" disabled={isSaving} className="inline-flex items-center px-6 py-2 bg-semantic-cta-primary text-semantic-cta-text rounded-lg hover:shadow-md transition-shadow disabled:cursor-not-allowed disabled:bg-theme-surfaceAlt disabled:text-theme-textMuted">
               <Save className="w-4 h-4 mr-2" />
               {isSaving ? '保存中...' : '保存设置'}
             </button>
@@ -1073,10 +1047,10 @@ export default function AdminSettingsPage() {
 
           {/* 提示 */}
           {isDirty && (
-            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="bg-theme-surfaceAlt border border-theme-warning/30 rounded-lg p-4">
               <div className="flex items-center">
-                <AlertTriangle className="w-5 h-5 text-yellow-600 mr-2" />
-                <p className="text-sm text-yellow-700">有未保存的更改，请及时保存。</p>
+                <AlertTriangle className="w-5 h-5 text-theme-warning mr-2" />
+                <p className="text-sm text-theme-warning">有未保存的更改，请及时保存。</p>
               </div>
             </motion.div>
           )}

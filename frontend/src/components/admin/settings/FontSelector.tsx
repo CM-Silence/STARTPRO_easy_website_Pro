@@ -20,8 +20,8 @@ const FontOptionCard: React.FC<{
       onClick={onSelect}
       className={`w-full text-left border rounded-lg p-3 transition-colors ${
         active
-          ? 'border-tech-accent shadow-[0_8px_20px_rgba(0,212,255,0.15)]'
-          : 'border-theme-divider hover:border-tech-accent/70'
+          ? 'border-theme-accent ring-1 ring-theme-accent'
+          : 'border-theme-divider hover:border-theme-accent/70'
       }`}
     >
       <div className="flex items-center justify-between">
@@ -29,7 +29,7 @@ const FontOptionCard: React.FC<{
           <p className="text-sm text-theme-textSecondary">字体</p>
           <p className="font-semibold text-theme-textPrimary">{option.label}</p>
         </div>
-        {active && <span className="text-xs text-tech-accent">已选择</span>}
+        {active && <span className="text-xs text-theme-accent">已选择</span>}
       </div>
       <p className="mt-2 text-theme-textPrimary" style={{ fontFamily: option.fontFamily }}>
         The quick brown fox jumps over the lazy dog. 文字示例
@@ -72,7 +72,7 @@ const FontSelector: React.FC<FontSelectorProps> = ({ value, customName, customUr
           <button
             type="button"
             className={`text-xs px-3 py-1 rounded-md border ${
-              current === 'custom' ? 'border-tech-accent text-tech-accent' : 'border-theme-divider text-theme-textSecondary'
+              current === 'custom' ? 'border-theme-accent text-theme-accent' : 'border-theme-divider text-theme-textSecondary'
             }`}
             onClick={() => onChange('custom')}
           >
@@ -87,7 +87,7 @@ const FontSelector: React.FC<FontSelectorProps> = ({ value, customName, customUr
                 type="text"
                 value={customName || ''}
                 onChange={e => handleCustomChange('name', e.target.value)}
-                className="w-full px-3 py-2 theme-input border border-theme-divider bg-theme-surfaceAlt focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+                className="w-full px-3 py-2 theme-input border border-theme-divider bg-theme-surfaceAlt focus:ring-2 focus:ring-theme-accent focus:border-transparent"
                 placeholder="例如：'MyFont', 'Open Sans', sans-serif"
               />
             </div>
@@ -97,7 +97,7 @@ const FontSelector: React.FC<FontSelectorProps> = ({ value, customName, customUr
                 type="url"
                 value={customUrl || ''}
                 onChange={e => handleCustomChange('url', e.target.value)}
-                className="w-full px-3 py-2 theme-input border border-theme-divider bg-theme-surfaceAlt focus:ring-2 focus:ring-tech-accent focus:border-transparent"
+                className="w-full px-3 py-2 theme-input border border-theme-divider bg-theme-surfaceAlt focus:ring-2 focus:ring-theme-accent focus:border-transparent"
                 placeholder="https://.../font.css"
               />
             </div>

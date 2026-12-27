@@ -1,20 +1,8 @@
 import React from 'react'
 import Link from 'next/link'
-import { Palette } from 'lucide-react'
+import { ChevronDown, Palette } from 'lucide-react'
+import { colorThemes, CUSTOM_THEME_ID } from '@/styles/themes'
 import { ThemeAwareSelect } from '@/components/ThemeAwareFormControls'
-
-const themeOptions = [
-  { value: 'serene-white', label: '素雅白色' },
-  { value: 'starry-night', label: '深邃星空' },
-  { value: 'elegant-dark', label: '优雅暗色' },
-  { value: 'minimal-pro', label: '极简专业' },
-  { value: 'neo-futuristic', label: '未来主义' },
-  { value: 'corporate-blue', label: '商务蓝' },
-  { value: 'emerald-forest', label: '翠绿森林' },
-  { value: 'royal-amber', label: '琥珀金' },
-  { value: 'mystic-purple', label: '秘境紫' },
-  { value: 'classic-blue', label: '经典蓝' }
-]
 
 interface ThemeColorFieldProps {
   selectProps: React.SelectHTMLAttributes<HTMLSelectElement>
@@ -31,27 +19,25 @@ const ThemeColorField: React.FC<ThemeColorFieldProps> = ({
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between">
-        <label className="block text-sm font-medium text-theme-text">主题颜色选择</label>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <label htmlFor="site-theme" className="text-sm font-medium text-theme-text">站点主题</label>
         <Link
           href={customThemeHref}
-          className="inline-flex items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-full bg-tech-accent text-white shadow-sm hover:bg-tech-accent/90 transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-theme-accent hover:underline underline-offset-4"
         >
           <Palette className="w-3.5 h-3.5" />
           配置自定义主题
         </Link>
       </div>
-      <ThemeAwareSelect {...selectProps}>
-        {themeOptions.map(option => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-        <option value="custom">{customLabel}</option>
-      </ThemeAwareSelect>
-      <p className="text-xs text-theme-textSecondary">
-        预设主题用于快速套用风格，自定义主题可通过独立页面配置。
-      </p>
+      <div className="relative">
+        <ThemeAwareSelect id="site-theme" {...selectProps} className="pr-10">
+          {colorThemes.map(theme => (
+            <option key={theme.id} value={theme.id}>{theme.name}</option>
+          ))}
+          <option value={CUSTOM_THEME_ID}>{customLabel}</option>
+        </ThemeAwareSelect>
+        <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-theme-textSecondary" />
+      </div>
     </div>
   )
 }

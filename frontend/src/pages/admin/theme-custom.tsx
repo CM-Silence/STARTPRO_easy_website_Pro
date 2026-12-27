@@ -3,6 +3,8 @@ import { useForm } from 'react-hook-form'
 import { motion } from 'framer-motion'
 import { Save, ArrowLeft, Sparkles, Palette } from 'lucide-react'
 import Link from 'next/link'
+import ThemePreview from '@/components/admin/settings/ThemePreview'
+import { normalizeColor } from '@/styles/themeColors'
 import AdminLayout from '@/components/AdminLayout'
 import { ThemeAwareInput } from '@/components/ThemeAwareFormControls'
 import { settingsApi } from '@/utils/api'
@@ -11,13 +13,14 @@ import toast from 'react-hot-toast'
 import {
   DEFAULT_CUSTOM_THEME_PALETTE,
   createCustomTheme,
-  setCustomThemePalette,
   CUSTOM_THEME_ID,
   type CustomThemePalette
 } from '@/styles/themes'
 
+type ColorKey = Exclude<keyof CustomThemePalette, 'name' | 'description'>
+
 const colorFields: Array<{
-  key: keyof CustomThemePalette
+  key: ColorKey
   label: string
   helper: string
 }> = [
@@ -35,31 +38,21 @@ const colorFields: Array<{
   { key: 'ctaPrimaryBg', label: 'CTA 背景', helper: '主行动按钮背景色。' },
   { key: 'ctaPrimaryText', label: 'CTA 文字', helper: '主行动按钮文字色。' },
   { key: 'heroBg', label: 'Hero 背景', helper: '首屏或大视觉区背景色。' },
-  { key: 'heroAccent', label: 'Hero 强调', helper: '首屏点缀/高亮色。' }
+  { key: 'heroAccent', label: 'Hero 强调', helper: '首屏点缀与高亮。' },
+  { key: 'companyName', label: '品牌文字', helper: '导航栏的公司名称。' }
 ]
 
-const buildPayload = (data: CustomThemePalette): CustomThemePalette => ({
-  ...DEFAULT_CUSTOM_THEME_PALETTE,
-  ...data,
-  name: data.name?.trim() || DEFAULT_CUSTOM_THEME_PALETTE.name,
-  description: data.description?.trim() || DEFAULT_CUSTOM_THEME_PALETTE.description,
-  companyName: data.companyName?.trim() || data.textPrimary || DEFAULT_CUSTOM_THEME_PALETTE.companyName,
-  primary: data.primary.trim(),
-  secondary: data.secondary.trim(),
-  accent: data.accent.trim(),
-  background: data.background.trim(),
-  surface: data.surface.trim(),
-  surfaceAlt: data.surfaceAlt?.trim() || DEFAULT_CUSTOM_THEME_PALETTE.surfaceAlt,
-  border: data.border?.trim() || DEFAULT_CUSTOM_THEME_PALETTE.border,
-  divider: data.divider?.trim() || DEFAULT_CUSTOM_THEME_PALETTE.divider,
-  textPrimary: data.textPrimary.trim(),
-  textSecondary: data.textSecondary.trim(),
-  textMuted: data.textMuted.trim(),
-  ctaPrimaryBg: data.ctaPrimaryBg?.trim() || DEFAULT_CUSTOM_THEME_PALETTE.ctaPrimaryBg,
-  ctaPrimaryText: data.ctaPrimaryText?.trim() || DEFAULT_CUSTOM_THEME_PALETTE.ctaPrimaryText,
-  heroBg: data.heroBg?.trim() || DEFAULT_CUSTOM_THEME_PALETTE.heroBg,
-  heroAccent: data.heroAccent?.trim() || DEFAULT_CUSTOM_THEME_PALETTE.heroAccent
-})
+const buildPayload = (data: CustomThemePalette): CustomThemePalette => {
+  const palette = {
+    ...DEFAULT_CUSTOM_THEME_PALETTE,
+    name: data.name?.trim() || DEFAULT_CUSTOM_THEME_PALETTE.name,
+    description: data.description?.trim() || DEFAULT_CUSTOM_THEME_PALETTE.description
+  }
+  for (const { key } of colorFields) {
+    palette[key] = normalizeColor(data[key], DEFAULT_CUSTOM_THEME_PALETTE[key] || palette.textPrimary)
+  }
+  return palette
+}
 
 export default function CustomThemePage() {
   const { settings, refreshSettings } = useSettings()
@@ -70,7 +63,7 @@ export default function CustomThemePage() {
     watch,
     reset,
     setValue,
-    formState: { isDirty }
+    formState: { isDirty, errors }
   } = useForm<CustomThemePalette>({
     defaultValues: DEFAULT_CUSTOM_THEME_PALETTE,
     mode: 'onChange'
@@ -83,6 +76,26 @@ export default function CustomThemePage() {
 
   const watchedPalette = watch()
   const previewTheme = useMemo(() => createCustomTheme(watchedPalette), [watchedPalette])
+
+  const { colors, neutral, semantic } = previewTheme
+  const actualColors: Record<ColorKey, string> = {
+    primary: colors.primary,
+    secondary: colors.secondary,
+    accent: colors.accent,
+    background: colors.background,
+    surface: colors.surface,
+    surfaceAlt: neutral.surfaceAlt,
+    border: neutral.border,
+    divider: neutral.divider,
+    textPrimary: colors.text.primary,
+    textSecondary: colors.text.secondary,
+    textMuted: colors.text.muted,
+    ctaPrimaryBg: semantic.ctaPrimaryBg,
+    ctaPrimaryText: semantic.ctaPrimaryText,
+    heroBg: semantic.heroBg,
+    heroAccent: semantic.heroAccent,
+    companyName: colors.companyName || colors.text.primary
+  }
 
   const handleSave = async (payload: CustomThemePalette, activate: boolean) => {
     try {
@@ -99,7 +112,6 @@ export default function CustomThemePage() {
         toast.error(response.message || '保存失败')
         return
       }
-      setCustomThemePalette(finalPayload)
       toast.success(activate ? '自定义主题已保存并启用' : '自定义主题已保存')
       await refreshSettings()
       reset(finalPayload)
@@ -121,7 +133,7 @@ export default function CustomThemePage() {
         >
           <div className="flex items-center justify-between flex-wrap gap-3">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-theme-accent/20 text-theme-accent flex items-center justify-center">
+              <div className="w-10 h-10 rounded-xl bg-theme-accent/10 text-theme-accent flex items-center justify-center">
                 <Palette className="w-5 h-5" />
               </div>
               <div>
@@ -140,141 +152,54 @@ export default function CustomThemePage() {
             </Link>
           </div>
 
-          <div className="rounded-2xl border border-semantic-panelBorder p-4 bg-semantic-mutedBg/60 space-y-3">
-              <div className="flex items-center gap-2 text-sm font-semibold text-theme-text">
-                <Sparkles className="w-4 h-4 text-theme-accent" />
-                主题实时预览
-              </div>
-              <div
-                className="rounded-xl p-3 space-y-3"
-                style={{
-                  background: previewTheme.semantic.panelBg,
-                  border: `1px solid ${previewTheme.semantic.panelBorder}`
-                }}
-              >
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 style={{ color: previewTheme.colors.text.primary }} className="text-sm font-semibold">
-                      {previewTheme.name}
-                    </h3>
-                    <p style={{ color: previewTheme.colors.text.secondary }} className="text-xs">
-                      {previewTheme.description}
+          <ThemePreview
+            theme={previewTheme}
+            background={settings?.theme_background}
+            title={settings?.company_name || settings?.site_name}
+            description={settings?.site_description}
+            showDetails
+          />
+          <p className="text-sm text-theme-textSecondary">
+            可输入 #RGB、#RRGGBB 或 rgb(0, 0, 0)。当文字和背景太接近时，主题会自动调整显示色并保留输入值。
+          </p>
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-3">
+            {colorFields.map(({ key, label, helper }) => {
+              const value = normalizeColor(watchedPalette[key], '')
+              const displayColor = actualColors[key]
+              const adjusted = value && displayColor.toLowerCase() !== value
+              return (
+                <div key={key} className="min-w-0 rounded-xl border border-semantic-panelBorder bg-theme-surfaceAlt p-3">
+                  <label htmlFor={key} className="mb-2 block text-sm font-semibold text-theme-text">{label}</label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="color"
+                      aria-label={`选择${label}`}
+                      value={value || displayColor}
+                      onChange={event => setValue(key, event.target.value, { shouldDirty: true, shouldValidate: true })}
+                      className="h-10 w-10 shrink-0 cursor-pointer rounded border border-theme-border bg-transparent"
+                    />
+                    <ThemeAwareInput
+                      id={key}
+                      type="text"
+                      className="min-w-0 px-2 font-mono text-sm"
+                      {...register(key, {
+                        validate: input => !input?.trim() || !!normalizeColor(input, '') || '请输入有效的颜色值'
+                      })}
+                      aria-invalid={!!errors[key]}
+                      placeholder={DEFAULT_CUSTOM_THEME_PALETTE[key]}
+                    />
+                  </div>
+                  <p className="mt-2 text-xs text-theme-textSecondary">{helper}</p>
+                  {errors[key] ? (
+                    <p role="alert" className="mt-1 text-xs text-theme-error">{errors[key]?.message}</p>
+                  ) : adjusted ? (
+                    <p className="mt-1 text-xs text-theme-text">
+                      实际显示 <span className="font-mono uppercase">{displayColor}</span>
                     </p>
-                  </div>
-                  <span
-                    className="px-2 py-1 rounded-full text-xs font-semibold"
-                    style={{
-                      background: previewTheme.semantic.tagBg,
-                      color: previewTheme.semantic.tagText
-                    }}
-                  >
-                    Accent
-                  </span>
+                  ) : null}
                 </div>
-                <div className="grid grid-cols-3 gap-2 text-xs">
-                  {[previewTheme.colors.primary, previewTheme.colors.secondary, previewTheme.colors.accent].map((color, index) => (
-                    <div
-                      key={`${color}-${index}`}
-                      className="h-10 rounded-lg flex items-center justify-center text-white font-semibold"
-                      style={{ background: color }}
-                    >
-                      {index === 0 ? 'Primary' : index === 1 ? 'Secondary' : 'Accent'}
-                    </div>
-                  ))}
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    className="px-3 py-1 rounded-lg text-xs font-semibold"
-                    style={{
-                      background: previewTheme.semantic.ctaPrimaryBg,
-                      color: previewTheme.semantic.ctaPrimaryText
-                    }}
-                  >
-                    CTA 按钮
-                  </button>
-                  <span style={{ color: previewTheme.colors.text.secondary }} className="text-xs">
-                    面板与文本效果
-                  </span>
-                </div>
-                <div className="flex items-center gap-3 text-[10px]">
-                  <span style={{ color: previewTheme.colors.text.primary }}>主文字</span>
-                  <span style={{ color: previewTheme.colors.text.secondary }}>次文字</span>
-                  <span style={{ color: previewTheme.colors.text.muted }}>弱文字</span>
-                </div>
-                <div className="grid grid-cols-2 gap-2 text-[10px]">
-                  <div
-                    className="rounded-lg p-2"
-                    style={{
-                      background: previewTheme.colors.background,
-                      color: previewTheme.colors.text.secondary,
-                      border: `1px solid ${previewTheme.neutral.divider}`
-                    }}
-                  >
-                    Background
-                  </div>
-                  <div
-                    className="rounded-lg p-2"
-                    style={{
-                      background: previewTheme.colors.surface,
-                      color: previewTheme.colors.text.secondary,
-                      border: `1px solid ${previewTheme.neutral.border}`
-                    }}
-                  >
-                    Surface
-                  </div>
-                  <div
-                    className="rounded-lg p-2"
-                    style={{
-                      background: previewTheme.neutral.surfaceAlt,
-                      color: previewTheme.colors.text.secondary,
-                      border: `1px solid ${previewTheme.neutral.border}`
-                    }}
-                  >
-                    Surface Alt
-                  </div>
-                  <div
-                    className="rounded-lg p-2"
-                    style={{
-                      background: previewTheme.colors.surface,
-                      color: previewTheme.colors.text.secondary
-                    }}
-                  >
-                    Divider
-                    <div className="mt-2 h-px" style={{ background: previewTheme.neutral.divider }} />
-                  </div>
-                </div>
-                <div
-                  className="rounded-lg p-3 text-[10px] font-semibold"
-                  style={{
-                    background: previewTheme.semantic.heroBg,
-                    color: previewTheme.semantic.heroAccent
-                  }}
-                >
-                  Hero Accent
-                </div>
-              </div>
-          </div>
-
-          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
-            {colorFields.map(field => (
-              <div key={field.key} className="rounded-xl border border-semantic-panelBorder p-3 bg-theme-surfaceAlt/60">
-                <label className="block text-xs font-semibold text-theme-text mb-2">{field.label}</label>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="color"
-                    value={(watchedPalette[field.key] as string) || '#000000'}
-                    onChange={event => setValue(field.key, event.target.value, { shouldDirty: true })}
-                    className="h-9 w-12 rounded border border-theme-divider bg-transparent cursor-pointer"
-                  />
-                  <ThemeAwareInput
-                    type="text"
-                    {...register(field.key as keyof CustomThemePalette)}
-                    placeholder="例如 #0EA5E9"
-                  />
-                </div>
-                <p className="text-[11px] text-theme-textSecondary mt-2">{field.helper}</p>
-              </div>
-            ))}
+              )
+            })}
           </div>
         </motion.div>
 
@@ -285,7 +210,7 @@ export default function CustomThemePage() {
         >
           <button
             type="button"
-            onClick={() => reset(settings?.custom_theme || DEFAULT_CUSTOM_THEME_PALETTE)}
+            onClick={() => reset({ ...DEFAULT_CUSTOM_THEME_PALETTE, ...settings?.custom_theme })}
             className="px-5 py-2 rounded-lg border border-theme-divider text-theme-textSecondary hover:text-theme-text hover:bg-theme-surfaceAlt transition-colors"
             disabled={!isDirty || isSaving}
           >
@@ -295,7 +220,7 @@ export default function CustomThemePage() {
             type="button"
             disabled={isSaving}
             onClick={handleSubmit(data => handleSave(data, false))}
-            className="inline-flex items-center px-6 py-2 bg-theme-surfaceAlt text-theme-text rounded-lg border border-theme-divider hover:bg-theme-surface transition-colors disabled:opacity-50"
+            className="inline-flex items-center px-6 py-2 bg-theme-surfaceAlt text-theme-text rounded-lg border border-theme-divider hover:bg-theme-surface transition-colors disabled:cursor-not-allowed disabled:bg-theme-surfaceAlt disabled:text-theme-textMuted"
           >
             <Save className="w-4 h-4 mr-2" />
             {isSaving ? '保存中...' : '仅保存配置'}
@@ -304,7 +229,7 @@ export default function CustomThemePage() {
             type="button"
             disabled={isSaving}
             onClick={handleSubmit(data => handleSave(data, true))}
-            className="inline-flex items-center px-6 py-2 bg-tech-accent text-white rounded-lg hover:bg-tech-accent/90 transition-colors disabled:opacity-50"
+            className="inline-flex items-center px-6 py-2 bg-semantic-cta-primary text-semantic-cta-text rounded-lg hover:shadow-md transition-shadow disabled:cursor-not-allowed disabled:bg-theme-surfaceAlt disabled:text-theme-textMuted"
           >
             <Sparkles className="w-4 h-4 mr-2" />
             {isSaving ? '保存中...' : '保存并启用'}

@@ -1,442 +1,216 @@
-﻿import { useEffect, useState, useMemo } from 'react'
+import type { GetServerSideProps } from 'next'
+import { getPublicSettings } from '@/lib/publicSettings'
+import { useEffect, useMemo, useState } from 'react'
+import { ArrowRight, Check, SlidersHorizontal } from 'lucide-react'
+import { motion, useReducedMotion } from 'framer-motion'
 import ThemeAwareHeader from '@/components/ThemeAwareHeader'
-import ThemeSelector from '@/components/ThemeSelector'
+import ThemeSelector, { normalizeDemoOverrides, ThemeAdjustments } from '@/components/ThemeSelector'
+import { backgroundOptions } from '@/components/admin/settings/themeOptions'
 import BackgroundRenderer from '@/components/theme-backgrounds/BackgroundRenderer'
+import { useSettings } from '@/contexts/SettingsContext'
 import {
-  applyTheme,
-  getCurrentThemeId,
-  getThemeById,
-  DEFAULT_THEME_OVERRIDES,
-  resolveBackgroundEffect,
-  type ThemeBackgroundChoice
+  DEFAULT_THEME_OVERRIDES, getSettingsTheme, getThemeVariables,
+  resolveBackgroundEffect, resolveTheme,
+  type ThemeBackgroundChoice, type ThemeOverrides
 } from '@/styles/themes'
-import { applyIsolatedThemeVariables } from '@/styles/themeComponents'
-import { motion } from 'framer-motion'
-import type { ThemeOverrideSettings } from '@/types'
 
-type DemoTab = 'semantic' | 'intensity' | 'custom'
+const tabs = [
+  { key: 'semantic', label: '配色示例' },
+  { key: 'intensity', label: '层次与动效' },
+  { key: 'custom', label: '微调参数' }
+] as const
 
-const tabs: Array<{ key: DemoTab; label: string }> = [
-  { key: 'semantic', label: '语义层示例' },
-  { key: 'intensity', label: '强度对比' },
-  { key: 'custom', label: '自定义调节' }
-]
+type DemoTab = (typeof tabs)[number]['key']
 
-const overrideControls: Array<{
-  key: keyof ThemeOverrideSettings
-  label: string
-  description: string
-  min: number
-  max: number
-  step: number
-  format?: (value: number) => string
-}> = [
-  {
-    key: 'accentSaturation',
-    label: '强调色饱和度',
-    description: '提高后更鲜艳，降低后更克制。',
-    min: 0.8,
-    max: 1.2,
-    step: 0.01,
-    format: value => `${Math.round(value * 100)}%`
-  },
-  {
-    key: 'panelBrightness',
-    label: '面板亮度',
-    description: '控制卡片背景的明暗层次。',
-    min: 0.8,
-    max: 1.2,
-    step: 0.01,
-    format: value => `${Math.round(value * 100)}%`
-  },
-  {
-    key: 'borderRadiusScale',
-    label: '圆角比例',
-    description: '从硬朗到圆润，匹配品牌语气。',
-    min: 0.8,
-    max: 1.2,
-    step: 0.01
-  },
-  {
-    key: 'shadowDepth',
-    label: '阴影深度',
-    description: '决定投影和发光的强弱。',
-    min: 0.8,
-    max: 1.5,
-    step: 0.01
+function savePreview(key: string, value: string) {
+  try {
+    window.localStorage.setItem(key, value)
+  } catch {
+    // 禁用本地存储时，预览仍可在当前页面使用。
   }
-]
-
-const backgroundOptions: Array<{
-  value: ThemeBackgroundChoice
-  label: string
-  description: string
-}> = [
-  { value: 'theme-default', label: '跟随主题', description: '自动采用主题推荐的背景效果' },
-  { value: 'starfield', label: '星空粒子', description: '适合未来科技或夜景风格的动感粒子' },
-  { value: 'gradient', label: '柔和渐变', description: '利用光影渐变营造柔和亮度' },
-  { value: 'pattern', label: '纹理图案', description: '具有秩序感的纹理底图，适配商务场景' }
-]
+}
 
 export default function ThemeDemo() {
-  const [currentThemeId, setCurrentThemeId] = useState('neo-futuristic')
+  const { settings } = useSettings()
+  const reduceMotion = useReducedMotion()
+  const [selectedThemeId, setSelectedThemeId] = useState<string>()
   const [activeTab, setActiveTab] = useState<DemoTab>('semantic')
-  const [overrides, setOverrides] = useState<ThemeOverrideSettings>(DEFAULT_THEME_OVERRIDES)
-  const [backgroundChoice, setBackgroundChoice] = useState<ThemeBackgroundChoice>('theme-default')
-  const [isClient, setIsClient] = useState(false)
+  const [overrides, setOverrides] = useState(DEFAULT_THEME_OVERRIDES)
+  const [selectedBackground, setSelectedBackground] = useState<ThemeBackgroundChoice>()
+  const backgroundChoice = selectedBackground || settings?.theme_background || 'theme-default'
 
-  const currentTheme = useMemo(() => getThemeById(currentThemeId), [currentThemeId])
-  const resolvedDemoBackground = useMemo(
-    () => resolveBackgroundEffect(currentTheme, backgroundChoice),
-    [currentTheme, backgroundChoice]
+  // 只在演示页容器内预览。设置异步加载、切换主题和离开页面都不会改写站点主题。
+  const baseTheme = useMemo(
+    () => getSettingsTheme({ site_theme: selectedThemeId || settings?.site_theme, custom_theme: settings?.custom_theme }),
+    [selectedThemeId, settings?.site_theme, settings?.custom_theme]
   )
+  const theme = useMemo(() => resolveTheme(baseTheme, overrides).theme, [baseTheme, overrides])
+  const variables = useMemo(() => getThemeVariables(baseTheme, overrides), [baseTheme, overrides])
+  const background = useMemo(() => resolveBackgroundEffect(theme, backgroundChoice), [theme, backgroundChoice])
+  const backgroundName = backgroundOptions.find(option => option.value === background.type)?.label
 
   useEffect(() => {
-    setIsClient(true)
-    const detected = getCurrentThemeId()
-    if (detected) {
-      setCurrentThemeId(detected)
-    }
-    if (typeof window !== 'undefined') {
-      const savedOverrides = window.localStorage.getItem('theme-demo-overrides')
-      if (savedOverrides) {
-        try {
-          const parsed = JSON.parse(savedOverrides)
-          setOverrides({ ...DEFAULT_THEME_OVERRIDES, ...parsed })
-        } catch (error) {
-          console.warn('解析 overrides 失败', error)
-        }
-      }
-      const savedBackground = window.localStorage.getItem('theme-demo-background') as ThemeBackgroundChoice | null
-      if (savedBackground) {
-        setBackgroundChoice(savedBackground)
-      }
+    try {
+      const saved = window.localStorage.getItem('theme-demo-background')
+      const option = backgroundOptions.find(item => item.value === saved)
+      if (option) setSelectedBackground(option.value)
+      const params = window.localStorage.getItem('theme-demo-overrides')
+      if (params) setOverrides(normalizeDemoOverrides(JSON.parse(params)))
+    } catch {
+      // 清空或损坏的本地缓存不会干扰默认预览。
     }
   }, [])
 
-  useEffect(() => {
-    if (!isClient) return
-    const theme = getThemeById(currentThemeId)
-    applyTheme(theme, overrides)
-    applyIsolatedThemeVariables(theme.id, overrides)
-    if (typeof window !== 'undefined') {
-      window.localStorage.setItem('selectedTheme', currentThemeId)
-      window.localStorage.setItem('theme-demo-overrides', JSON.stringify(overrides))
-      window.localStorage.setItem('theme-demo-background', backgroundChoice)
-    }
-  }, [currentThemeId, overrides, backgroundChoice, isClient])
-
-  const handleOverrideChange = (key: keyof ThemeOverrideSettings, value: number) => {
-    const config = overrideControls.find(item => item.key === key)
-    const clamped = Math.min(config?.max ?? value, Math.max(config?.min ?? value, value))
-    setOverrides(prev => ({ ...prev, [key]: clamped }))
+  const handleBackground = (value: ThemeBackgroundChoice) => {
+    setSelectedBackground(value)
+    savePreview('theme-demo-background', value)
   }
 
-  const resetOverrides = () => {
-    setOverrides(DEFAULT_THEME_OVERRIDES)
-  }
-
-  const renderSemanticTab = () => (
-    <div className="grid gap-6 lg:grid-cols-2">
-      <motion.div
-        className="rounded-3xl border border-semantic-panelBorder bg-[var(--semantic-hero-bg)] text-theme-text p-10 shadow-[0_35px_100px_rgba(15,23,42,0.35)]"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-      >
-        <p className="text-sm uppercase tracking-[0.3em] text-theme-textSecondary">Hero</p>
-        <h2 className="mt-4 text-4xl font-bold">语义层示例</h2>
-        <p className="mt-4 text-theme-textSecondary max-w-2xl">
-          背景、卡片、标签与按钮分别映射到 heroBg、panelBg、tagBg、ctaPrimaryBg，浅色主题同样能获得明显层次。
-        </p>
-        <div className="mt-10 space-y-4">
-          <div className="bg-semantic-panel rounded-2xl p-6 border border-semantic-panelBorder">
-            <p className="text-sm text-theme-textSecondary">面板 (panelBg)</p>
-            <p className="text-2xl font-semibold">科技新品发布</p>
-            <div className="flex flex-wrap gap-3 mt-4">
-              <span className="px-3 py-1 rounded-full bg-semantic-tagBg text-semantic-tagText text-xs font-semibold">
-                TAG
-              </span>
-              <button
-                className="px-5 py-2 rounded-full font-semibold shadow-lg"
-                style={{
-                  background: 'var(--semantic-cta-primary-bg)',
-                  color: 'var(--semantic-cta-primary-text)'
-                }}
-              >
-                立即体验
-              </button>
-              <button className="px-5 py-2 rounded-full border border-semantic-cta-secondary-border text-theme-text">
-                了解更多
-              </button>
-            </div>
-          </div>
-        </div>
-      </motion.div>
-      <div className="grid gap-4 content-start">
-        <div className="rounded-2xl border border-semantic-panelBorder bg-semantic-panel p-6">
-          <p className="text-sm text-theme-textSecondary">导航 & Footer</p>
-          <p className="text-lg font-semibold text-theme-text">语义 token 会传递到基础组件，保持对比一致。</p>
-          <div className="mt-4 space-y-2 text-sm text-theme-textSecondary">
-            <p>Header 背景：<span className="font-mono">panelBg</span></p>
-            <p>Footer 边框：<span className="font-mono">panelBorder</span></p>
-            <p>标签背景：<span className="font-mono">tagBg</span></p>
-          </div>
-        </div>
-        <div className="rounded-2xl border border-semantic-panelBorder bg-semantic-mutedBg/60 p-6">
-          <p className="text-sm text-theme-textSecondary">提示</p>
-          <p className="text-lg font-semibold text-theme-text">mutedBg + dividerStrong</p>
-          <p className="mt-2 text-sm text-theme-textSecondary">
-            低强调区域统一使用 mutedBg，并搭配 dividerStrong 作为分隔，实现更规整的版式。
-          </p>
-        </div>
-      </div>
-    </div>
-  )
-
-  const renderIntensityTab = () => (
-    <div className="grid gap-6 lg:grid-cols-2">
-      <motion.div
-        initial={{ opacity: 0, x: -20 }}
-        animate={{ opacity: 1, x: 0 }}
-        className="rounded-2xl border border-semantic-panelBorder bg-semantic-panel p-6"
-      >
-        <p className="text-sm text-theme-textSecondary mb-2">当前主题强度</p>
-        <h3 className="text-2xl font-semibold text-theme-text">边框 & 阴影</h3>
-        <div className="mt-6 space-y-4">
-          <div>
-            <p className="text-xs text-theme-textSecondary">borderWeight</p>
-            <div className="h-2 rounded-full bg-semantic-mutedBg">
-              <div
-                className="h-full rounded-full bg-[var(--semantic-hero-accent)]"
-                style={{ width: `${(currentTheme.intensity.borderWeight / 2.5) * 100}%` }}
-              />
-            </div>
-          </div>
-          <div>
-            <p className="text-xs text-theme-textSecondary">shadowStep</p>
-            <div className="h-2 rounded-full bg-semantic-mutedBg">
-              <div
-                className="h-full rounded-full bg-[var(--semantic-cta-primary-bg)]"
-                style={{ width: `${(currentTheme.intensity.shadowStep / 1.5) * 100}%` }}
-              />
-            </div>
-          </div>
-          <div>
-            <p className="text-xs text-theme-textSecondary">hoverScale</p>
-            <p className="text-lg font-semibold text-theme-text">{currentTheme.intensity.hoverScale.toFixed(2)}x</p>
-          </div>
-        </div>
-      </motion.div>
-      <motion.div
-        initial={{ opacity: 0, x: 20 }}
-        animate={{ opacity: 1, x: 0 }}
-        className="rounded-2xl border border-semantic-panelBorder bg-semantic-panel p-6"
-      >
-        <p className="text-sm text-theme-textSecondary mb-2">Hover 预览</p>
-        <div className="flex flex-col gap-4 sm:flex-row">
-          <motion.div
-            whileHover={{ scale: currentTheme.intensity.hoverScale }}
-            className="flex-1 rounded-2xl border border-dashed border-semantic-panelBorder p-6 text-center"
-          >
-            <p className="text-xs text-theme-textSecondary">默认强度</p>
-            <p className="text-3xl font-bold text-theme-text">CTA</p>
-          </motion.div>
-          <motion.div
-            whileHover={{ scale: Math.min(currentTheme.intensity.hoverScale + 0.05, 1.1) }}
-            className="flex-1 rounded-2xl border border-semantic-cta-secondary-border p-6 text-center bg-semantic-mutedBg/60"
-          >
-            <p className="text-xs text-theme-textSecondary">提升 5%</p>
-            <p className="text-3xl font-bold text-theme-text">CTA</p>
-          </motion.div>
-        </div>
-        <p className="mt-4 text-xs text-theme-textSecondary">
-          浅色主题会默认提升 borderWeight，深色主题会增加 accentGlow，保证可点击区域始终突出。
-        </p>
-      </motion.div>
-    </div>
-  )
-
-  const renderCustomTab = () => (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
-        <h3 className="text-lg font-semibold text-theme-text">自定义参数</h3>
-        <button
-          onClick={resetOverrides}
-          className="text-sm text-theme-textSecondary hover:text-theme-text"
-        >
-          恢复默认
-        </button>
-      </div>
-      {overrideControls.map(control => (
-        <div key={control.key} className="rounded-2xl border border-semantic-panelBorder bg-semantic-panel p-4 space-y-3">
-          <div className="flex items-center justify-between text-sm">
-            <div>
-              <p className="font-medium text-theme-text">{control.label}</p>
-              <p className="text-theme-textSecondary">{control.description}</p>
-            </div>
-            <span className="text-theme-textSecondary">
-              {control.format
-                ? control.format(overrides[control.key])
-                : overrides[control.key].toFixed(2)}
-            </span>
-          </div>
-          <input
-            type="range"
-            min={control.min}
-            max={control.max}
-            step={control.step}
-            value={overrides[control.key]}
-            onChange={event => handleOverrideChange(control.key, parseFloat(event.target.value))}
-            className="w-full"
-            style={{ accentColor: 'var(--color-accent)' }}
-          />
-        </div>
-      ))}
-    </div>
-  )
-
-  const renderBackgroundShowcase = () => {
-    const meta = backgroundOptions.find(option => option.value === backgroundChoice)
-    const backgroundTypeLabel = resolvedDemoBackground
-      ? {
-          starfield: '星空粒子',
-          gradient: '柔和渐变',
-          pattern: '纹理图案',
-          mesh: '动态光纹',
-          grid: '赛博网格'
-        }[resolvedDemoBackground.type] || '主题色块'
-      : '主题色块'
-    return (
-      <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
-        <div className="relative rounded-3xl border border-white/10 bg-black/30 overflow-hidden min-h-[260px]">
-          <BackgroundRenderer effect={resolvedDemoBackground} />
-          <div className="relative z-10 h-full flex flex-col justify-between p-8 text-white">
-            <div>
-              <p className="text-xs uppercase tracking-[0.4em] text-white/70">Background</p>
-              <h3 className="mt-3 text-3xl font-semibold">{backgroundTypeLabel}</h3>
-              <p className="mt-2 text-sm text-white/80 max-w-xl">
-                背景效果与主题联动，可通过 ThemeSelector 快速切换。每一种效果都包含亮度、纹理与粒子密度等预设。
-              </p>
-            </div>
-            <div className="grid grid-cols-2 gap-3 text-sm text-white/85">
-              <div className="rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 p-4">
-                <p className="text-xs uppercase tracking-wide text-white/60 mb-1">亮度</p>
-                <p className="text-lg font-semibold">
-                  {resolvedDemoBackground?.type === 'gradient' ? '柔光 65%' : resolvedDemoBackground?.type === 'starfield' ? '深夜 35%' : '中性 50%'}
-                </p>
-              </div>
-              <div className="rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 p-4">
-                <p className="text-xs uppercase tracking-wide text-white/60 mb-1">细节</p>
-                <p className="text-lg font-semibold">
-                  {resolvedDemoBackground?.type === 'pattern' ? '纹理密度 40%' : '粒子密度 30%'}
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div className="rounded-3xl border border-semantic-panelBorder bg-semantic-panel p-6 space-y-3">
-          <p className="text-sm text-theme-textSecondary">背景说明</p>
-          <h3 className="text-2xl font-semibold text-theme-text">
-            {meta?.label || '背景效果'}
-          </h3>
-          <p className="text-sm text-theme-textSecondary">{meta?.description}</p>
-          <div className="mt-4 space-y-2">
-            {backgroundOptions.map(option => (
-              <button
-                key={option.value}
-                onClick={() => setBackgroundChoice(option.value)}
-                className={`w-full text-left px-4 py-2 rounded-2xl border transition-colors ${
-                  backgroundChoice === option.value
-                    ? 'border-theme-accent bg-semantic-mutedBg/80 text-theme-text'
-                    : 'border-semantic-panelBorder hover:border-theme-accent text-theme-textSecondary'
-                }`}
-              >
-                <p className="text-sm font-medium">{option.label}</p>
-                <p className="text-xs">{option.description}</p>
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-    )
+  const handleOverrides = (value: ThemeOverrides) => {
+    setOverrides(value)
+    savePreview('theme-demo-overrides', JSON.stringify(value))
   }
 
   return (
-    <div className="relative min-h-screen bg-theme-background text-theme-text">
-      <BackgroundRenderer effect={resolvedDemoBackground} />
-      <div className="relative z-10">
-        <ThemeAwareHeader siteName="主题演示" />
-        <main className="container mx-auto px-4 pt-32 pb-16 space-y-10">
-          <div className="text-center space-y-4 max-w-3xl mx-auto">
-            <p className="text-sm uppercase tracking-[0.4em] text-theme-textSecondary">Theme Lab</p>
-            <h1 className="text-4xl md:text-5xl font-bold">语义 + 强度 + 可调参数</h1>
-            <p className="text-theme-textSecondary">
-              通过语义 token 和强度引擎，让主题在不同模式下保持层次，并且支持实时调节参数，快速校准品牌视觉。
+    <div className="relative isolate min-h-screen [color-scheme:var(--theme-scheme)] bg-theme-background text-theme-text" style={variables}>
+      <BackgroundRenderer effect={background} />
+      <ThemeAwareHeader siteName="主题演示" />
+      <main className="relative mx-auto max-w-6xl px-[clamp(12px,4vw,2rem)] pb-16 pt-[clamp(2rem,6vw,6rem)] [overflow-wrap:anywhere]">
+        <div className="grid grid-cols-1 items-center gap-8 pb-10 lg:grid-cols-[minmax(0,1fr)_min(22rem,43%)] lg:gap-14 lg:pb-14">
+          <section className="min-w-0">
+            <p className="mb-5 flex flex-wrap items-center gap-3 text-xs font-medium text-theme-textSecondary">
+              <span className="uppercase tracking-[0.2em]">Theme Lab</span>
+              <span aria-hidden="true" className="h-px w-8 bg-theme-border" />
+              <span>{backgroundName}</span>
             </p>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-[clamp(2rem,1rem+5vw,3.75rem)] font-bold leading-tight tracking-tight" aria-live="polite">{theme.name}</h1>
+            <p className="mt-5 max-w-lg text-base leading-7 text-theme-textSecondary">{theme.description}</p>
+            <div className="mt-7 flex min-w-0 flex-wrap items-center gap-3">
               <ThemeSelector
-                selectedThemeId={currentThemeId}
+                selectedThemeId={theme.id}
                 overrides={overrides}
                 backgroundChoice={backgroundChoice}
-                onThemeChange={theme => setCurrentThemeId(theme.id)}
-                onOverridesChange={setOverrides}
-                onBackgroundChange={setBackgroundChoice}
+                onThemeChange={next => setSelectedThemeId(next.id)}
+                onOverridesChange={handleOverrides}
+                onBackgroundChange={handleBackground}
               />
-              <div className="flex flex-wrap gap-2 bg-semantic-panel px-3 py-2 rounded-2xl border border-semantic-panelBorder text-xs text-theme-textSecondary">
-                <span className="uppercase tracking-wide">快捷背景</span>
-                {backgroundOptions.map(option => (
-                  <button
-                    key={option.value}
-                    type="button"
-                    onClick={() => setBackgroundChoice(option.value)}
-                    className={`px-3 py-1 rounded-full border transition-colors ${
-                      backgroundChoice === option.value
-                        ? 'border-theme-accent text-theme-text bg-semantic-mutedBg/80'
-                        : 'border-transparent hover:text-theme-text'
-                    }`}
-                  >
-                    {option.label}
-                  </button>
-                ))}
-              </div>
+              <a
+                href="#theme-details"
+                onClick={() => setActiveTab('custom')}
+                className="inline-flex items-center gap-2 rounded-xl bg-semantic-cta-primary px-4 py-2.5 text-sm font-semibold text-semantic-cta-text shadow-sm transition-shadow hover:shadow-lg"
+              >
+                <SlidersHorizontal className="h-4 w-4" />
+                微调参数
+              </a>
             </div>
-            <div className="text-sm text-theme-textSecondary">
-              当前主题：<span className="font-medium text-theme-text">{currentTheme.name}</span>
-            </div>
-          </div>
+            <p className="mt-4 text-xs text-theme-textSecondary">调整仅用于本页预览，不会更改站点设置。</p>
+          </section>
 
-          {renderBackgroundShowcase()}
+          <section aria-label="背景效果" className="rounded-2xl border border-semantic-panelBorder bg-semantic-panel p-3 shadow-semantic">
+            {backgroundOptions.map(option => {
+              const active = option.value === backgroundChoice
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => handleBackground(option.value)}
+                  className={`flex w-full items-center justify-between gap-3 rounded-xl border px-3 py-3 text-left ${
+                    active ? 'border-theme-accent bg-theme-surfaceAlt' : 'border-transparent hover:bg-theme-surfaceAlt'
+                  }`}
+                >
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold text-theme-text">{option.label}</span>
+                    <span className="mt-1 block text-xs text-theme-textSecondary">{option.description}</span>
+                  </span>
+                  {active && <Check className="h-4 w-4 shrink-0 text-theme-accent" />}
+                </button>
+              )
+            })}
+          </section>
+        </div>
 
-          <div className="flex flex-wrap gap-3 border border-semantic-panelBorder rounded-full px-3 py-2 bg-semantic-panel/60">
+        <section id="theme-details" className="scroll-mt-24 rounded-2xl border border-semantic-panelBorder bg-semantic-panel p-[clamp(10px,3vw,1.75rem)] shadow-semantic">
+          <div className="mb-6 flex flex-wrap gap-2 border-b border-theme-divider pb-4">
             {tabs.map(tab => (
               <button
+                type="button"
                 key={tab.key}
+                aria-pressed={activeTab === tab.key}
                 onClick={() => setActiveTab(tab.key)}
-                className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${
+                className={`rounded-full px-3 py-2 text-sm font-semibold sm:px-4 ${
                   activeTab === tab.key
-                    ? 'bg-semantic-cta-primary text-white shadow-semantic'
-                    : 'text-theme-textSecondary hover:text-theme-text'
+                    ? 'bg-semantic-cta-primary text-semantic-cta-text'
+                    : 'text-theme-textSecondary hover:bg-theme-surfaceAlt hover:text-theme-text'
                 }`}
               >
                 {tab.label}
               </button>
             ))}
           </div>
-
-          <div className="rounded-3xl border border-semantic-panelBorder bg-semantic-panel p-8">
-            {activeTab === 'semantic' && renderSemanticTab()}
-            {activeTab === 'intensity' && renderIntensityTab()}
-            {activeTab === 'custom' && renderCustomTab()}
-          </div>
-        </main>
-
-        <footer className="py-8 border-t border-semantic-panelBorder text-center text-theme-textSecondary">
-          Theme Demo © {new Date().getFullYear()}
-        </footer>
-      </div>
+          {activeTab === 'semantic' && (
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))] items-stretch gap-5">
+              <div className="min-w-0 rounded-xl border border-theme-border bg-[var(--semantic-hero-bg)] p-[clamp(12px,4vw,2rem)]">
+                <span className="inline-block max-w-full rounded-full bg-semantic-tagBg px-3 py-1.5 text-xs font-semibold text-semantic-tagText">首屏示例</span>
+                <h2 className="mt-6 text-2xl font-bold text-theme-text">让重点一目了然</h2>
+                <p className="mt-3 text-sm leading-6 text-theme-textSecondary">标题、正文和辅助说明将随主题切换，按钮与标签也会同步更新底色和文字。</p>
+                <div className="mt-6 flex flex-wrap items-center gap-3">
+                  <button type="button" onClick={() => setActiveTab('intensity')} className="inline-flex min-w-0 max-w-full items-center gap-2 rounded-lg bg-semantic-cta-primary px-3 py-2 text-sm font-medium text-semantic-cta-text">
+                    <span className="min-w-0 text-balance">查看层次</span> <ArrowRight className="h-4 w-4 shrink-0" />
+                  </button>
+                  <button type="button" onClick={() => setActiveTab('custom')} className="rounded-lg border border-semantic-cta-secondary-border px-4 py-2 text-sm font-medium text-theme-text">
+                    调整配色
+                  </button>
+                </div>
+              </div>
+              <div className="grid min-w-0 grid-cols-1 gap-3">
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,6rem),1fr))] overflow-hidden rounded-xl text-center text-xs font-semibold">
+                  <span className="bg-theme-primary px-1 py-5 text-theme-primaryContrast">主色<span className="mt-2 block font-mono">{theme.colors.primary}</span></span>
+                  <span className="bg-theme-secondary px-1 py-5 text-theme-secondaryContrast">辅色<span className="mt-2 block font-mono">{theme.colors.secondary}</span></span>
+                  <span className="bg-theme-accent px-1 py-5 text-theme-accentContrast">强调<span className="mt-2 block font-mono">{theme.colors.accent}</span></span>
+                </div>
+                <div className="rounded-xl border border-theme-border bg-theme-surfaceAlt p-5">
+                  <h3 className="font-semibold text-theme-text">状态与提示</h3>
+                  <p className="mt-2 text-sm text-theme-textMuted">提示信息与当前面板共用主题配色。</p>
+                  <div className="mt-5 flex flex-wrap gap-4 text-sm font-medium">
+                    <span className="text-theme-success">成功</span>
+                    <span className="text-theme-info">提示</span>
+                    <span className="text-theme-warning">警告</span>
+                    <span className="text-theme-error">错误</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+          {activeTab === 'intensity' && (
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] gap-4">
+              {[1, 2].map(level => (
+                <motion.div
+                  key={level}
+                  whileHover={reduceMotion ? undefined : { scale: Math.min(1.08, 1 + (theme.intensity.hoverScale - 1) * level) }}
+                  className="border border-theme-border bg-theme-surface p-6"
+                  style={{
+                    borderWidth: theme.intensity.borderWeight,
+                    borderRadius: `calc(1rem * var(--theme-radius-scale))`,
+                    boxShadow: `0 ${3 * level}px ${12 * level}px rgba(var(--color-text-primary-rgb), ${Math.min(0.25, 0.09 * theme.intensity.shadowStep * level)})`
+                  }}
+                >
+                  <h3 className="text-lg font-semibold text-theme-text">{level === 1 ? '常规面板' : '悬浮面板'}</h3>
+                  <p className="mt-2 text-sm text-theme-textSecondary">
+                    边框 {theme.intensity.borderWeight.toFixed(1)} px · 阴影强度 {(theme.intensity.shadowStep * level).toFixed(2)}
+                  </p>
+                </motion.div>
+              ))}
+            </div>
+          )}
+          {activeTab === 'custom' && <ThemeAdjustments value={overrides} onChange={handleOverrides} />}
+        </section>
+      </main>
     </div>
   )
+}
+
+export const getServerSideProps: GetServerSideProps = async ({ req }) => {
+  const locale = String(req.headers['x-locale'] || 'zh')
+  return { props: { initialLocale: locale, initialSettings: await getPublicSettings(locale) } }
 }
