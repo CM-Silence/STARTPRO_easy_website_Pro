@@ -197,7 +197,7 @@ const AiSettingsPanel = () => {
                   resetToNewProfile()
                   setIsModalOpen(true)
                 }}
-                className="rounded-lg bg-tech-accent px-4 py-2 text-sm text-white hover:bg-tech-accent/90"
+                className="rounded-lg bg-semantic-cta-primary px-4 py-2 text-sm text-semantic-cta-text hover:shadow-md"
               >
                 新增配置
               </button>
@@ -216,7 +216,7 @@ const AiSettingsPanel = () => {
                       <div className="text-sm font-semibold text-theme-text">
                         {profile.profile_name}
                         {profile.is_default ? (
-                          <span className="ml-2 rounded-full bg-theme-accent/10 px-2 py-0.5 text-xs text-theme-accent">
+                          <span className="ml-2 rounded-full bg-semantic-tagBg px-2 py-0.5 text-xs text-semantic-tagText">
                             默认
                           </span>
                         ) : null}
@@ -262,7 +262,7 @@ const AiSettingsPanel = () => {
                             await loadProfiles()
                           }
                         }}
-                        className="rounded-lg border border-rose-200 px-3 py-1.5 text-sm text-rose-600 hover:bg-rose-50"
+                        className="rounded-lg border border-theme-error/30 px-3 py-1.5 text-sm text-theme-error hover:bg-theme-surface"
                       >
                         删除
                       </button>
@@ -275,7 +275,7 @@ const AiSettingsPanel = () => {
         )}
       </div>
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 py-8">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-theme-shadow/50 px-4 py-8">
           <div
             className="w-full max-w-2xl rounded-xl border border-theme-divider bg-color-surface p-6 shadow-2xl"
             style={{ backgroundColor: 'var(--color-surface)' }}
@@ -428,7 +428,7 @@ const AiSettingsPanel = () => {
                 type="button"
                 onClick={handleSaveSettings}
                 disabled={saving}
-                className="rounded-lg bg-tech-accent px-4 py-2 text-sm text-white hover:bg-tech-accent/90 disabled:opacity-50"
+                className="rounded-lg bg-semantic-cta-primary px-4 py-2 text-sm text-semantic-cta-text hover:shadow-md disabled:cursor-not-allowed disabled:bg-theme-surfaceAlt disabled:text-theme-textMuted"
               >
                 {saving ? '保存中...' : '保存配置'}
               </button>

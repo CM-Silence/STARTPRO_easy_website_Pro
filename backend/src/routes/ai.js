@@ -4,25 +4,11 @@ const { authenticateToken, requireAdmin, requireEditor, logActivity } = require(
 const { validateId } = require('../middleware/validation')
 const { translateItem } = require('../utils/aiTranslate')
 const { syncPage } = require('../utils/pageTranslation')
-const { resolveLang } = require('../utils/resolveLang')
-const { computeMissing, getTargetLangs } = require('../utils/syncStatus')
+const { getTargetLangs } = require('../utils/syncStatus')
+
+const { getDefaultProfile, callChatCompletion, interpolateTemplate, parseJsonSafe } = require('../utils/aiProvider')
 
 const router = express.Router()
-
-const DEFAULT_BASE_URLS = {
-  openai: 'https://api.openai.com/v1',
-  deepseek: 'https://api.deepseek.com/v1',
-  xinference: 'http://localhost:9997/v1'
-}
-
-const getDefaultProfile = async () => {
-  const [rows] = await db.execute(
-    'SELECT * FROM ai_provider_settings WHERE is_default = 1 ORDER BY id ASC LIMIT 1'
-  )
-  if (rows.length > 0) return rows[0]
-  const [fallback] = await db.execute('SELECT * FROM ai_provider_settings ORDER BY id ASC LIMIT 1')
-  return fallback[0] || null
-}
 
 const getProfileById = async (id) => {
   const [rows] = await db.execute('SELECT * FROM ai_provider_settings WHERE id = ?', [id])
@@ -111,79 +97,6 @@ const setDefaultProfile = async (id) => {
   await db.execute('UPDATE ai_provider_settings SET is_default = 1 WHERE id = ?', [id])
 }
 
-const resolveApiBase = (provider, api_base) => {
-  if (api_base && typeof api_base === 'string' && api_base.trim()) return api_base.trim()
-  return DEFAULT_BASE_URLS[provider] || DEFAULT_BASE_URLS.openai
-}
-
-const ensureFetch = () => {
-  if (typeof fetch !== 'function') {
-    throw new Error('Global fetch is not available; please use Node 18+ or add a fetch polyfill.')
-  }
-}
-
-const callChatCompletion = async (settings, prompt) => {
-  ensureFetch()
-  const apiBase = resolveApiBase(settings.provider, settings.api_base)
-  const url = `${apiBase.replace(/\/$/, '')}/chat/completions`
-  const payload = {
-    model: settings.model,
-    messages: [{ role: 'user', content: prompt }],
-    temperature: Number(settings.temperature ?? 0.7),
-    max_tokens: Number(settings.max_tokens ?? 800),
-    top_p: Number(settings.top_p ?? 1.0)
-  }
-
-  const controller = new AbortController()
-  const timeoutId = setTimeout(() => controller.abort(), 30000)
-
-  try {
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: settings.api_key ? `Bearer ${settings.api_key}` : undefined
-      },
-      body: JSON.stringify(payload),
-      signal: controller.signal
-    })
-
-    if (!response.ok) {
-      const errorText = await response.text()
-      throw new Error(`AI request failed (${response.status}): ${errorText}`)
-    }
-
-    return response.json()
-  } finally {
-    clearTimeout(timeoutId)
-  }
-}
-
-const interpolateTemplate = (template, vars) => {
-  return template.replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (_, key) => {
-    const value = vars[key]
-    return value === undefined || value === null ? '' : String(value)
-  })
-}
-
-const stripJsonFence = (raw) => {
-  if (typeof raw !== 'string') return ''
-  const trimmed = raw.trim()
-  if (!trimmed) return ''
-  const fenced = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i)
-  return fenced ? fenced[1].trim() : trimmed
-}
-
-const parseJsonSafe = (raw) => {
-  try {
-    const normalized = stripJsonFence(raw)
-    return { ok: true, value: JSON.parse(normalized) }
-  } catch (error) {
-    return { ok: false, error }
-  }
-}
-
-// AI settings
 router.get('/settings', authenticateToken, requireAdmin, async (req, res) => {
   try {
     const row = await getDefaultProfile()
@@ -376,7 +289,7 @@ router.post('/settings/test', authenticateToken, requireAdmin, logActivity('test
       return res.status(400).json({ success: false, message: 'API key is required for this provider' })
     }
 
-    const result = await callChatCompletion(settings, 'Say OK.')
+    const result = await callChatCompletion(settings, 'Say OK.', 30_000)
     const content = result?.choices?.[0]?.message?.content || ''
     res.json({ success: true, data: { message: content } })
   } catch (error) {
@@ -521,7 +434,7 @@ router.post('/generate', authenticateToken, requireEditor, logActivity('generate
       current_props: JSON.stringify(currentProps || {})
     })
 
-    const result = await callChatCompletion(settings, prompt)
+    const result = await callChatCompletion(settings, prompt, 30_000)
     const content = result?.choices?.[0]?.message?.content || ''
 
     const parsed = parseJsonSafe(content.trim())
@@ -536,6 +449,11 @@ router.post('/generate', authenticateToken, requireEditor, logActivity('generate
   }
 })
 
+async function validTranslationTargets(langs) {
+  const enabled = await getTargetLangs()
+  return langs.length > 0 && langs.every(lang => typeof lang === 'string' && lang !== 'zh' && enabled.includes(lang))
+}
+
 // 多语言 AI 同步/生成：把源语言(中文)内容翻译为指定语言并 upsert 到目标语言。
 // body: { type: 'page'|'doc'|'news'|'nav', ids: number[], targetLangs: string[] }
 router.post('/sync', authenticateToken, requireEditor, logActivity('sync', 'ai'), async (req, res) => {
@@ -549,7 +467,7 @@ router.post('/sync', authenticateToken, requireEditor, logActivity('sync', 'ai')
     if (idList.length === 0 || langs.length === 0) {
       return res.status(400).json({ success: false, message: '请提供要同步的记录与目标语言' })
     }
-    if (type === 'page' && langs.some((lang) => resolveLang(lang) === 'zh')) {
+    if (!(await validTranslationTargets(langs))) {
       return res.status(400).json({ success: false, message: '请选择有效的非中文目标语言' })
     }
 
@@ -668,13 +586,7 @@ async function mapDocParent(zhParentId, lang, userId) {
   )
   if (exist.length > 0) return exist[0].id
 
-  let title = parent.title
-  try {
-    const tr = await translateItem({ type: 'doc', source: parent, targetLang: lang })
-    if (tr && tr.title) title = tr.title
-  } catch (e) {
-    console.warn(`[AI] 翻译父目录 "${parent.title}" 标题失败：${e.message}`)
-  }
+  const { title } = await translateItem({ type: 'doc', source: parent, targetLang: lang })
 
   const [r] = await db.execute(
     `INSERT INTO docs (title, slug, lang, parent_id, sort_order, status, type, content_format, content, summary, created_by, updated_by)
@@ -693,7 +605,7 @@ const LOCALIZED_SETTINGS = [
 router.post('/sync-settings', authenticateToken, requireEditor, logActivity('sync', 'ai'), async (req, res) => {
   try {
     const targetLangs = (Array.isArray(req.body?.targetLangs) ? req.body.targetLangs : [req.body?.targetLangs]).filter(Boolean)
-    if (targetLangs.length === 0) return res.status(400).json({ success: false, message: '请选择目标语言' })
+    if (!(await validTranslationTargets(targetLangs))) return res.status(400).json({ success: false, message: '请选择已启用的非中文目标语言' })
 
     const ph = LOCALIZED_SETTINGS.map(() => '?').join(',')
     const [rows] = await db.execute(

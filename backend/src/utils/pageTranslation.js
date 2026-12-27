@@ -35,6 +35,7 @@ async function buildPageTranslation(source, target, lang) {
   const template = parseTemplateData(source.template_data)
   const sourceComponents = indexComponents(template)
   const targetComponents = indexComponents(parseTemplateData(target?.template_data))
+  const orderedTargets = Array.from(targetComponents.entries())
   const previous = parseTemplateData(target?.source_snapshot)
   const baseline = previous?.sourceId === source.id ? previous : null
   const snapshot = { sourceId: source.id, sourceHash: pageSourceHash(source, template), fields: {}, components: {} }
@@ -56,6 +57,14 @@ async function buildPageTranslation(source, target, lang) {
   }
 
   for (const [key, component] of sourceComponents) {
+    const existing = targetComponents.get(key)
+    if (component.locked || existing?.locked) {
+      // Locks belong to the language being edited. Seed a missing translation with the original text.
+      if (!existing) targetComponents.set(key, { ...component, locked: false })
+      // Keep the last translated fingerprint so skipped source edits are picked up after unlocking.
+      if (baseline?.components?.[key]) snapshot.components[key] = baseline.components[key]
+      continue
+    }
     const hash = fingerprint(component)
     snapshot.components[key] = hash
     if (!targetComponents.has(key) || baseline?.components?.[key] !== hash) {
@@ -79,6 +88,10 @@ async function buildPageTranslation(source, target, lang) {
 
   // The source controls structure and order. Existing translations follow their component IDs.
   const components = Array.from(sourceComponents.keys(), (key) => targetComponents.get(key))
+  // A translation may contain a locally locked block that no longer exists on the source page.
+  orderedTargets.forEach(([key, component], index) => {
+    if (component.locked && !sourceComponents.has(key)) components.splice(index, 0, component)
+  })
   return { ...text, template_data: { ...template, components }, snapshot }
 }
 
@@ -177,4 +190,4 @@ async function syncPage({ srcId, lang, userId }) {
   }
 }
 
-module.exports = { syncPage, computeMissingPageTranslations }
+module.exports = { syncPage, computeMissingPageTranslations, buildPageTranslation }

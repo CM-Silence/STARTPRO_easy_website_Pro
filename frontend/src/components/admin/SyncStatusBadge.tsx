@@ -16,7 +16,7 @@ export default function SyncStatusBadge({ syncStatus }: { syncStatus?: SyncStatu
   return (
     <span
       className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium whitespace-nowrap ${
-        synced ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'
+        synced ? 'bg-theme-surfaceAlt text-theme-success' : 'bg-theme-surfaceAlt text-theme-warning'
       }`}
       title={tooltip}
     >

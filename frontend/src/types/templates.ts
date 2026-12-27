@@ -3,6 +3,7 @@
 export interface TemplateComponent {
   id: string
   type: ComponentType
+  locked?: boolean
   props: Record<string, any>
   children?: TemplateComponent[]
 }

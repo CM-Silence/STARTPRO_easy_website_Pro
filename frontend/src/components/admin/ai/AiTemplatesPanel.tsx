@@ -135,13 +135,13 @@ const AiTemplatesPanel = () => {
   }
 
   return (
-    <div className="bg-white dark:bg-tech-light rounded-lg border border-gray-200 dark:border-gray-700 p-6">
+    <div className="bg-theme-surface rounded-lg border border-theme-divider p-6">
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-white">提示词模板</h2>
+        <h2 className="text-lg font-semibold text-theme-text">提示词模板</h2>
         <button
           type="button"
           onClick={handleSeedTemplates}
-          className="rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2 text-sm text-gray-700 dark:text-gray-200"
+          className="rounded-lg border border-theme-border px-4 py-2 text-sm text-theme-text"
         >
           添加默认模板
         </button>
@@ -150,19 +150,19 @@ const AiTemplatesPanel = () => {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="space-y-3 max-h-[520px] overflow-y-auto pr-1">
           {templates.length === 0 ? (
-            <div className="text-sm text-gray-500">暂无模板</div>
+            <div className="text-sm text-theme-textSecondary">暂无模板</div>
           ) : (
             templates.map((item) => (
               <div
                 key={item.id}
-                className="rounded-lg border border-gray-200 dark:border-gray-700 p-3"
+                className="rounded-lg border border-theme-divider p-3"
               >
                 <div className="flex items-center justify-between">
                   <div>
-                    <div className="text-sm font-medium text-gray-900 dark:text-white">
+                    <div className="text-sm font-medium text-theme-text">
                       {item.template_name}
                     </div>
-                    <div className="text-xs text-gray-500">
+                    <div className="text-xs text-theme-textSecondary">
                       {item.component_type} / {item.template_type}
                     </div>
                   </div>
@@ -170,20 +170,20 @@ const AiTemplatesPanel = () => {
                     <button
                       type="button"
                       onClick={() => handleEditTemplate(item)}
-                      className="text-sm text-tech-accent"
+                      className="text-sm text-theme-accent"
                     >
                       编辑
                     </button>
                     <button
                       type="button"
                       onClick={() => handleDeleteTemplate(item.id)}
-                      className="text-sm text-rose-500"
+                      className="text-sm text-theme-error"
                     >
                       删除
                     </button>
                   </div>
                 </div>
-                <div className="mt-2 text-xs text-gray-500">
+                <div className="mt-2 text-xs text-theme-textSecondary">
                   {item.is_default ? '默认模板' : '普通模板'} · {item.enabled ? '启用' : '停用'}
                 </div>
               </div>
@@ -191,34 +191,40 @@ const AiTemplatesPanel = () => {
           )}
         </div>
 
-        <div className="rounded-lg border border-gray-200 dark:border-gray-700 p-4">
-          <h3 className="text-sm font-medium text-gray-900 dark:text-white mb-3">
+        <div className="rounded-lg border border-theme-divider p-4">
+          <h3 className="text-sm font-medium text-theme-text mb-3">
             {editingTemplateId ? '编辑模板' : '新增模板'}
           </h3>
           <div className="space-y-3">
             <input
               value={templateForm.component_type}
               onChange={(e) => setTemplateForm((prev) => ({ ...prev, component_type: e.target.value }))}
-              className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-tech-dark px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-theme-border bg-theme-surface px-3 py-2 text-sm"
               placeholder="组件类型，例如 text-block"
             />
             <input
               value={templateForm.template_name}
               onChange={(e) => setTemplateForm((prev) => ({ ...prev, template_name: e.target.value }))}
-              className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-tech-dark px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-theme-border bg-theme-surface px-3 py-2 text-sm"
               placeholder="模板名称"
             />
             <input
               value={templateForm.template_type}
               onChange={(e) => setTemplateForm((prev) => ({ ...prev, template_type: e.target.value }))}
-              className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-tech-dark px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-theme-border bg-theme-surface px-3 py-2 text-sm"
               placeholder="模板类型，例如 generate_props"
             />
+            {templateForm.component_type === '__translate__' && templateForm.template_type === 'translate' && (
+              <button type="button" className="text-sm text-theme-info" onClick={() => {
+                const builtin = DEFAULT_TEMPLATES.find(item => item.component_type === '__translate__')
+                if (builtin) setTemplateForm(prev => ({ ...prev, prompt_template: builtin.prompt_template, output_schema: '' }))
+              }}>载入内置翻译提示词</button>
+            )}
             <textarea
               value={templateForm.prompt_template}
               onChange={(e) => setTemplateForm((prev) => ({ ...prev, prompt_template: e.target.value }))}
               rows={6}
-              className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-tech-dark px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-theme-border bg-theme-surface px-3 py-2 text-sm"
               placeholder="提示词内容，支持 {{user_prompt}}、{{current_props}}"
             />
             <textarea
@@ -229,10 +235,10 @@ const AiTemplatesPanel = () => {
               }
               onChange={(e) => setTemplateForm((prev) => ({ ...prev, output_schema: e.target.value }))}
               rows={4}
-              className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-tech-dark px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-theme-border bg-theme-surface px-3 py-2 text-sm"
               placeholder="输出结构 JSON（可选）"
             />
-            <div className="flex items-center gap-4 text-sm text-gray-600 dark:text-gray-300">
+            <div className="flex items-center gap-4 text-sm text-theme-textSecondary">
               <label className="flex items-center gap-2">
                 <input
                   type="checkbox"
@@ -255,7 +261,7 @@ const AiTemplatesPanel = () => {
             <button
               type="button"
               onClick={handleSaveTemplate}
-              className="rounded-lg bg-tech-accent px-4 py-2 text-sm text-white hover:bg-tech-secondary"
+              className="rounded-lg bg-semantic-cta-primary px-4 py-2 text-sm text-semantic-cta-text hover:shadow-md"
             >
               {editingTemplateId ? '保存修改' : '新增模板'}
             </button>
@@ -263,7 +269,7 @@ const AiTemplatesPanel = () => {
               <button
                 type="button"
                 onClick={resetTemplateForm}
-                className="rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2 text-sm text-gray-700 dark:text-gray-200"
+                className="rounded-lg border border-theme-border px-4 py-2 text-sm text-theme-text"
               >
                 取消编辑
               </button>

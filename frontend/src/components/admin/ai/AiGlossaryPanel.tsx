@@ -11,7 +11,7 @@ interface GlossaryItem {
 }
 
 const inputCls =
-  'w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-tech-dark px-3 py-2 text-sm text-gray-900 dark:text-white'
+  'w-full rounded-lg border border-theme-border bg-theme-surface px-3 py-2 text-sm text-theme-text'
 
 /** AI 翻译词条：按目标语言配置术语映射（语言下拉来自语言表，排除中文） */
 const AiGlossaryPanel = () => {
@@ -84,10 +84,10 @@ const AiGlossaryPanel = () => {
   }
 
   return (
-    <div className="bg-white dark:bg-tech-light rounded-lg border border-gray-200 dark:border-gray-700 p-6">
+    <div className="bg-theme-surface rounded-lg border border-theme-divider p-6">
       <div className="mb-4">
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-white">AI 翻译词条</h2>
-        <p className="text-xs text-gray-500">
+        <h2 className="text-lg font-semibold text-theme-text">AI 翻译词条</h2>
+        <p className="text-xs text-theme-textSecondary">
           多语言 AI 翻译时按目标语言强制使用的术语映射（如“知识库 → Wiki”），可在配置页维护；语言来自语言表（排除中文）。
         </p>
       </div>
@@ -95,20 +95,20 @@ const AiGlossaryPanel = () => {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="space-y-3 max-h-[520px] overflow-y-auto pr-1">
           {items.length === 0 ? (
-            <div className="text-sm text-gray-500">暂无词条</div>
+            <div className="text-sm text-theme-textSecondary">暂无词条</div>
           ) : (
             items.map((it) => (
-              <div key={it.id} className="rounded-lg border border-gray-200 dark:border-gray-700 p-3">
+              <div key={it.id} className="rounded-lg border border-theme-divider p-3">
                 <div className="flex items-center justify-between">
                   <div className="text-sm">
-                    <span className="font-medium text-gray-900 dark:text-white">{it.from_term}</span>
-                    <span className="text-gray-400 mx-1">→</span>
-                    <span className="text-gray-700 dark:text-gray-200">{it.to_term}</span>
+                    <span className="font-medium text-theme-text">{it.from_term}</span>
+                    <span className="text-theme-textMuted mx-1">→</span>
+                    <span className="text-theme-text">{it.to_term}</span>
                   </div>
                   <div className="flex items-center gap-3">
-                    <span className="text-xs text-gray-500">{langLabel(it.lang)} · {it.is_enabled ? '启用' : '停用'}</span>
-                    <button type="button" onClick={() => handleEdit(it)} className="text-sm text-tech-accent">编辑</button>
-                    <button type="button" onClick={() => handleDelete(it.id)} className="text-sm text-rose-500">删除</button>
+                    <span className="text-xs text-theme-textSecondary">{langLabel(it.lang)} · {it.is_enabled ? '启用' : '停用'}</span>
+                    <button type="button" onClick={() => handleEdit(it)} className="text-sm text-theme-accent">编辑</button>
+                    <button type="button" onClick={() => handleDelete(it.id)} className="text-sm text-theme-error">删除</button>
                   </div>
                 </div>
               </div>
@@ -116,8 +116,8 @@ const AiGlossaryPanel = () => {
           )}
         </div>
 
-        <div className="rounded-lg border border-gray-200 dark:border-gray-700 p-4 h-fit">
-          <h3 className="text-sm font-medium text-gray-900 dark:text-white mb-3">{editingId ? '编辑词条' : '新增词条'}</h3>
+        <div className="rounded-lg border border-theme-divider p-4 h-fit">
+          <h3 className="text-sm font-medium text-theme-text mb-3">{editingId ? '编辑词条' : '新增词条'}</h3>
           <div className="space-y-3">
             <select
               value={form.lang}
@@ -141,16 +141,16 @@ const AiGlossaryPanel = () => {
               className={inputCls}
               placeholder="目标语言译词，如：Wiki"
             />
-            <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+            <label className="flex items-center gap-2 text-sm text-theme-text">
               <input type="checkbox" checked={form.is_enabled} onChange={(e) => setForm((p) => ({ ...p, is_enabled: e.target.checked }))} />
               启用
             </label>
             <div className="flex gap-3">
-              <button type="button" onClick={handleSave} className="rounded-lg bg-tech-accent px-4 py-2 text-sm text-white hover:bg-tech-accent/90">
+              <button type="button" onClick={handleSave} className="rounded-lg bg-semantic-cta-primary px-4 py-2 text-sm text-semantic-cta-text hover:shadow-md">
                 {editingId ? '保存修改' : '新增词条'}
               </button>
               {editingId && (
-                <button type="button" onClick={resetForm} className="rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2 text-sm text-gray-700 dark:text-gray-200">
+                <button type="button" onClick={resetForm} className="rounded-lg border border-theme-border px-4 py-2 text-sm text-theme-text">
                   取消
                 </button>
               )}

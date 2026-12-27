@@ -28,7 +28,7 @@ const ensureFetch = () => {
   }
 }
 
-const callChatCompletion = async (settings, prompt) => {
+const callChatCompletion = async (settings, prompt, timeoutMs = 60_000) => {
   ensureFetch()
   const apiBase = resolveApiBase(settings.provider, settings.api_base)
   const url = `${apiBase.replace(/\/$/, '')}/chat/completions`
@@ -41,7 +41,7 @@ const callChatCompletion = async (settings, prompt) => {
   }
 
   const controller = new AbortController()
-  const timeoutId = setTimeout(() => controller.abort(), 60000)
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs)
 
   try {
     const response = await fetch(url, {
@@ -59,7 +59,7 @@ const callChatCompletion = async (settings, prompt) => {
       throw new Error(`AI request failed (${response.status}): ${errorText}`)
     }
 
-    return response.json()
+    return await response.json()
   } finally {
     clearTimeout(timeoutId)
   }
