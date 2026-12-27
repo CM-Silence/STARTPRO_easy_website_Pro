@@ -31,7 +31,7 @@ export default function StaleDataBanner() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-5 right-5 z-[100] flex min-w-[260px] max-w-[90vw] items-center gap-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)]/95 px-4 py-3 shadow-lg backdrop-blur"
+      className="fixed bottom-5 right-5 z-[100] flex min-w-[260px] max-w-[90vw] items-center gap-3 rounded-lg border border-[var(--color-border)] bg-theme-surface/95 px-4 py-3 shadow-lg backdrop-blur"
     >
       <span className="shrink-0 text-sm text-[var(--color-text-primary)]">
         拉取最新数据失败，请尝试刷新

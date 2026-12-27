@@ -1,16 +1,4 @@
 /**
- * 获取API服务器基础URL
- */
-const getApiBaseUrl = () => {
-  if (typeof window === 'undefined') return 'http://localhost:3001'
-  
-  // 在开发环境中使用localhost，在生产环境中使用window.location.hostname
-  const protocol = window.location.protocol
-  const hostname = process.env.NODE_ENV === 'production' ? window.location.hostname : 'localhost'
-  return `${protocol}//${hostname}:3001`
-}
-
-/**
  * 动态更新网站favicon
  */
 export const updateFavicon = (faviconUrl: string) => {
@@ -22,7 +10,7 @@ export const updateFavicon = (faviconUrl: string) => {
       ? document.getElementById(id)
       : document.querySelector(`link[rel='${rel}']${managedAttrSelector}`)) as HTMLLinkElement | null
 
-    if (!link && !id) {
+    if (!link) {
       // 若页面已有未标记的 rel 链接，直接复用并打标记，避免重复插入
       link = document.querySelector(`link[rel='${rel}']`) as HTMLLinkElement | null
     }
@@ -33,8 +21,8 @@ export const updateFavicon = (faviconUrl: string) => {
       link.setAttribute('data-managed', 'site-favicon')
       document.head.appendChild(link)
     } else {
-      link.setAttribute('data-managed', 'site-favicon')
-      link.rel = rel
+      if (!link.hasAttribute('data-managed')) link.setAttribute('data-managed', 'site-favicon')
+      if (link.rel !== rel) link.rel = rel
     }
     return link
   }
@@ -55,11 +43,10 @@ export const updateFavicon = (faviconUrl: string) => {
   const shortcutIconElement = ensureLink('shortcut icon')
   const appleTouchIconElement = ensureLink('apple-touch-icon', 'apple-touch-icon')
 
-  // 添加时间戳避免缓存问题
-  const urlWithTimestamp = finalFaviconUrl + '?v=' + Date.now()
-  faviconElement.href = urlWithTimestamp
-  shortcutIconElement.href = urlWithTimestamp
-  appleTouchIconElement.href = urlWithTimestamp
+  // 同一个图标保留稳定地址，让浏览器和图片缓存直接复用首屏已加载的资源。
+  for (const element of [faviconElement, shortcutIconElement, appleTouchIconElement]) {
+    if (element.getAttribute('href') !== finalFaviconUrl) element.href = finalFaviconUrl
+  }
 }
 
 /**

@@ -80,6 +80,11 @@ const en = {
   },
   // Docs
   docs: {
+    search: 'Search documentation',
+    noResults: 'No matching documents',
+    copy: 'Copy',
+    copied: 'Copied',
+    copyFailed: 'Unable to copy',
     home: 'Documentation',
     toc: 'On this page',
     title: 'Document',

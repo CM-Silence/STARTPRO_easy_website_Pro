@@ -1,6 +1,9 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/router'
-import i18n, { type Locale } from './index'
+import { I18nextProvider } from 'react-i18next'
+import { createTranslations } from './index'
+import { documentLanguage } from './language'
+import { localeToSuffix } from './localizeContent'
 import { languagesApi } from '@/utils/api'
 import { getCachedData, onCacheChanged, registerSource, unregisterSource } from '@/utils/dataCache'
 
@@ -13,7 +16,7 @@ interface EnabledLang {
 }
 
 interface LocaleContextValue {
-  locale: Locale
+  locale: string
   /** 当前语言的 URL 前缀（中文为空字符串） */
   suffix: string
   /** 给站内相对链接加当前语言前缀；中文下原样返回 */
@@ -30,8 +33,9 @@ const LocaleContext = createContext<LocaleContextValue>({
 })
 
 const CACHE_KEY = 'languages'
+const useClientLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
-export function LocaleProvider({ children }: { children: ReactNode }) {
+export function LocaleProvider({ children, initialLocale }: { children: ReactNode; initialLocale?: string }) {
   const router = useRouter()
   const [allLanguages, setAllLanguages] = useState<EnabledLang[]>([])
 
@@ -81,17 +85,14 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     return router.asPath
   }, [router.asPath])
 
-  const { locale, suffix } = useMemo(() => {
-    const suffixMap: Record<string, string> = {}
-    for (const l of enabledLanguages) if (l.suffix) suffixMap[l.suffix] = l.code
-    const segs = path.split('/')
-    const first = segs[1] || ''
-    if (first && suffixMap[first]) {
-      return { locale: suffixMap[first] as Locale, suffix: first }
-    }
-    return { locale: 'zh' as Locale, suffix: '' }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [path, enabledLanguages])
+  // 发布页由中间件确认语言。首帧就使用它，避免先按中文排版、发请求，再等语言表重排。
+  const first = path.split('/')[1]
+  const locale = initialLocale || enabledLanguages.find(l => l.suffix === first)?.code || 'zh'
+  const suffix = localeToSuffix(locale)
+  const translations = useMemo(() => createTranslations(locale), [locale])
+  useClientLayoutEffect(() => {
+    document.documentElement.lang = documentLanguage(locale)
+  }, [locale])
 
   // 拦截已禁用语言的界面路由：当 URL 首段是一个「已知语言后缀但已被禁用」时，
   // 跳到去掉该前缀的中文路径，避免有人经由旧缓存停留在已禁用语言的界面。
@@ -116,23 +117,20 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     if (/^\/(uploads|system-default|_next|api|ck-umd|favicon)/.test(rest)) return rest
     if (rest === '/') return `/${suffix}`
     const p = rest.startsWith('/') ? rest : `/${rest}`
-    if (p.startsWith(`/${suffix}/`)) return p // 已带当前语言前缀
+    if (p === `/${suffix}` || p.startsWith(`/${suffix}/`)) return p // 已带当前语言前缀
     return `/${suffix}${p}`
   }, [suffix])
-
-  // 同步 i18next 实例语言（切换界面文案）
-  useEffect(() => {
-    if (i18n.language !== locale && i18n.hasResourceBundle(locale, 'common')) {
-      i18n.changeLanguage(locale)
-    }
-  }, [locale])
 
   const value = useMemo(
     () => ({ locale, suffix, localize, languages: enabledLanguages }),
     [locale, suffix, localize, enabledLanguages]
   )
 
-  return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>
+  return (
+    <I18nextProvider i18n={translations}>
+      <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>
+    </I18nextProvider>
+  )
 }
 
 export function useLocale(): LocaleContextValue {

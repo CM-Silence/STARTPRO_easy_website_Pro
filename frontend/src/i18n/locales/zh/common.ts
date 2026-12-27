@@ -80,6 +80,11 @@ const zh = {
   },
   // 文档站
   docs: {
+    search: '搜索文档',
+    noResults: '没有匹配的文档',
+    copy: '复制',
+    copied: '已复制',
+    copyFailed: '复制失败',
     home: '文档中心',
     toc: '本页目录',
     title: '文档',

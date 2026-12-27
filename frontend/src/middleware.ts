@@ -24,13 +24,13 @@ const EXCLUDED_PREFIXES = [
   '/sw.js'
 ]
 
-async function getLangs(origin: string): Promise<LangMap> {
+async function getLangs(): Promise<LangMap> {
   const cached = g.__langCache
   if (cached && Date.now() - cached.ts < TTL) return cached.map
   const fallback: LangMap = {}
   try {
-    // Edge 运行时无 mysql；经同域 /api 读取后端（dev 走 rewrite，生产走 nginx 反代），无需额外 env。
-    const res = await fetch(new URL('/api/languages', origin).toString(), { cache: 'no-store' })
+    const origin = process.env.API_BASE_URL || 'http://localhost:3003'
+    const res = await fetch(new URL('/api/languages', origin), { cache: 'no-store' })
     if (!res.ok) throw new Error(`languages ${res.status}`)
     const json = await res.json()
     for (const l of json?.data || []) {
@@ -52,21 +52,15 @@ export async function middleware(req: NextRequest) {
 
   const segs = pathname.slice(1).split('/')
   const first = segs[0] || ''
-  const langs = await getLangs(req.nextUrl.origin)
-
-  let code = 'zh'
-  let rest = pathname
-  if (first && langs[first]) {
-    code = langs[first]
-    const tail = segs.slice(1).join('/')
-    rest = tail ? `/${tail}` : '/'
-  }
-
+  const langs = first ? await getLangs() : {}
+  const code = Object.hasOwn(langs, first) ? langs[first] : undefined
   const headers = new Headers(req.headers)
-  headers.set('x-locale', code)
-  return NextResponse.rewrite(new URL(rest + req.nextUrl.search, req.url), {
-    request: { headers }
-  })
+  headers.set('x-locale', code || 'zh')
+  headers.delete('x-pailink-strip-locale')
+  if (code) headers.set('x-pailink-strip-locale', '1')
+  // next.config applies a relative internal rewrite. An absolute self-rewrite
+  // can turn into a second HTTP request when Next canonicalizes the bind host.
+  return NextResponse.next({ request: { headers } })
 }
 
 export const config = {

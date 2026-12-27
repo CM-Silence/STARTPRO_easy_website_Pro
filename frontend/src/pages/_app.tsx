@@ -8,38 +8,35 @@ import '@/styles/docs-page.css'
 import '@/styles/pdf-viewer.css'
 import '@/styles/text-block.css'
 import '@/styles/accordion-preview.css'
+import '@/styles/content-layout.css'
 import type { AppProps } from 'next/app'
+import Head from 'next/head'
 import { Toaster } from 'react-hot-toast'
-import { useReducedMotion } from 'framer-motion'
 import { SettingsProvider, useSettings } from '@/contexts/SettingsContext'
 import { LocaleProvider } from '@/i18n/LocaleProvider'
 import { useMetaInfo } from '@/hooks/useMetaInfo'
-import { useEffect } from 'react'
-import { applyTheme, getThemeById, setCustomThemePalette } from '@/styles/themes'
-import { applyIsolatedThemeVariables } from '@/styles/themeComponents'
+import { useEffect, useLayoutEffect } from 'react'
+import { applyTheme, getSettingsTheme, setCustomThemePalette } from '@/styles/themes'
 import { applyFont } from '@/styles/fontLoader'
 import { Cover } from '@/components/Cover'
 import StaleDataBanner from '@/components/StaleDataBanner'
 import type { PageTransitionChoice } from '@/types'
 
-// 内部组件来使用useMetaInfo Hook
+const useThemeEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
+
 function AppContent({ Component, pageProps }: AppProps) {
   // 使用Hook来动态更新网站元信息
   useMetaInfo()
   const { settings } = useSettings()
-  const reduceMotion = useReducedMotion()
 
   const transitionEnabled =
-    !reduceMotion && ((settings?.page_transition as PageTransitionChoice) || 'slide') !== 'none'
+    ((settings?.page_transition as PageTransitionChoice) || 'slide') !== 'none'
 
-  useEffect(() => {
-    if (settings?.site_theme) {
-      setCustomThemePalette(settings?.custom_theme)
-      const theme = getThemeById(settings.site_theme)
-      applyTheme(theme)
-      applyIsolatedThemeVariables(settings.site_theme)
-    }
-  }, [settings?.site_theme, settings?.custom_theme])
+  const theme = getSettingsTheme(settings)
+  useThemeEffect(() => {
+    setCustomThemePalette(settings?.custom_theme)
+    applyTheme(theme)
+  }, [theme, settings?.custom_theme])
 
   useEffect(() => {
     applyFont(settings?.site_font || 'inter', {
@@ -66,24 +63,27 @@ function AppContent({ Component, pageProps }: AppProps) {
 
   return (
     <>
+      <Head>
+        <meta key="theme-color" name="theme-color" content={theme.colors.surface} />
+      </Head>
       <Component {...pageProps} />
       <Toaster
         position="top-right"
         toastOptions={{
           duration: 4000,
           style: {
-            background: '#1a1b23',
-            color: '#fff',
-            border: '1px solid #374151',
+            background: 'var(--color-surface)',
+            color: 'var(--color-text-primary)',
+            border: '1px solid var(--color-border)',
           },
           success: {
             style: {
-              border: '1px solid #00d4ff',
+              border: '1px solid var(--color-success)',
             },
           },
           error: {
             style: {
-              border: '1px solid #ef4444',
+              border: '1px solid var(--color-error)',
             },
           },
         }}
@@ -96,8 +96,11 @@ function AppContent({ Component, pageProps }: AppProps) {
 
 export default function App(props: AppProps) {
   return (
-    <LocaleProvider>
-      <SettingsProvider>
+    <LocaleProvider initialLocale={props.pageProps.initialLocale}>
+      <SettingsProvider
+        initialSettings={props.pageProps.initialSettings ?? props.pageProps.settings}
+        completeSnapshot={Boolean(props.pageProps.initialSettings)}
+      >
         <AppContent {...props} />
       </SettingsProvider>
     </LocaleProvider>
