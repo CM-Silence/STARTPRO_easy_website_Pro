@@ -1,0 +1,200 @@
+.canvas {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  contain: strict;
+  container-type: size;
+}
+
+.canvas.preview, .canvas div { position: absolute; }
+.plane, .circuit, .grid { inset: 0; }
+
+/* 画布以自己的可视范围为准，编辑器预览、窄屏与横屏共用构图。 */
+.bloom {
+  width: 86%;
+  height: 96%;
+  left: -36%;
+  top: -26%;
+}
+.bloom:nth-child(2) {
+  left: 52%;
+  top: -8%;
+  height: 108%;
+}
+.bloom:last-child {
+  left: -5%;
+  top: 55%;
+  height: 76%;
+}
+
+.silk {
+  inset: -12%;
+  opacity: 0.65;
+}
+
+.wave {
+  top: -14%;
+  left: -7%;
+  width: min(49%, 640px);
+  height: 128%;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  mask-image: linear-gradient(90deg, #000 10%, transparent 98%);
+}
+.wave:last-child {
+  right: -7%;
+  left: auto;
+  transform: rotate(180deg);
+}
+
+.circuit {
+  --step: var(--pitch);
+  --nodes: calc(var(--step) * 3);
+}
+.grid::before, .grid::after {
+  content: '';
+  position: absolute;
+  inset: 0 50% 0 0;
+  background-image:
+    radial-gradient(circle at center, var(--trace) 1.7px, transparent 2px),
+    linear-gradient(transparent calc(50% - 1px), var(--trace) 50%, transparent calc(50% + 1px)),
+    linear-gradient(90deg, transparent calc(50% - 1px), var(--trace) 50%, transparent calc(50% + 1px));
+  background-size: var(--nodes) var(--nodes), var(--step) var(--step), var(--step) var(--step);
+  background-position: left center;
+  mask-image: linear-gradient(90deg, #000 8%, #0004 64%, transparent);
+  opacity: 0.72;
+}
+.grid::after {
+  inset: 0 0 0 50%;
+  transform: scaleX(-1);
+}
+.pulse {
+  width: 2px;
+  height: 180px;
+  left: calc(var(--step) * 0.5 - 1px);
+  top: -180px;
+  background: linear-gradient(transparent, var(--color-accent));
+}
+.pulse::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: -2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 100%;
+  background: var(--color-accent);
+  box-shadow: 0 0 14px 2px var(--color-accent);
+}
+.pulse:last-child {
+  inset: auto calc(var(--step) * 0.5 - 1px) -180px auto;
+  transform: rotate(180deg);
+}
+
+.stars {
+  inset: -36px;
+  background-size: 496px 496px;
+  mask-image: linear-gradient(95deg, black 8%, #0007 42%, #0007 58%, black 92%);
+}
+.beacons {
+  inset: 0;
+  opacity: 0.75;
+}
+.beacons::before, .beacons::after {
+  content: '';
+  position: absolute;
+  top: 26%;
+  left: 3%;
+  width: clamp(6px, 0.9cqw, 14px);
+  aspect-ratio: 1;
+  background: var(--color-accent);
+  clip-path: polygon(50% 0, 59% 41%, 100% 50%, 59% 59%, 50% 100%, 41% 59%, 0 50%, 41% 41%);
+}
+.beacons::after {
+  inset: 72% 3% auto auto;
+  background: var(--color-primary);
+  scale: 0.8;
+}
+.meteor {
+  top: 18%;
+  right: 28%;
+  width: clamp(56px, 16%, 184px);
+  height: 2px;
+  opacity: 0;
+  border-radius: 100%;
+}
+
+@container (max-width: 680px) or (max-height: 500px) {
+  .circuit { --step: clamp(23px, 8cqmin, 38px); }
+  .stars { background-size: clamp(260px, 90cqmin, 396px) auto; }
+  .wave { width: 40%; opacity: 0.85; }
+}
+@container (orientation: portrait) {
+  .bloom { width: 116%; height: 70%; left: -54%; top: -15%; }
+  .bloom:nth-child(2) { width: 110%; height: 72%; left: 39%; top: 15%; }
+  .bloom:last-child { width: 120%; height: 56%; left: -28%; top: 65%; }
+}
+
+/* 动画仅改变合成层的位置和透明度，不逐帧计算渐变或模糊。 */
+@media (prefers-reduced-motion: no-preference) {
+  .bloom { animation: floatLight 12s ease-in-out -4s infinite alternate; }
+  .bloom:nth-child(2) { animation: floatLight 15s ease-in-out -7s infinite alternate-reverse; }
+  .bloom:last-child { animation: floatLight 10s ease-in-out -2s infinite alternate; }
+  .silk { animation: tint 11s ease-in-out -3s infinite alternate; }
+  .wave { animation: tide 13s ease-in-out -5s infinite alternate; }
+  .wave:last-child { animation: ebb 16s ease-in-out -5s infinite alternate; }
+  .stars { animation: drift 12s ease-in-out -5s infinite alternate; }
+  .beacons::before { animation: twinkle 4s ease-in-out -2s infinite alternate; }
+  .beacons::after { animation: twinkle 5s ease-in-out -2s infinite alternate-reverse; }
+  .meteor { animation: shoot 14s ease-in-out -1s infinite; }
+  .pulse { animation: down 9s linear -3s infinite; }
+  .pulse:last-child { animation: up 12s linear -4s infinite; }
+}
+
+.canvas[data-paused] div,
+.canvas[data-paused] div::before, .canvas[data-paused] div::after {
+  animation-play-state: paused;
+}
+
+@keyframes floatLight {
+  from { transform: translate3d(-10%, -14%, 0); opacity: 0.62; }
+  to { transform: translate3d(12%, 19%, 0); opacity: 1; }
+}
+@keyframes tint {
+  from { transform: translate3d(-8%, -7%, 0); opacity: 0.45; }
+  to { transform: translate3d(8%, 7%, 0); opacity: 0.95; }
+}
+@keyframes tide {
+  from { transform: translate3d(-10%, -9%, 0); }
+  to { transform: translate3d(12%, 9%, 0); }
+}
+@keyframes ebb {
+  from { transform: translate3d(10%, 9%, 0) rotate(180deg); }
+  to { transform: translate3d(-12%, -9%, 0) rotate(180deg); }
+}
+@keyframes drift {
+  from { transform: translate3d(-14px, 30px, 0); opacity: 0.7; }
+  to { transform: translate3d(14px, -30px, 0); opacity: 1; }
+}
+@keyframes twinkle {
+  from { opacity: 0.3; transform: translate3d(0, 8px, 0); }
+  to { opacity: 0.93; transform: translate3d(0, -8px, 0); }
+}
+@keyframes shoot {
+  0%, 12%, 100% { transform: rotate(148deg) translateX(-100%); opacity: 0; }
+  15% { opacity: 0.9; }
+  23% { transform: rotate(148deg) translateX(390%); opacity: 0; }
+}
+@keyframes down {
+  to { transform: translate3d(0, calc(100cqh + 180px), 0); }
+}
+@keyframes up {
+  to { transform: translate3d(0, calc(-100cqh - 180px), 0) rotate(180deg); }
+}
+
+@media print {
+  .canvas { display: none; }
+}

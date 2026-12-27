@@ -1,31 +1,23 @@
-import React from 'react'
 import type { ThemeBackgroundEffect } from '@/styles/themes'
+import styles from './Background.module.css'
 
 type PatternConfig = Extract<ThemeBackgroundEffect, { type: 'pattern' }>
 
-interface PatternBackgroundProps {
-  config: PatternConfig
-}
+// 同一束曲线逐条错开控制点，形成疏密相间的线带。两侧反向移动，阅读区保持留白。
+const contours = Array.from({ length: 28 }, (_, i) => {
+  const x = i * 13
+  return `M${x - 170} -10 C${x + 250} ${240 + 5 * i} ${x - 380} ${470 - 7 * i} ${x + 10} 820`
+}).join('')
 
-const PatternBackground: React.FC<PatternBackgroundProps> = ({ config }) => {
-  const { backgroundColor, patternColor, secondaryColor = 'rgba(255,255,255,0.1)', opacity = 0.85 } = config
-
+export default function PatternBackground({ config }: { config: PatternConfig }) {
+  const { patternColor, secondaryColor } = config
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 800" preserveAspectRatio="none"><path d="${contours}" fill="none" vector-effect="non-scaling-stroke" stroke="${patternColor}"/></svg>`
+  const texture = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`
   return (
-    <div className="absolute inset-0 pointer-events-none overflow-hidden" style={{ backgroundColor, opacity }}>
-      <div
-        className="absolute inset-0"
-        style={{
-          backgroundImage: `linear-gradient(135deg, ${patternColor} 25%, transparent 25%),
-            linear-gradient(225deg, ${patternColor} 25%, transparent 25%),
-            linear-gradient(45deg, ${patternColor} 25%, transparent 25%),
-            linear-gradient(315deg, ${patternColor} 25%, ${secondaryColor} 25%)`,
-          backgroundPosition: '0 0, 0 8px, 8px -8px, -8px 0px',
-          backgroundSize: '24px 24px',
-          opacity: 0.6
-        }}
-      />
-    </div>
+    <>
+      <div className={styles.plane} style={{ background: `linear-gradient(110deg, ${secondaryColor}, transparent 36%, transparent 64%, ${secondaryColor})` }} />
+      <div className={styles.wave} style={{ backgroundImage: texture }} />
+      <div className={styles.wave} style={{ backgroundImage: texture }} />
+    </>
   )
 }
-
-export default PatternBackground

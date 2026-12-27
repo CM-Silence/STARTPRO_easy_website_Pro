@@ -1,24 +1,13 @@
-import { colorThemes } from './themes'
+import { getThemeById } from './themes'
 
-const fallbackIntensity = {
-  borderWeight: 1.5,
-  shadowStep: 0.5,
-  hoverScale: 1.02,
-  accentGlow: 0.25
-}
-
-const getIntensity = (themeId?: string) => {
-  if (!themeId) return fallbackIntensity
-  const theme = colorThemes.find(item => item.id === themeId)
-  return theme?.intensity || fallbackIntensity
-}
+const getIntensity = (themeId?: string) => getThemeById(themeId || '').intensity
 
 export const getHoverStyle = (themeId?: string) => {
   const intensity = getIntensity(themeId)
   return {
     transition: 'transform 0.2s ease, box-shadow 0.2s ease',
     transform: `scale(${intensity.hoverScale})`,
-    boxShadow: `0 16px calc(32px * ${intensity.shadowStep}) rgba(15, 23, 42, ${0.08 * intensity.shadowStep})`
+    boxShadow: `0 16px calc(32px * ${intensity.shadowStep}) rgba(var(--color-shadow-rgb), ${0.08 * intensity.shadowStep})`
   }
 }
 
@@ -26,7 +15,7 @@ export const getShadowStyle = (themeId?: string, level: number = 1) => {
   const intensity = getIntensity(themeId)
   const depth = Math.max(0.2, intensity.shadowStep * level)
   return {
-    boxShadow: `0 ${12 * level}px calc(28px * ${depth}) rgba(15, 23, 42, ${0.08 * depth})`
+    boxShadow: `0 ${12 * level}px calc(28px * ${depth}) rgba(var(--color-shadow-rgb), ${0.08 * depth})`
   }
 }
 

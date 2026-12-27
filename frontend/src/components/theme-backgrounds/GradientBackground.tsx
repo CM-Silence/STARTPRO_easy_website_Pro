@@ -1,28 +1,17 @@
-import React from 'react'
 import type { ThemeBackgroundEffect } from '@/styles/themes'
+import styles from './Background.module.css'
 
 type GradientConfig = Extract<ThemeBackgroundEffect, { type: 'gradient' }>
 
-interface GradientBackgroundProps {
-  config: GradientConfig
-}
-
-const GradientBackground: React.FC<GradientBackgroundProps> = ({ config }) => {
-  const { colors, angle = 120, blur = 100, overlayOpacity = 0.8 } = config
-  const gradient = `linear-gradient(${angle}deg, ${colors.join(', ')})`
-
+export default function GradientBackground({ config }: { config: GradientConfig }) {
+  const { colors: [first, base, last], angle = 132 } = config
   return (
-    <div className="absolute inset-0 pointer-events-none overflow-hidden">
-      <div
-        className="absolute inset-0 scale-110"
-        style={{
-          backgroundImage: gradient,
-          filter: `blur(${blur}px)`,
-          opacity: overlayOpacity
-        }}
-      />
-    </div>
+    <>
+      <div className={styles.plane} style={{ background: `linear-gradient(${angle}deg, ${first}, ${base} 42%, ${base} 58%, ${last})` }} />
+      <div className={styles.silk} style={{
+        background: `linear-gradient(${angle - 14}deg, transparent 12%, ${last} 28%, ${base} 34%, transparent 46%,
+          transparent 54%, ${first} 69%, ${base} 74%, transparent 89%)`
+      }} />
+    </>
   )
 }
-
-export default GradientBackground

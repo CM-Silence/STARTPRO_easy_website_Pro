@@ -1,75 +1,39 @@
-import React, { useMemo } from 'react'
+import { useMemo } from 'react'
 import type { ThemeBackgroundEffect } from '@/styles/themes'
+import styles from './Background.module.css'
 
 type StarfieldConfig = Extract<ThemeBackgroundEffect, { type: 'starfield' }>
 
-interface StarfieldBackgroundProps {
-  config: StarfieldConfig
-}
-
-// 可复现的伪随机，避免 CSR/SSR 差异
-const createRng = (seed: number) => {
-  let value = seed % 2147483647
-  return () => {
-    value = (value * 48271) % 2147483647
-    return value / 2147483647
+// 三条圆头短线集合替代逐星 DOM。固定种子保证服务端与客户端一致。
+function starTile(color: string, density = 0.8) {
+  let seed = 1337
+  const random = () => {
+    seed = (seed * 48271) % 2147483647
+    return Math.round(seed / 2147483647 * 496)
   }
-}
-
-// 生成小尺寸 SVG 纹理并返回 data URI
-const TILE_SIZE = 420
-
-const buildStarTile = (config: StarfieldConfig) => {
-  const rng = createRng(1337)
-  const density = config.density ?? 0.3
-
-  // 基础星点数量（进一步稀疏，约为之前的 1/3）
-  const starCount = Math.max(10, Math.round(20 * density))
-
-  const circles: string[] = []
-  for (let i = 0; i < starCount; i++) {
-    const x = Math.round(rng() * TILE_SIZE * 10) / 10
-    const y = Math.round(rng() * TILE_SIZE * 10) / 10
-    const r = 0.35 + rng() * 1.15
-    const fill = config.starColor
-    circles.push(`<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" />`)
+  const groups = ['', '', '']
+  for (let i = 0; i < Math.round(density * 112); i++) {
+    groups[i % 9 === 0 ? 2 : i % 3 === 0 ? 1 : 0] += `M${random()} ${random()}h.1`
   }
-
-  // 少量柔和光点
-  // 不再绘制大圆光点，避免大颗粒
-
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${TILE_SIZE}" height="${TILE_SIZE}" viewBox="0 0 ${TILE_SIZE} ${TILE_SIZE}" fill="none">${circles.join(
-    ''
-  )}</svg>`
-
-  const encoded = encodeURIComponent(svg)
-  return `url("data:image/svg+xml;utf8,${encoded}")`
+  const stars = groups.map((d, i) =>
+    `<path d="${d}" stroke-width="${[1.6, 2.5, 3.9][i]}" opacity="${[0.62, 0.85, 1][i]}"/>`
+  ).join('')
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="496" height="496" viewBox="0 0 496 496" stroke="${color}" stroke-linecap="round">${stars}</svg>`
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`
 }
 
-const StarfieldBackground: React.FC<StarfieldBackgroundProps> = ({ config }) => {
-  const baseColor = config.baseColor || '#000000'
-
-  const starTile = useMemo(() => buildStarTile(config), [config])
-
+export default function StarfieldBackground({ config }: { config: StarfieldConfig }) {
+  const { starColor, density, glowColor } = config
+  const texture = useMemo(() => starTile(starColor, density), [starColor, density])
   return (
-    <div className="absolute inset-0 pointer-events-none overflow-hidden">
-      <div
-        className="absolute inset-0"
-        style={{
-          backgroundColor: baseColor
-        }}
-      />
-      <div
-        className="absolute inset-0"
-        style={{
-          backgroundImage: starTile,
-          backgroundRepeat: 'repeat',
-          backgroundSize: `${TILE_SIZE}px ${TILE_SIZE}px`,
-          opacity: 1
-        }}
-      />
-    </div>
+    <>
+      <div className={styles.plane} style={{
+        background: `radial-gradient(ellipse 60% 65% at 5% 12%, ${glowColor}, transparent 80%),
+                     radial-gradient(ellipse 65% 60% at 100% 95%, ${glowColor}, transparent 85%)`
+      }} />
+      <div className={styles.stars} style={{ backgroundImage: texture }} />
+      <div className={styles.beacons} />
+      <div className={styles.meteor} style={{ background: `linear-gradient(90deg, transparent, ${starColor})` }} />
+    </>
   )
 }
-
-export default StarfieldBackground
