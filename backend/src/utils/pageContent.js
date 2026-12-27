@@ -1,57 +1,6 @@
 // Simple helpers to keep pages routes slimmer and ensure consistent HTML generation
 
-const escapeHtml = (value) => {
-  if (value === null || value === undefined) return ''
-  return String(value)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;')
-}
-
-const wrapSection = (className, inner) => `<section class="${className}">${inner}</section>`
-const renderHeading = (tag, text) => (text ? `<${tag}>${escapeHtml(text)}</${tag}>` : '')
-const renderParagraph = (text) => (text ? `<p>${escapeHtml(text)}</p>` : '')
-const renderList = (items) =>
-  Array.isArray(items) && items.length > 0
-    ? `<ul>${items.map((i) => `<li>${escapeHtml(i)}</li>`).join('')}</ul>`
-    : ''
-
-// 将 <style> 中的选择器加上作用域前缀，避免污染全局
-const scopeStylesToClass = (html, scopeClass) => {
-  if (!html || html.indexOf('<style') === -1) return html
-  const prefixSelectors = (css) => {
-    css = css.replace(/@media[^{]*{([\s\S]*?)}/gi, (m, inner) => {
-      const prefixed = prefixSelectors(inner)
-      return m.replace(inner, prefixed)
-    })
-    return css.replace(/(^|})([^@{}][^{}]*?){/g, (_m, sep, selectors) => {
-      const scopedSelectors = selectors
-        .split(',')
-        .map((s) => {
-          const trimmed = s.trim()
-          if (!trimmed) return ''
-          if (trimmed.includes(scopeClass)) return trimmed
-          return `.${scopeClass} ${trimmed}`
-        })
-        .filter(Boolean)
-        .join(', ')
-      return `${sep}${scopedSelectors} {`
-    })
-  }
-
-  try {
-    return html.replace(/<style[^>]*>([\s\S]*?)<\/style>/gi, (_match, css) => {
-      const transformed = prefixSelectors(css)
-      return `<style>${transformed}</style>`
-    })
-  } catch (err) {
-    console.error('Raw HTML scoping failed:', err)
-    // 遇到异常时，移除 <style> 避免污染
-    return html.replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '')
-  }
-}
+const { escapeHtml, wrapSection, renderHeading, renderParagraph, renderList, renderComponents } = require('./sharedPageRenderers')
 
 // Basic renderers (kept concise; align with frontend list for consistency)
 const renderers = {
@@ -251,13 +200,6 @@ const renderers = {
       .join('')
     return wrapSection('news-list', `${renderHeading('h2', p.title)}${renderParagraph(p.subtitle)}${list}`)
   },
-  'service-grid': (c) => {
-    const p = c.props || {}
-    const items = (p.services || [])
-      .map((s) => `<div class="service-card">${renderHeading('h3', s.title)}${renderParagraph(s.description)}</div>`)
-      .join('')
-    return wrapSection('service-grid', `${renderHeading('h2', p.title)}${renderParagraph(p.subtitle)}<div class="service-grid__items">${items}</div>`)
-  },
   'logo-wall': (c) => {
     const p = c.props || {}
     const items = (p.logos || []).map((logo) => `<div class="logo-item">${logo ? `<img src="${escapeHtml(logo)}" alt="logo" />` : ''}</div>`).join('')
@@ -271,12 +213,17 @@ const renderers = {
   'banner-carousel': (c) => {
     const p = c.props || {}
     const slides = Array.isArray(p.banners) && p.banners.length ? p.banners : p.slides
+    const value = typeof p.bannerHeight === 'string' && p.bannerHeight.trim() ? Number(p.bannerHeight) : p.bannerHeight
+    const height = Number.isFinite(value) ? Math.max(120, Math.min(1200, Math.round(value))) : 480
     const items = (Array.isArray(slides) ? slides : []).map((slide) => {
       const videoUrl = slide.videoUrl?.trim()
       const image = slide.image || slide.src
+      const mediaStyle = p.imageHeightMode === 'custom'
+        ? ` style="width:100%;height:${height}px;object-fit:${slide.mediaType === 'video' ? 'contain' : 'cover'}"`
+        : ''
       const media = slide.mediaType === 'video'
-        ? videoUrl && `<video src="${escapeHtml(videoUrl)}" controls muted playsinline preload="none"></video>`
-        : image && `<img src="${escapeHtml(image)}" alt="${escapeHtml(slide.alt || '')}" />`
+        ? videoUrl && `<video src="${escapeHtml(videoUrl)}"${mediaStyle} controls muted playsinline preload="none"></video>`
+        : image && `<img src="${escapeHtml(image)}" alt="${escapeHtml(slide.alt || '')}"${mediaStyle} />`
       return `<div class="banner-slide">${media || ''}${renderHeading('h3', slide.title)}${renderParagraph(slide.description)}</div>`
     }).join('')
     return wrapSection('banner-carousel', items)
@@ -303,31 +250,7 @@ const renderers = {
     const baseClass = p.className || 'raw-html-block'
     // 复杂 HTML 保持原样，不做样式作用域，避免破坏全局选择器/脚本
     return wrapSection(`${baseClass} raw-html-section`, html)
-  },
-  // Premium variants reuse base renderers
-  'premium-hero': (c) => renderers['hero'](c),
-  'premium-feature-grid': (c) => renderers['feature-grid'](c),
-  'premium-stats': (c) => renderers['stats-section'](c),
-  'premium-testimonials': (c) => renderers['testimonials'](c),
-  'premium-showcase': (c) => renderers['text-block'](c),
-  'premium-partners': (c) => renderers['team-grid'](c),
-  'premium-pricing': (c) => renderers['pricing-cards'](c)
-}
-
-const generateHtmlFromComponents = (components) => {
-  if (!Array.isArray(components) || components.length === 0) return ''
-  return components
-    .map((component) => {
-      const renderer = renderers[component.type]
-      if (!renderer) return `<!-- Unknown component: ${component.type} -->`
-      try {
-        return renderer(component) || `<!-- Empty component: ${component.type} -->`
-      } catch (err) {
-        console.error('Component render failed', component?.type, err)
-        return `<!-- Render error: ${component.type} -->`
-      }
-    })
-    .join('\n\n')
+  }
 }
 
 const parseTemplateData = (raw) => {
@@ -345,6 +268,6 @@ const parseTemplateData = (raw) => {
 }
 
 module.exports = {
-  generateHtmlFromComponents,
+  generateHtmlFromComponents: components => renderComponents(components, renderers),
   parseTemplateData
 }

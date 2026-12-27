@@ -23,6 +23,8 @@ export const scopeStylesToClass = (html: string, scopeClass: string): string => 
     })
     // 普通规则前缀化
     return css.replace(/(^|})([^@{}][^{}]*?){/g, (_m: string, sep: string, selectors: string) => {
+      // @media 前常有空白或注释，不能将作用域类名放到 at-rule 的前面。
+      if (/^\s*(?:\/\*[\s\S]*?\*\/\s*)*@/.test(selectors)) return _m
       const scopedSelectors = selectors
         .split(',')
         .map((s: string) => {

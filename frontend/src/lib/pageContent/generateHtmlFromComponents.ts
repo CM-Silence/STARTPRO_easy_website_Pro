@@ -1,10 +1,11 @@
+import { renderComponents } from '../../../../backend/src/utils/sharedPageRenderers'
 import { RenderMap } from '@/types/pageContent'
-import { renderHero, renderTextBlock, renderImageBlock, renderImageText, renderImageTextHorizontal, renderBannerCarousel, renderTable } from './renderers/basic'
-import { renderFeatureGrid, renderFeatureGridLarge, renderFeatureGridMulti, renderLogoWall, renderLogoScroll, renderLinkBlock } from './renderers/collections'
+import { renderHero, renderTextBlock, renderImageBlock, renderBannerCarousel } from './renderers/basic'
+import { renderFeatureGrid, renderFeatureGridLarge, renderLogoWall, renderLogoScroll, renderLinkBlock } from './renderers/collections'
 import { renderPricingCards } from './renderers/pricing'
 import { renderTeamGrid, renderTestimonials } from './renderers/team'
 import { renderCallToAction } from './renderers/cta'
-import { renderContactForm, renderFaqSection, renderAccordion } from './renderers/forms'
+import { renderContactForm, renderFaqSection } from './renderers/forms'
 import { renderStatsSection, renderTimeline, renderCyberTimeline } from './renderers/statsTimeline'
 import { renderCyberShowcase, renderCyberSuperCard } from './renderers/cyber'
 import { renderNewsList, renderVideoPlayer } from './renderers/newsVideo'
@@ -14,19 +15,14 @@ const renderers: RenderMap = {
   'hero': renderHero,
   'text-block': renderTextBlock,
   'image-block': renderImageBlock,
-  'image-text': renderImageText,
-  'image-text-horizontal': renderImageTextHorizontal,
   'banner-carousel': renderBannerCarousel,
-  'table': renderTable,
   'feature-grid': renderFeatureGrid,
   'feature-grid-large': renderFeatureGridLarge,
-  'feature-grid-multi': renderFeatureGridMulti,
   'pricing-cards': renderPricingCards,
   'contact-form': renderContactForm,
   'team-grid': renderTeamGrid,
   'call-to-action': renderCallToAction,
   'faq-section': renderFaqSection,
-  'accordion': renderAccordion,
   'stats-section': renderStatsSection,
   'timeline': renderTimeline,
   'cyber-timeline': renderCyberTimeline,
@@ -41,23 +37,6 @@ const renderers: RenderMap = {
   'raw-html': renderRawHtml
 }
 
-export const generateHtmlFromComponents = (components: any[]): string => {
-  if (!Array.isArray(components) || components.length === 0) return ''
-
-  const parts = components.map((component) => {
-    const renderer = renderers[component.type]
-    if (!renderer) {
-      return `<!-- Unknown component: ${component.type} -->`
-    }
-    try {
-      return renderer(component) || `<!-- Empty component: ${component.type} -->`
-    } catch (err) {
-      console.error('Component render failed', component?.type, err)
-      return `<!-- Render error: ${component.type} -->`
-    }
-  })
-
-  return parts.join('\n\n')
-}
+export const generateHtmlFromComponents = (components: any[]): string => renderComponents(components, renderers)
 
 export default generateHtmlFromComponents

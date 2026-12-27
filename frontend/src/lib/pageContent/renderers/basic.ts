@@ -1,4 +1,5 @@
 import { marked } from 'marked'
+import { resolveBannerHeight } from '@/lib/bannerHeight'
 import { escapeHtml, renderHeading, renderParagraph, wrapSection } from '../utils'
 
 export const renderHero = (component: any): string => {
@@ -74,36 +75,6 @@ export const renderImageBlock = (component: any): string => {
   )
 }
 
-export const renderImageText = (component: any): string => {
-  const { props = {} } = component
-  const { title, description, content, image, imageAlt, align, alignment = 'left' } = props
-  const imagePart = image
-    ? `<div class="image-text__image"><img src="${escapeHtml(image)}" alt="${escapeHtml(imageAlt || '')}" /></div>`
-    : ''
-  const textAlign = alignment === 'center' ? 'center' : alignment === 'right' ? 'right' : 'left'
-  const textContent = content || description
-  const textBlock = `${renderHeading('h2', title)}${renderParagraph(textContent)}`
-  return wrapSection(
-    `image-text ${align === 'right' ? 'image-right' : 'image-left'}`,
-    `<div class="image-text__content" style="text-align:${textAlign}">${textBlock}</div>${imagePart}`
-  )
-}
-
-export const renderImageTextHorizontal = (component: any): string => {
-  const { props = {} } = component
-  const { title, content, image, imageAlt } = props
-  return wrapSection(
-    'image-text-horizontal',
-    `<div class="image-text-horizontal__media">
-      ${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(imageAlt || '')}" />` : ''}
-    </div>
-    <div class="image-text-horizontal__content">
-      ${renderHeading('h2', title)}
-      ${renderParagraph(content)}
-    </div>`
-  )
-}
-
 export const renderBannerCarousel = (component: any): string => {
   const { props = {} } = component
   const {
@@ -115,13 +86,15 @@ export const renderBannerCarousel = (component: any): string => {
     customSubtitleColor = ''
   } = props
   const list = Array.isArray(banners) && banners.length > 0 ? banners : slides
+  const height = props.imageHeightMode === 'custom' ? resolveBannerHeight(props.bannerHeight) : undefined
   const output = (list || [])
     .map((banner: any) => {
       const image = banner.image || banner.src || ''
       const videoUrl = banner.videoUrl?.trim()
+      const mediaStyle = height ? ` style="width:100%;height:${height}px;object-fit:${banner.mediaType === 'video' ? 'contain' : 'cover'}"` : ''
       const media = banner.mediaType === 'video'
-        ? videoUrl && `<video src="${escapeHtml(videoUrl)}" controls muted playsinline preload="none"></video>`
-        : image && `<img src="${escapeHtml(image)}" alt="${escapeHtml(banner.alt || '')}" />`
+        ? videoUrl && `<video src="${escapeHtml(videoUrl)}"${mediaStyle} controls muted playsinline preload="none"></video>`
+        : image && `<img src="${escapeHtml(image)}" alt="${escapeHtml(banner.alt || '')}"${mediaStyle} />`
       const resolvedTitleColor =
         banner.titleColor ||
         (titleColorMode === 'custom' && customTitleColor ? customTitleColor : '')
@@ -138,73 +111,4 @@ export const renderBannerCarousel = (component: any): string => {
     })
     .join('')
   return wrapSection('banner-carousel', output || '<div class="banner-slide empty"></div>')
-}
-
-export const renderTable = (component: any): string => {
-  const { props = {} } = component
-  const {
-    title,
-    columns = [],
-    rows = [],
-    backgroundColorOption = 'default',
-    widthOption = 'full'
-  } = props
-
-  const rowKeys =
-    Array.isArray(rows) && rows.length > 0
-      ? Array.from(new Set(rows.flatMap((row: any) => Object.keys(row || {}))))
-      : []
-
-  const columnsFromProps = Array.isArray(columns) ? columns : []
-  const safeColumnsBase = columnsFromProps.length > 0 ? [...columnsFromProps] : []
-  const existingKeys = new Set(safeColumnsBase.map(col => col.key).filter(Boolean))
-
-  // 将 rows 中新增的列 key 合并到 columns，避免 columns 未同步时漏渲染
-  rowKeys.forEach(key => {
-    if (!existingKeys.has(key)) {
-      safeColumnsBase.push({ key, label: key, align: 'left' })
-    }
-  })
-
-  const safeColumns =
-    safeColumnsBase.length > 0
-      ? safeColumnsBase
-      : [
-          { key: 'item', label: '名称', align: 'left' },
-          { key: 'value', label: '数值', align: 'center' },
-          { key: 'status', label: '状态', align: 'right' }
-        ]
-
-  const safeRows = Array.isArray(rows) ? rows : []
-
-  const header = safeColumns
-    .map(
-      (col: any) =>
-        `<th class="table-block__th${col.align ? ` align-${col.align}` : ''}">${escapeHtml(col.label || col.key || '')}</th>`
-    )
-    .join('')
-
-  const body =
-    safeRows.length > 0
-      ? safeRows
-          .map(
-            (row: any) =>
-              `<tr>${safeColumns
-                .map((col: any) => {
-                  const value = row?.[col.key]
-                  return `<td class="table-block__td${col.align ? ` align-${col.align}` : ''}">${escapeHtml(
-                    value ?? ''
-                  )}</td>`
-                })
-                .join('')}</tr>`
-          )
-          .join('')
-      : `<tr><td class="table-block__td" colspan="${safeColumns.length}"></td></tr>`
-
-  return wrapSection(
-    `table-block ${backgroundColorOption === 'transparent' ? 'table-block--transparent' : 'table-block--default'} ${
-      widthOption === 'standard' ? 'table-block--standard' : ''
-    }`,
-    `${title ? `<h3 class="table-block__title">${escapeHtml(title)}</h3>` : ''}<div class="table-block__wrapper"><table class="table-block__table"><thead><tr>${header}</tr></thead><tbody>${body}</tbody></table></div>`
-  )
 }
