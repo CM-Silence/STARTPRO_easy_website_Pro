@@ -74,14 +74,21 @@ function writeCacheKey<T>(key: string, entry: CacheEntry<T>) {
 
 // ---------- 内容版本接口 ----------
 
+const pendingStatus = new Map<string, Promise<ContentStatus>>()
+
 function getContentStatus(lang: string): Promise<ContentStatus> {
   // 用 fetch 而非 api：该接口公开、无鉴权；弱网失败时不触发全局错误 toast（交给 StaleDataBanner 提示）
-  return fetch(`/api/content/status?lang=${encodeURIComponent(lang)}`)
+  const pending = pendingStatus.get(lang)
+  if (pending) return pending
+  const request = fetch(`/api/content/status?lang=${encodeURIComponent(lang)}`)
     .then((res) => {
       if (!res.ok) throw new Error(`内容状态请求失败: ${res.status}`)
       return res.json()
     })
     .then((json) => (json && json.data) || {})
+    .finally(() => pendingStatus.delete(lang))
+  pendingStatus.set(lang, request)
+  return request
 }
 
 // ---------- 核心取数 ----------
@@ -116,7 +123,7 @@ function backgroundRevalidate<T>(options: GetCachedDataOptions<T>, initialVersio
       return
     }
     // 内容未变：无需重拉（不发全量请求）
-    if (!!status[entity] && initialVersion === status[entity]) return
+    if (status[entity] !== undefined && initialVersion === status[entity]) return
     try {
       const data = await fetcher()
       writeCacheKey(key, { data, version: status[entity] ?? null, cachedAt: Date.now() })
@@ -144,16 +151,14 @@ export function getCachedData<T>(options: GetCachedDataOptions<T>): Promise<T> {
   if (pending) return pending as Promise<T>
 
   const promise = (async (): Promise<T> => {
-    const data = await fetcher()
+    // 先获取版本，避免并发发布时给旧内容打上较新的版本号。
     const status = await getContentStatus(lang).catch(() => null)
+    const data = await fetcher()
     writeCacheKey(key, { data, version: status?.[entity] ?? null, cachedAt: Date.now() })
     return data
-  })()
+  })().finally(() => inFlight.delete(key))
 
   inFlight.set(key, promise)
-  promise.finally(() => {
-    inFlight.delete(key)
-  })
   return promise
 }
 
@@ -214,27 +219,30 @@ export function unregisterSource(key: string) {
   sourceMap.delete(key)
 }
 
+/** 保存设置后只刷新对应的数据源，等新值写入缓存和通知订阅者后再返回。 */
+export async function refreshSource(key: string): Promise<boolean> {
+  const source = sourceMap.get(key)
+  if (!source) return false
+  try {
+    const status = await getContentStatus(source.lang).catch(() => null)
+    const fresh = await source.fetcher()
+    const prev = readCacheKey(key)
+    writeCacheKey(key, {
+      data: fresh,
+      version: status?.[source.entity] ?? prev?.version ?? null,
+      cachedAt: Date.now()
+    })
+    source.onFresh?.()
+    return true
+  } catch {
+    return false
+  }
+}
+
 /** 遍历注册表，强制绕过缓存全量重拉并刷新缓存版本；全部成功则清除弱网标记。 */
 export async function refreshAllSources(): Promise<boolean> {
   const sources = Array.from(sourceMap.values())
-  const results = await Promise.all(
-    sources.map(async (source) => {
-      try {
-        const fresh = await source.fetcher()
-        const prev = readCacheKey(source.key)
-        const status = await getContentStatus(source.lang).catch(() => null)
-        writeCacheKey(source.key, {
-          data: fresh,
-          version: status?.[source.entity] ?? prev?.version ?? null,
-          cachedAt: Date.now()
-        })
-        if (typeof source.onFresh === 'function') source.onFresh()
-        return true
-      } catch {
-        return false
-      }
-    })
-  )
+  const results = await Promise.all(sources.map(source => refreshSource(source.key)))
   const ok = results.length > 0 && results.every(Boolean)
   if (ok) clearStale()
   return ok
