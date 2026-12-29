@@ -97,7 +97,7 @@ export const DocContent: React.FC<DocContentProps> = ({
     })
 
     onHeadingsChange?.(headings)
-    if (!headingEls.length) return
+    if (!headingEls.length || typeof IntersectionObserver !== 'function') return
 
     const observer = new IntersectionObserver(
       (entries) => {

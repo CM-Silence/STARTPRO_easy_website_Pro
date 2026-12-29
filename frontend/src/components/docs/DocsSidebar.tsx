@@ -4,6 +4,7 @@ import { ChevronDown, Search } from 'lucide-react'
 import { useLocale } from '@/i18n/LocaleProvider'
 import { useTranslation } from 'react-i18next'
 import type { DocNode } from '@/types'
+import { useHydrated } from '@/hooks/useHydrated'
 
 interface DocsSidebarProps {
   nodes: DocNode[]
@@ -14,6 +15,7 @@ interface DocsSidebarProps {
 
 export const DocsSidebar: React.FC<DocsSidebarProps> = ({ nodes, activeSlug, expanded, onToggle }) => {
   const { localize } = useLocale()
+  const interactive = useHydrated()
   const { t } = useTranslation('common')
   const [search, setSearch] = useState('')
 
@@ -48,11 +50,11 @@ export const DocsSidebar: React.FC<DocsSidebarProps> = ({ nodes, activeSlug, exp
   const renderTree = (items: DocNode[]) => (
     <ul className="doc-tree">
       {items.map(node => {
-        const children = (node.children || []).filter(child => child.type !== 'folder')
+        const children = (node.children || []).filter(child => !interactive || child.type !== 'folder')
         const isFolder = node.type === 'folder'
-        const isOpen = isFolder && (Boolean(search.trim()) || expanded.has(node.slug))
+        const isOpen = isFolder && (!interactive || Boolean(search.trim()) || expanded.has(node.slug))
         const firstDoc = children.find(child => child.slug.endsWith('/index')) || children[0]
-        const target = isFolder ? firstDoc : node
+        const target = isFolder ? (interactive ? firstDoc : undefined) : node
 
         return (
           <li key={node.id}>
@@ -68,7 +70,7 @@ export const DocsSidebar: React.FC<DocsSidebarProps> = ({ nodes, activeSlug, exp
                   {node.title}
                 </Link>
               ) : <span className="doc-tree__item">{node.title}</span>}
-              {isFolder && children.length > 0 && (
+              {interactive && isFolder && children.length > 0 && (
                 <button
                   type="button"
                   aria-label={t('nav.expandSubmenu', { label: node.title })}
@@ -89,7 +91,7 @@ export const DocsSidebar: React.FC<DocsSidebarProps> = ({ nodes, activeSlug, exp
 
   return (
     <div className="doc-sidebar">
-      <form
+      {interactive && <form
         className="doc-sidebar-search"
         onSubmit={(e) => {
           e.preventDefault()
@@ -106,7 +108,7 @@ export const DocsSidebar: React.FC<DocsSidebarProps> = ({ nodes, activeSlug, exp
             className="doc-sidebar-search__input"
           />
         </div>
-      </form>
+      </form>}
       <div className="doc-sidebar__results">
         {filteredNodes.length ? renderTree(filteredNodes) : (
           <div role="status" className="text-sm text-theme-textSecondary px-2">{t('docs.noResults')}</div>

@@ -1,11 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, ZoomIn, ZoomOut, Download, Loader2 } from 'lucide-react'
-import { GlobalWorkerOptions, getDocument } from 'pdfjs-dist'
-import type { PDFDocumentProxy } from 'pdfjs-dist'
+import type { PDFDocumentLoadingTask, PDFDocumentProxy } from 'pdfjs-dist'
 import { useTranslation } from 'react-i18next'
-
-// 自托管 pdf.js worker（位于 /public/pdf/），不依赖外部 CDN
-GlobalWorkerOptions.workerSrc = '/pdf/pdf.worker.min.mjs'
+import { observeSize } from '@/utils/browser'
 
 const MIN_SCALE = 0.5
 const MAX_SCALE = 3
@@ -30,7 +27,7 @@ const PdfViewer: React.FC<PdfViewerProps> = ({ src, fileName }) => {
   const [pageNum, setPageNum] = useState(1)
   const [numPages, setNumPages] = useState(0)
   const [scale, setScale] = useState(DEFAULT_SCALE)
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(false)
   const [rendering, setRendering] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [viewerWidth, setViewerWidth] = useState(0)
@@ -45,34 +42,42 @@ const PdfViewer: React.FC<PdfViewerProps> = ({ src, fileName }) => {
     }
   }, [fileName, src])
 
-  // 加载 PDF 文档
+  // 始终先输出原文件链接。旧内核无法解析新版 pdf.js 的模块和 worker。
   useEffect(() => {
-    if (!src) {
-      setError(t('docs.pdf.noFile', '未找到 PDF 文件'))
+    if (!src || typeof Worker !== 'function' || typeof Promise.withResolvers !== 'function' ||
+      typeof URL.parse !== 'function' || typeof AbortSignal === 'undefined' || typeof AbortSignal.any !== 'function') {
       setLoading(false)
       return
     }
     let cancelled = false
+    let task: PDFDocumentLoadingTask | undefined
     setLoading(true)
     setError(null)
     setDoc(null)
     setPageNum(1)
-    getDocument({ url: src })
-      .promise.then((pdf) => {
+    const load = async () => {
+      try {
+        const { GlobalWorkerOptions, getDocument } = await import('pdfjs-dist')
+        if (cancelled) return
+        GlobalWorkerOptions.workerSrc = '/pdf/pdf.worker.min.mjs'
+        task = getDocument({ url: src })
+        const pdf = await task.promise
         if (cancelled) return
         setDoc(pdf)
         setNumPages(pdf.numPages)
-        setLoading(false)
-      })
-      .catch((err) => {
+      } catch (err) {
         if (cancelled) return
         console.error('PDF 加载失败', err)
         setError(t('docs.pdf.loadFailed', 'PDF 加载失败'))
-        setLoading(false)
-      })
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    }
+    void load()
     return () => {
       cancelled = true
-      if (renderTaskRef.current) renderTaskRef.current.cancel()
+      renderTaskRef.current?.cancel()
+      void task?.destroy().catch(() => {})
     }
   }, [src, t])
 
@@ -80,10 +85,11 @@ const PdfViewer: React.FC<PdfViewerProps> = ({ src, fileName }) => {
   useEffect(() => {
     const el = stageRef.current
     if (!el) return
-    const ro = new ResizeObserver(([entry]) => setViewerWidth(entry.contentRect.width))
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [error])
+    return observeSize([el], () => {
+      const style = getComputedStyle(el)
+      setViewerWidth(el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight))
+    })
+  }, [doc, error])
 
   // 渲染当前页
   useEffect(() => {
@@ -108,7 +114,7 @@ const PdfViewer: React.FC<PdfViewerProps> = ({ src, fileName }) => {
         canvas.style.width = `${viewport.width}px`
         canvas.style.height = `${viewport.height}px`
         const ctx = canvas.getContext('2d')
-        if (!ctx) return
+        if (!ctx) throw new Error('Canvas unavailable')
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
         ctx.beginPath()
         ctx.rect(0, 0, viewport.width, viewport.height)
@@ -138,10 +144,16 @@ const PdfViewer: React.FC<PdfViewerProps> = ({ src, fileName }) => {
   const zoomIn = () => setScale((s) => Math.min(MAX_SCALE, +(s + SCALE_STEP).toFixed(2)))
   const zoomOut = () => setScale((s) => Math.max(MIN_SCALE, +(s - SCALE_STEP).toFixed(2)))
 
-  if (error) {
+  if (!doc || error) {
     return (
       <div className="pdf-viewer pdf-viewer--error">
-        <p>{error}</p>
+        {error && <p role="status">{error}</p>}
+        {src && loading && <span role="status">{t('docs.pdf.loading')}</span>}
+        {src ? (
+          <a href={src} download={downloadName()} target="_blank" rel="noopener noreferrer">
+            {t('docs.pdf.download')}
+          </a>
+        ) : <p>{t('docs.pdf.noFile')}</p>}
       </div>
     )
   }
@@ -213,23 +225,12 @@ const PdfViewer: React.FC<PdfViewerProps> = ({ src, fileName }) => {
         </a>
       </div>
       <div className="pdf-viewer__stage" ref={stageRef}>
-        {loading ? (
-          <div className="pdf-viewer__hint">
-            <Loader2 className="w-6 h-6 animate-spin" />
-            <span>{t('docs.pdf.loading', '正在加载 PDF…')}</span>
+        {rendering && (
+          <div className="pdf-viewer__loading">
+            <Loader2 className="w-5 h-5 animate-spin" />
           </div>
-        ) : !doc ? (
-          <div className="pdf-viewer__hint">{t('docs.pdf.noFile', '未找到 PDF 文件')}</div>
-        ) : (
-          <>
-            {rendering && (
-              <div className="pdf-viewer__loading">
-                <Loader2 className="w-5 h-5 animate-spin" />
-              </div>
-            )}
-            <canvas ref={canvasRef} className="pdf-viewer__canvas" />
-          </>
         )}
+        <canvas ref={canvasRef} className="pdf-viewer__canvas" />
       </div>
     </div>
   )

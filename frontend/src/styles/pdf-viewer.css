@@ -105,7 +105,7 @@
 .pdf-viewer__canvas {
   /* 实际尺寸由 pdf.js 按缩放倍率给出。放大后只允许阅读器内部滚动。 */
   flex: none;
-  margin-inline: auto;
+  margin: 0 auto;
   max-width: none;
   box-shadow: 0 2px 12px rgba(var(--color-shadow-rgb), .12);
   background: var(--color-surface);

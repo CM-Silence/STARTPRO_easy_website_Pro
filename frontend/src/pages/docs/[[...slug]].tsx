@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useSettings } from '@/contexts/SettingsContext'
 import { themeHtmlColors } from '@/styles/themeHtml'
 import { visitorHeaders } from '@/lib/visitorHeaders'
-import dynamic from 'next/dynamic'
+import { getPublicLanguages } from '@/lib/publicContent'
 import type { GetServerSideProps } from 'next'
 import type { Doc, DocNode, Settings } from '@/types'
 import DOMPurify from 'isomorphic-dompurify'
@@ -14,13 +14,11 @@ import { DocsSidebar } from '@/components/docs/DocsSidebar'
 import { DocContent } from '@/components/docs/DocContent'
 import { useTranslation } from 'react-i18next'
 import { useLocale } from '@/i18n/LocaleProvider'
-
-// pdf.js 仅浏览器端可用，服务端渲染时动态加载，避免 SSR 报错
-const PdfViewer = dynamic(() => import('@/components/docs/PdfViewer'), { ssr: false })
+import PdfViewer from '@/components/docs/PdfViewer'
 
 interface DocsPageProps {
   initialLocale: string
-  doc: Doc
+  doc: Doc & { content_format: 'html' | 'pdf' }
   tree: DocNode[]
   slugPath: string
   settings: Partial<Settings> & { icp?: string }
@@ -67,17 +65,6 @@ export default function DocsPage({ doc, tree, slugPath, settings }: DocsPageProp
   const [headings, setHeadings] = useState<{ id: string; text: string; level: number }[]>([])
   const [activeHeadingId, setActiveHeadingId] = useState<string>('')
   const isPdf = doc.content_format === 'pdf'
-  const pdfUrl = isPdf ? doc.content || '' : ''
-  const rawHtml = useMemo(() => {
-    if (isPdf) return ''
-    const content = doc.content || ''
-    const looksLikeHtml = /<\/?[a-z][\s\S]*>/i.test(content)
-    const format = doc.content_format || (looksLikeHtml ? 'html' : 'markdown')
-    // 服务端和客户端渲染都需要同步拿到 HTML，再映射颜色并消毒。
-    if (format === 'markdown') return marked.parser(marked.lexer(content))
-    return content
-  }, [doc.content, doc.content_format, isPdf])
-  const safeHtml = useMemo(() => DOMPurify.sanitize(themeHtmlColors(rawHtml), { FORBID_TAGS: ['style'] }), [rawHtml])
   const siteName = settings.site_name || doc.title
   const logoName = siteName || t('docs.home')
 
@@ -150,7 +137,11 @@ export default function DocsPage({ doc, tree, slugPath, settings }: DocsPageProp
     const handleClick = (id: string) => {
       const target = document.getElementById(id)
       if (target) {
-        target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        if ('scrollBehavior' in document.documentElement.style) {
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        } else {
+          target.scrollIntoView(true)
+        }
       }
     }
     return (
@@ -194,9 +185,9 @@ export default function DocsPage({ doc, tree, slugPath, settings }: DocsPageProp
         <DocContent
           title={doc.title}
           summary={doc.summary}
-          html={safeHtml}
+          html={isPdf ? '' : doc.content}
           pdfViewer={
-            isPdf ? <PdfViewer src={pdfUrl} fileName={doc.title ? `${doc.title}.pdf` : undefined} /> : undefined
+            isPdf ? <PdfViewer key={doc.content} src={doc.content} fileName={doc.title ? `${doc.title}.pdf` : undefined} /> : undefined
           }
           onHeadingsChange={setHeadings}
           onActiveHeadingChange={setActiveHeadingId}
@@ -206,6 +197,27 @@ export default function DocsPage({ doc, tree, slugPath, settings }: DocsPageProp
   )
 }
 
+// marked 在初始化时构造 Unicode 属性正则，旧内核即使只打开 PDF 也会报错。
+// 在服务端一次性完成 Markdown 转换、主题映射和消毒，客户端路由也只接收相同的结果。
+function prepareDoc(doc: Doc): DocsPageProps['doc'] {
+  const content = doc.content || ''
+  if (doc.content_format === 'pdf') {
+    let url = ''
+    try {
+      const { protocol } = new URL(content, 'https://localhost/')
+      if (protocol === 'https:' || protocol === 'http:') url = content.trim()
+    } catch { /* 无效文件地址显示缺少文件提示 */ }
+    return { ...doc, content_format: 'pdf', content: url }
+  }
+  const format = doc.content_format || (/<\/?[a-z][\s\S]*>/i.test(content) ? 'html' : 'markdown')
+  const html = format === 'markdown' ? marked.parser(marked.lexer(content)) : content
+  return {
+    ...doc,
+    content_format: 'html',
+    content: DOMPurify.sanitize(themeHtmlColors(html), { FORBID_TAGS: ['style'] })
+  }
+}
+
 export const getServerSideProps: GetServerSideProps<DocsPageProps> = async (context) => {
   const slugParam = context.params?.slug
   const slugPath = Array.isArray(slugParam) ? slugParam.join('/') : ''
@@ -213,9 +225,10 @@ export const getServerSideProps: GetServerSideProps<DocsPageProps> = async (cont
   const baseUrl = process.env.API_BASE_URL || 'http://localhost:3003'
 
   try {
-    const [treeRes, settingsRes] = await Promise.all([
+    const [treeRes, settingsRes, initialLanguages] = await Promise.all([
       fetch(`${baseUrl}/api/docs/tree?lang=${locale}`),
-      fetch(`${baseUrl}/api/settings?lang=${locale}`).catch(() => null)
+      fetch(`${baseUrl}/api/settings?lang=${locale}`).catch(() => null),
+      slugPath && !context.req.headers['x-nextjs-data'] ? getPublicLanguages() : []
     ])
     if (!treeRes.ok) return { notFound: true }
     const treeData = await treeRes.json()
@@ -237,6 +250,7 @@ export const getServerSideProps: GetServerSideProps<DocsPageProps> = async (cont
     })
     if (docRes.status === 404) return { notFound: true }
     const docData = await docRes.json()
+    if (!docRes.ok || !docData?.data) return { notFound: true }
 
     const settingsJson = settingsRes && settingsRes.ok ? await settingsRes.json() : { data: {} }
     const settings = settingsJson?.data || {}
@@ -244,7 +258,8 @@ export const getServerSideProps: GetServerSideProps<DocsPageProps> = async (cont
     return {
       props: {
         initialLocale: locale,
-        doc: docData.data,
+        initialLanguages,
+        doc: prepareDoc(docData.data),
         tree,
         slugPath,
         settings: {

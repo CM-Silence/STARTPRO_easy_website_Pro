@@ -7,6 +7,8 @@ import { getSettingsTheme, resolveBackgroundEffect } from '@/styles/themes'
 import type { Settings } from '@/types'
 import BackgroundRenderer from '@/components/theme-backgrounds/BackgroundRenderer'
 import SiteLanguageMenu from '@/components/SiteLanguageMenu'
+import { onWidthChange } from '@/utils/browser'
+import { useHydrated } from '@/hooks/useHydrated'
 
 interface DocsFooter {
   /** 版权 / 网站声明（来自系统设置） */
@@ -35,6 +37,7 @@ export const DocsLayout: React.FC<DocsLayoutProps> = ({
 }) => {
   const { t } = useTranslation('common')
   const { localize } = useLocale()
+  const interactive = useHydrated()
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const menuButton = useRef<HTMLButtonElement>(null)
   const closeButton = useRef<HTMLButtonElement>(null)
@@ -53,10 +56,7 @@ export const DocsLayout: React.FC<DocsLayoutProps> = ({
     if (!sidebarOpen) return
     closeButton.current?.focus()
     // 展开时切到桌面宽度，清除抽屉状态，避免再次缩窄时遮住正文。
-    const mobile = window.matchMedia('(max-width: 1100px)')
-    const onResize = () => { if (!mobile.matches) setSidebarOpen(false) }
-    mobile.addEventListener('change', onResize)
-    return () => mobile.removeEventListener('change', onResize)
+    return onWidthChange(1100, mobile => { if (!mobile) setSidebarOpen(false) })
   }, [sidebarOpen])
 
   const closeSidebar = () => {
@@ -73,7 +73,7 @@ export const DocsLayout: React.FC<DocsLayoutProps> = ({
       <div className="doc-layout">
         <header className="doc-topbar">
           <div className="doc-logo">
-            <button
+            {interactive && <button
               ref={menuButton}
               type="button"
               className="doc-menu-btn"
@@ -83,7 +83,7 @@ export const DocsLayout: React.FC<DocsLayoutProps> = ({
               onClick={() => setSidebarOpen(true)}
             >
               <Menu size={19} aria-hidden />
-            </button>
+            </button>}
             <Link href={localize('/')}>
               {logo?.url && <img src={logo.url} alt="" />}
               <span>{logo?.name || t('docs.home')}</span>
@@ -101,7 +101,7 @@ export const DocsLayout: React.FC<DocsLayoutProps> = ({
         <div className="doc-breadcrumb-bar">{breadcrumbs}</div>
 
         <div className={`doc-grid ${toc ? 'has-toc' : ''}`}>
-          <aside id="docs-navigation" className={`doc-aside ${sidebarOpen ? 'is-open' : ''}`}>
+          {interactive ? <aside id="docs-navigation" className={`doc-aside ${sidebarOpen ? 'is-open' : ''}`}>
             <div className="doc-aside__inner">
               <button
                 ref={closeButton}
@@ -114,7 +114,12 @@ export const DocsLayout: React.FC<DocsLayoutProps> = ({
               </button>
               {sidebar}
             </div>
-          </aside>
+          </aside> : (
+            <details className="doc-native-nav">
+              <summary>{t('docs.toc')}</summary>
+              {sidebar}
+            </details>
+          )}
           <main className="doc-main">{children}</main>
           {toc ? (
             <aside className="doc-toc">
