@@ -4,7 +4,7 @@
   --edge-left: max(12px, env(safe-area-inset-left, 0px));
   --edge-right: max(12px, env(safe-area-inset-right, 0px));
   position: sticky;
-  inset-block-start: 0;
+  top: 0;
   z-index: 9999;
   color: var(--color-text-primary);
   background-color: var(--color-surface);
@@ -94,7 +94,7 @@
   overflow-clip-margin: 4px;
 }
 
-.navSpace:has(.dropdown) {
+.navSpace[data-expanded] {
   overflow: visible;
 }
 
@@ -296,6 +296,19 @@
   width: 40px;
 }
 
+.basic summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  cursor: pointer;
+  list-style: none;
+}
+.basic summary::-webkit-details-marker { display: none; }
+.basic[open] .languageMenu { z-index: 2; }
+.basic .mobile { z-index: 1; }
+
 .header[data-compact] .hamburger {
   display: flex;
 }
@@ -337,6 +350,31 @@
   padding-left: 8px;
   border-left: 2px solid var(--color-divider);
   font-size: .875rem;
+}
+
+/* 旧版 Safari / WebView 不认识容器单位、逻辑定位或 flex 间距。 */
+@supports not (width: 1cqi) {
+  .header { --row-pad: 16px; --edge-left: 12px; --edge-right: 12px; }
+  .row { padding: 0 16px; }
+  .brand { max-width: 40%; font-size: 1rem; }
+  .logo { max-width: 28vw; margin-right: 8px; }
+  .navSpace { margin: 0 10px; }
+  .desktop { font-size: .94rem; }
+  .navLink { padding: 10px 9px; }
+  .desktop .expand { padding: 0 8px 0 1px; }
+  .navLink, .expand, .hamburger, .menuItem { background: transparent; }
+  .group:hover, .group[data-active], .menuItem:hover { color: var(--color-primary); }
+  .actions > * + * { margin-left: 6px; }
+  .languageButton span { max-width: 14vw; margin: 0 6px; }
+  .dropdown, .languageMenu { max-width: calc(100vw - 24px); width: 15rem; }
+  .languageMenu { width: 11rem; }
+  .popup, .mobile {
+    max-height: calc(100vh - 105px);
+    max-height: calc(var(--menu-space, 100vh - 93px) - 12px);
+    word-break: break-word;
+  }
+  .mobile { top: 100%; right: 16px; width: 36rem; max-width: calc(100% - 32px); }
+  .backdrop { top: 62px; right: 0; left: 0; }
 }
 
 @media (max-width: 1119px) {
@@ -384,8 +422,21 @@
   }
 
   .mobile {
+    left: 8px;
+    right: 8px;
     inset-inline: max(8px, env(safe-area-inset-left, 0px)) max(8px, env(safe-area-inset-right, 0px));
     width: auto;
+    max-width: none;
+  }
+}
+
+@supports not (width: 1cqi) {
+  @media (max-width: 1119px) {
+    .row, .scrolled .row { min-height: 64px; }
+  }
+  @media (max-width: 500px) {
+    .brand { font-size: .9rem; }
+    .languageButton span { display: none; }
   }
 }
 

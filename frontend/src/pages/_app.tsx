@@ -48,10 +48,12 @@ function AppContent({ Component, pageProps }: AppProps) {
   // 注册图片缓存 Service Worker（客户端；懒加载于页面完全加载后，避免与首屏资源竞争）
   useEffect(() => {
     if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return
-    const register = () => {
-      navigator.serviceWorker.register('/sw.js').catch(() => {
-        // 注册失败（隐私模式/浏览器禁用等）静默降级，不影响页面
-      })
+    const register = async () => {
+      try {
+        await navigator.serviceWorker.register('/sw.js')
+      } catch {
+        // 受限 WebView 可能在读取 serviceWorker 属性时就抛错。
+      }
     }
     if (document.readyState === 'complete') {
       register()
@@ -96,7 +98,7 @@ function AppContent({ Component, pageProps }: AppProps) {
 
 export default function App(props: AppProps) {
   return (
-    <LocaleProvider initialLocale={props.pageProps.initialLocale}>
+    <LocaleProvider initialLocale={props.pageProps.initialLocale} initialLanguages={props.pageProps.initialLanguages}>
       <SettingsProvider
         initialSettings={props.pageProps.initialSettings ?? props.pageProps.settings}
         completeSnapshot={Boolean(props.pageProps.initialSettings)}

@@ -6,8 +6,10 @@ import { HoverFX } from '@/components/motion'
 import { grabMotionSettings } from '@/styles/motion-presets'
 import { newsApi } from '@/utils/api'
 import type { News } from '@/types'
+import { useHydrated } from '@/hooks/useHydrated'
 
 interface NewsIndexProps {
+  initialItems?: News[]
   component: {
     props: any
   }
@@ -17,7 +19,8 @@ interface NewsIndexProps {
  * 新闻列表（行式）：主/副标题（可对齐）+ 搜索 + 分页。
  * 数据：读取当前语言已发布新闻，按「置顶 → 日期」排序；可屏蔽前 N 条。
  */
-export const NewsIndexPreview: React.FC<NewsIndexProps> = ({ component }) => {
+export const NewsIndexPreview: React.FC<NewsIndexProps> = ({ component, initialItems }) => {
+  const interactive = useHydrated()
   const { locale, localize } = useLocale()
   const { t } = useTranslation('common')
   const {
@@ -33,7 +36,7 @@ export const NewsIndexPreview: React.FC<NewsIndexProps> = ({ component }) => {
   // 统一「动画效果 → 悬浮特效」（所有组件共有）
   const { hover, hoverDuration } = grabMotionSettings(component.props)
 
-  const [items, setItems] = useState<News[]>([])
+  const [items, setItems] = useState<News[]>(initialItems ?? [])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
   const [keyword, setKeyword] = useState('')
@@ -53,7 +56,8 @@ export const NewsIndexPreview: React.FC<NewsIndexProps> = ({ component }) => {
   // 拉取当前语言已发布的新闻（排序：置顶 → 日期；屏蔽前 N 条；分页）
   useEffect(() => {
     let cancelled = false
-    setLoading(true)
+    const firstPage = page === 1 && !debounced ? initialItems : undefined
+    setLoading(!firstPage)
     newsApi
       .index({ page, limit: pageSize, search: debounced || undefined, skip: skipFirst, lang: locale })
       .then((res: any) => {
@@ -62,7 +66,7 @@ export const NewsIndexPreview: React.FC<NewsIndexProps> = ({ component }) => {
         setTotal(res?.meta?.total || 0)
       })
       .catch(() => {
-        if (!cancelled) setItems([])
+        if (!cancelled) setItems(firstPage ?? [])
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -70,7 +74,7 @@ export const NewsIndexPreview: React.FC<NewsIndexProps> = ({ component }) => {
     return () => {
       cancelled = true
     }
-  }, [page, debounced, pageSize, skipFirst, locale])
+  }, [page, debounced, pageSize, skipFirst, locale, initialItems])
 
   const totalPages = Math.max(Math.ceil(total / Math.max(pageSize, 1)) || 1, 1)
 
@@ -104,7 +108,7 @@ export const NewsIndexPreview: React.FC<NewsIndexProps> = ({ component }) => {
         )}
 
         <div className="news-index px-4 sm:px-6">
-          <div className="mb-4">
+          {interactive && <div className="mb-4">
             <input
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
@@ -112,7 +116,7 @@ export const NewsIndexPreview: React.FC<NewsIndexProps> = ({ component }) => {
               aria-label={t('news.indexSearch')}
               className="w-full max-w-sm px-4 py-2.5 border border-theme-border rounded-lg bg-color-surface text-text-primary focus:outline-none focus:ring-1 focus:ring-theme-primary placeholder:text-text-muted"
             />
-          </div>
+          </div>}
 
           {loading ? (
             <div className="text-center py-10 text-text-secondary">{t('news.loading')}</div>

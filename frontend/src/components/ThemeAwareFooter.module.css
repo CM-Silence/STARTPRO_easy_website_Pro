@@ -178,3 +178,16 @@
   max-height: min(320px, calc(50vh - 36px));
   object-fit: contain;
 }
+
+@supports not (width: 1cqi) {
+  .footer { padding: 32px 16px; word-break: break-word; }
+  .inner { padding: 0; margin: 0 auto; grid-gap: 24px; }
+  .sections { grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); grid-gap: 20px; }
+  .section { grid-row: auto; grid-gap: .75rem; }
+  .contact svg, .social { margin-right: 8px; }
+  .social { margin-bottom: 8px; }
+  .preview { width: 300px; max-width: calc(100vw - 24px); }
+  @media (max-width: 30rem) {
+    .sections { grid-template-columns: minmax(0, 1fr); }
+  }
+}

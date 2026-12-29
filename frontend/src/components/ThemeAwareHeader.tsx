@@ -5,6 +5,8 @@ import { ChevronDown, Menu, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { navigationApi } from '@/utils/api'
 import { readCacheKey } from '@/utils/dataCache'
+import { observeSize } from '@/utils/browser'
+import { useHydrated } from '@/hooks/useHydrated'
 import { useSettings } from '@/contexts/SettingsContext'
 import { useLocale } from '@/i18n/LocaleProvider'
 import { documentLanguage } from '@/i18n/language'
@@ -32,6 +34,7 @@ export default function ThemeAwareHeader({
 }: ThemeAwareHeaderProps) {
   const { t } = useTranslation('common')
   const { locale, localize } = useLocale()
+  const interactive = useHydrated()
   const { settings } = useSettings()
   const router = useRouter()
   const [isOpen, setIsOpen] = useState(false)
@@ -65,7 +68,7 @@ export default function ThemeAwareHeader({
 
   // 只观察可用宽度与整行菜单的自然宽度。译文、图标和字体加载也会触发重测。
   useClientLayoutEffect(() => {
-    if (!hasNavigation) {
+    if (!interactive || !hasNavigation) {
       closeMenu()
       setCompact(false)
       return
@@ -73,7 +76,7 @@ export default function ThemeAwareHeader({
     const slot = navSpace.current!
     const nav = desktopMenu.current!
     const button = menuButton.current!
-    let folded = false
+    let folded = compact
     const measure = () => {
       // 折叠后按钮占用的空间也可用于展开，避免在临界宽度来回切换。
       const controls = button.parentElement!
@@ -86,12 +89,8 @@ export default function ThemeAwareHeader({
       closeMenu()
       setCompact(next)
     }
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(slot)
-    observer.observe(nav)
-    return () => observer.disconnect()
-  }, [closeMenu, hasNavigation])
+    return observeSize([slot, nav], measure)
+  }, [closeMenu, hasNavigation, navigation, loaded, interactive, compact])
 
   // Layout 已提供导航时，直接使用其 SSR / 缓存数据，避免再请求一份不同步的菜单。
   useEffect(() => {
@@ -156,7 +155,7 @@ export default function ThemeAwareHeader({
           {currentSiteName && <span title={currentSiteName}>{currentSiteName}</span>}
         </Link>
 
-        <div ref={navSpace} className={styles.navSpace}>
+        {interactive && <div ref={navSpace} className={styles.navSpace} data-expanded={!isOpen && !!dropdown || undefined}>
           <nav ref={desktopMenu} className={styles.desktop} aria-hidden={!hasNavigation || undefined}>
             {currentNavigation.map(item => {
               const hasChildren = Boolean(item.children?.length)
@@ -170,7 +169,12 @@ export default function ThemeAwareHeader({
                     if (e.pointerType === 'mouse') setDropdown(hasChildren ? { label: item.label, hover: true } : null)
                   }}
                   onPointerLeave={e => {
-                    if (e.pointerType === 'mouse' && !e.currentTarget.querySelector(':focus-visible')) setDropdown(null)
+                    if (e.pointerType !== 'mouse') return
+                    // 旧内核遇到不认识的伪类会抛异常。保留键盘焦点所在的菜单。
+                    const focused = window.CSS?.supports?.('selector(:focus-visible)')
+                      ? e.currentTarget.querySelector(':focus-visible')
+                      : e.currentTarget.contains(document.activeElement)
+                    if (!focused) setDropdown(null)
                   }}
                   onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setDropdown(null) }}
                 >
@@ -202,11 +206,30 @@ export default function ThemeAwareHeader({
               )
             })}
           </nav>
-        </div>
+        </div>}
 
         <div className={styles.actions}>
           <SiteLanguageMenu onOpen={closeMenu} />
-          {hasNavigation && (
+          {hasNavigation && !interactive && (
+            <details className={styles.basic}>
+              <summary aria-label={t('nav.toggleMenu')}><Menu size={24} aria-hidden /></summary>
+              <nav className={styles.mobile}>
+                {currentNavigation.map(item => (
+                  <div key={item.label}>
+                    {isCategory(item)
+                      ? <strong className={styles.menuItem}>{item.label}</strong>
+                      : <a {...linkProps(item)} className={styles.menuItem}>{item.label}</a>}
+                    {item.children?.length ? (
+                      <div className={styles.mobileChildren}>
+                        {item.children.map(child => <a key={child.label} {...linkProps(child)} className={styles.menuItem}>{child.label}</a>)}
+                      </div>
+                    ) : null}
+                  </div>
+                ))}
+              </nav>
+            </details>
+          )}
+          {hasNavigation && interactive && (
             <button
               ref={menuButton}
               type="button"

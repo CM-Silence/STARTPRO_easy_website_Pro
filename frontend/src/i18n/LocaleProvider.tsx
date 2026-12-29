@@ -7,7 +7,7 @@ import { localeToSuffix } from './localizeContent'
 import { languagesApi } from '@/utils/api'
 import { getCachedData, onCacheChanged, registerSource, unregisterSource } from '@/utils/dataCache'
 
-interface EnabledLang {
+export interface EnabledLang {
   id: number
   display_name: string
   suffix: string
@@ -35,9 +35,13 @@ const LocaleContext = createContext<LocaleContextValue>({
 const CACHE_KEY = 'languages'
 const useClientLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
-export function LocaleProvider({ children, initialLocale }: { children: ReactNode; initialLocale?: string }) {
+export function LocaleProvider({ children, initialLocale, initialLanguages }: {
+  children: ReactNode
+  initialLocale?: string
+  initialLanguages?: EnabledLang[]
+}) {
   const router = useRouter()
-  const [allLanguages, setAllLanguages] = useState<EnabledLang[]>([])
+  const [allLanguages, setAllLanguages] = useState<EnabledLang[]>(initialLanguages ?? [])
 
   // 已启用语言：供切换器与从 URL 推导当前语言
   const enabledLanguages = useMemo(() => allLanguages.filter((l) => l.is_enabled === 1), [allLanguages])

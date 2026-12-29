@@ -24,7 +24,7 @@ const NewsMedia: React.FC<{ src?: string | null; icon?: string; sizes: string }>
   return <div className="w-full h-full flex items-center justify-center text-text-muted text-4xl">{icon || '📰'}</div>
 }
 
-export const NewsListPreview: React.FC<{ component: TemplateComponent }> = ({ component }) => {
+export const NewsListPreview: React.FC<{ component: TemplateComponent; initialItems?: News[] }> = ({ component, initialItems }) => {
   const { t } = useTranslation('common')
   const { locale, localize } = useLocale()
   const {
@@ -50,8 +50,8 @@ export const NewsListPreview: React.FC<{ component: TemplateComponent }> = ({ co
   const isEditor = router.pathname.startsWith('/admin')
 
   // 数据驱动：latest 从新闻中心取 N 条；custom 按所选 newsId 取
-  const [items, setItems] = useState<(News | null)[]>([])
-  const [loading, setLoading] = useState(true)
+  const [items, setItems] = useState<(News | null)[]>(initialItems ?? [])
+  const [loading, setLoading] = useState(!initialItems)
   const [refreshTick, setRefreshTick] = useState(0)
 
   // 最新新闻数量：latest 模式按 articles 数量（默认 3）。cacheKey 带上 count 与 pinFirst，
@@ -88,7 +88,7 @@ export const NewsListPreview: React.FC<{ component: TemplateComponent }> = ({ co
   useEffect(() => {
     let cancelled = false
     const run = async () => {
-      setLoading(true)
+      setLoading(!initialItems)
       try {
         if (viewMode === 'custom') {
           const ids = (articles || [])
@@ -121,7 +121,7 @@ export const NewsListPreview: React.FC<{ component: TemplateComponent }> = ({ co
           if (!cancelled) setItems((res?.success ? res.data : []) || [])
         }
       } catch {
-        if (!cancelled) setItems([])
+        if (!cancelled) setItems(initialItems ?? [])
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -130,7 +130,7 @@ export const NewsListPreview: React.FC<{ component: TemplateComponent }> = ({ co
     return () => {
       cancelled = true
     }
-  }, [viewMode, pinFirst, articles, locale, refreshTick, isEditor])
+  }, [viewMode, pinFirst, articles, locale, refreshTick, isEditor, initialItems])
 
   // 实际发布数量可能少于后台配置的栏数。公开页不为未发布的内容预留空列。
   const slots = useMemo(() => isEditor ? items : items.filter(Boolean), [items, isEditor])

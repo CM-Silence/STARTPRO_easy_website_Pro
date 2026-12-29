@@ -1,4 +1,5 @@
 import { getPublicSettings } from '@/lib/publicSettings'
+import { getPublicLanguages, getPublicNavigation, getPublicNews } from '@/lib/publicContent'
 import { componentWidthPercent } from '@/lib/componentWidth'
 import { PageHtml, formatLegacyBody } from '@/components/PageHtml'
 import React, { useState, useEffect } from 'react'
@@ -15,7 +16,7 @@ import { useTranslation } from 'react-i18next'
 import { pagesApi } from '@/utils/api'
 import { formatDateTime } from '@/utils'
 import toast from 'react-hot-toast'
-import type { PageContent } from '@/types'
+import type { NavigationItem, News, PageContent } from '@/types'
 import { isPagePublished } from '@/lib/pagePublication'
 import { visitorHeaders } from '@/lib/visitorHeaders'
 import { ContentImage } from '@/components/PageBuilder/previews/ContentImage'
@@ -28,9 +29,11 @@ interface DynamicPageProps {
   initialPage: PageContent | null
   initialError: string | null
   initialSettings?: any
+  initialNavigation?: NavigationItem[]
+  initialNews?: Record<number, News[]>
 }
 
-export default function DynamicPage({ initialPage, initialError, initialSettings }: DynamicPageProps) {
+export default function DynamicPage({ initialPage, initialError, initialSettings, initialNavigation, initialNews }: DynamicPageProps) {
   const { settings } = useSettings() || {}
   const { t } = useTranslation('common')
   const router = useRouter()
@@ -132,15 +135,16 @@ export default function DynamicPage({ initialPage, initialError, initialSettings
         )
       }
 
-      const widthStyle = { width: `${componentWidthPercent(component.props)}%`, marginInline: 'auto' }
+      const widthStyle = { width: `${componentWidthPercent(component.props)}%`, marginLeft: 'auto', marginRight: 'auto' }
       const motionCfg = grabMotionSettings(component.props)
+      const preview = <PreviewComponent component={component} initialItems={initialNews?.[index]} />
 
       // 关闭「滚动显现」：区块完全静止显示，预览内部的进场动画一并禁用
       if (!motionCfg.reveal) {
         return (
           <div key={component.id || index} className="page-component mb-6" style={widthStyle}>
             <MotionConfig reducedMotion="always">
-              <PreviewComponent component={component} />
+              {preview}
             </MotionConfig>
           </div>
         )
@@ -154,7 +158,7 @@ export default function DynamicPage({ initialPage, initialError, initialSettings
           className="page-component mb-6"
           style={widthStyle}
         >
-          <PreviewComponent component={component} />
+          {preview}
         </Reveal>
       )
     })
@@ -188,12 +192,12 @@ export default function DynamicPage({ initialPage, initialError, initialSettings
             <p className="text-theme-textSecondary mb-6">
               {error || t('page.notFoundDesc')}
             </p>
-            <button
-              onClick={() => router.push('/')}
+            <a
+              href={suffix ? `/${suffix}` : '/'}
               className="inline-flex items-center px-6 py-3 bg-semantic-cta-primary text-semantic-cta-text rounded-lg hover:shadow-md transition-shadow"
             >
               {t('page.backHome')}
-            </button>
+            </a>
           </div>
         </div>
       </Layout>
@@ -206,7 +210,7 @@ export default function DynamicPage({ initialPage, initialError, initialSettings
   const pageDescription = page.meta_description || page.excerpt || settings?.site_description || ''
 
   return (
-    <Layout settings={initialSettings} fullWidthContent={isVisualPage}>
+    <Layout settings={initialSettings} initialNavigation={initialNavigation} fullWidthContent={isVisualPage}>
       <Head>
         <title key="meta:title">{pageTitle}</title>
         <meta key="meta:description" name="description" content={pageDescription} />
@@ -281,9 +285,12 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
   const url = `${apiBase}/api/pages/slug/${encodeURIComponent(slug)}?lang=${locale}`
 
   try {
-    const [response, initialSettings] = await Promise.all([
+    const direct = !context.req.headers['x-nextjs-data']
+    const [response, initialSettings, initialNavigation, initialLanguages] = await Promise.all([
       fetch(url, { headers: visitorHeaders(context.req) }),
-      getPublicSettings(locale)
+      getPublicSettings(locale),
+      direct ? getPublicNavigation(locale) : [],
+      direct ? getPublicLanguages() : []
     ])
     if (response.status === 404) return { notFound: true }
     const data = await response.json()
@@ -324,6 +331,9 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
         initialLocale: locale,
         initialPage: pageData,
         initialError: null,
+        initialNavigation,
+        initialLanguages,
+        initialNews: direct ? await getPublicNews(pageData.template_data?.components, locale) : {},
         initialSettings
       }
     }

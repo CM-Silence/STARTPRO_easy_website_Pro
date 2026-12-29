@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, type RefObject } from 'react'
 import { getLenis } from '@/utils/lenis'
+import { matchesMaxWidth, onWidthChange } from '@/utils/browser'
 
-export const MOBILE_MENU_QUERY = '(max-width: 1119px)'
+export const MOBILE_MENU_WIDTH = 1119
 export const useClientLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
 // 移动菜单由浏览器原生滚动。暂停页面惯性，关闭时只恢复本次打开前的状态。
@@ -15,9 +16,8 @@ export function useMenuScroll(
     const element = panel.current
     if (!open || !element) return
 
-    const mobile = window.matchMedia(MOBILE_MENU_QUERY)
-    mobile.addEventListener('change', close)
-    const lock = kind === 'navigation' || (kind === 'language' && mobile.matches)
+    const unsubscribe = onWidthChange(MOBILE_MENU_WIDTH, close)
+    const lock = kind === 'navigation' || (kind === 'language' && matchesMaxWidth(MOBILE_MENU_WIDTH))
 
     const root = document.documentElement
     const overflow = root.style.overflowY
@@ -44,7 +44,9 @@ export function useMenuScroll(
         const start = (viewport?.offsetLeft ?? 0) - anchor.left
         const end = start + (viewport?.width ?? root.clientWidth) - width
         const target = kind === 'language' ? anchor.width - width : 0
-        wrapper.style.left = `clamp(${start}px + var(--edge-left, 12px), ${target}px, ${end}px - var(--edge-right, 12px))`
+        wrapper.style.left = window.CSS?.supports?.('left', 'clamp(0px, 1px, 2px)')
+          ? `clamp(${start}px + var(--edge-left, 12px), ${target}px, ${end}px - var(--edge-right, 12px))`
+          : `${Math.max(start + 12, Math.min(target, end - 12))}px`
       }
       element.style.setProperty('--menu-space', `${Math.floor(bottom - top)}px`)
     }
@@ -53,7 +55,7 @@ export function useMenuScroll(
     viewport?.addEventListener('resize', measure)
     viewport?.addEventListener('scroll', measure)
     return () => {
-      mobile.removeEventListener('change', close)
+      unsubscribe()
       window.removeEventListener('resize', measure)
       viewport?.removeEventListener('resize', measure)
       viewport?.removeEventListener('scroll', measure)

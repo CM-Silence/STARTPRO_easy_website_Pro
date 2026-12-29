@@ -6,7 +6,9 @@ import { useLocale } from '@/i18n/LocaleProvider'
 import { documentLanguage } from '@/i18n/language'
 import { coveredNavigate } from '@/lib/transitionNavigation'
 import { readCacheKey } from '@/utils/dataCache'
-import { MOBILE_MENU_QUERY, useMenuScroll } from './useMenuScroll'
+import { matchesMaxWidth } from '@/utils/browser'
+import { useHydrated } from '@/hooks/useHydrated'
+import { MOBILE_MENU_WIDTH, useMenuScroll } from './useMenuScroll'
 import styles from './ThemeAwareHeader.module.css'
 
 type Language = ReturnType<typeof useLocale>['languages'][number]
@@ -16,6 +18,7 @@ export default function SiteLanguageMenu({ onOpen }: { onOpen?: () => void }) {
   const { t } = useTranslation('common')
   const router = useRouter()
   const { locale, suffix, languages } = useLocale()
+  const interactive = useHydrated()
   const container = useRef<HTMLDivElement>(null)
   const panel = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -30,11 +33,12 @@ export default function SiteLanguageMenu({ onOpen }: { onOpen?: () => void }) {
 
   useEffect(() => {
     if (!open) return
-    const dismiss = (event: PointerEvent) => {
+    const dismiss = (event: Event) => {
       if (!container.current?.contains(event.target as Node)) setOpen(null)
     }
-    document.addEventListener('pointerdown', dismiss)
-    return () => document.removeEventListener('pointerdown', dismiss)
+    const event = window.PointerEvent ? 'pointerdown' : 'mousedown'
+    document.addEventListener(event, dismiss)
+    return () => document.removeEventListener(event, dismiss)
   }, [open])
 
   const choices = languages.length ? languages : cached
@@ -43,16 +47,36 @@ export default function SiteLanguageMenu({ onOpen }: { onOpen?: () => void }) {
   if (choices.length < 2) return null
 
   const currentName = choices.find(l => l.code === locale)?.display_name || locale
-  const switchLocale = (target: Language) => {
-    setOpen(null)
-    if (target.code === locale) return
+  const languageHref = (target: Language) => {
     const { asPath } = router
     const path = asPath.split(/[?#]/)[0]
     const prefix = suffix ? `/${suffix}` : ''
     const inner = prefix && (path === prefix || path.startsWith(`${prefix}/`)) ? path.slice(prefix.length) : path
     const next = target.suffix ? `/${target.suffix}${inner}` : inner
-    const to = (next || '/') + asPath.slice(path.length)
+    return (next || '/') + asPath.slice(path.length)
+  }
+  const switchLocale = (target: Language) => {
+    setOpen(null)
+    if (target.code === locale) return
+    const to = languageHref(target)
     if (!coveredNavigate(to)) router.push(to)
+  }
+
+  if (!interactive) {
+    return (
+      <details className={`${styles.language} ${styles.basic}`}>
+        <summary aria-label={t('language.switchLabel')}><Globe size={18} aria-hidden /></summary>
+        <div className={styles.languageMenu}>
+          <div className={styles.popup}>
+            {choices.map(l => (
+              <a key={l.code} className={styles.menuItem} href={languageHref(l)} lang={documentLanguage(l.code)}>
+                {l.display_name}
+              </a>
+            ))}
+          </div>
+        </div>
+      </details>
+    )
   }
 
   return (
@@ -60,7 +84,7 @@ export default function SiteLanguageMenu({ onOpen }: { onOpen?: () => void }) {
       ref={container}
       className={styles.language}
       onPointerEnter={e => {
-        if (e.pointerType !== 'mouse' || window.matchMedia(MOBILE_MENU_QUERY).matches) return
+        if (e.pointerType !== 'mouse' || matchesMaxWidth(MOBILE_MENU_WIDTH)) return
         onOpen?.()
         setOpen(prev => prev || 'hover')
       }}

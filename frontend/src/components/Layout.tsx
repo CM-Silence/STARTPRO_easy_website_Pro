@@ -26,6 +26,7 @@ interface LayoutProps {
   noindex?: boolean
   className?: string
   headerProps?: any
+  initialNavigation?: NavigationItem[]
   footerProps?: any
   settings?: Settings
   disableDefaultMeta?: boolean
@@ -42,6 +43,7 @@ export default function Layout({
   noindex = false,
   className = '',
   headerProps = {},
+  initialNavigation,
   footerProps = {},
   disableDefaultMeta = false,
   settings: settingsProp
@@ -78,8 +80,9 @@ export default function Layout({
 
   const navigationItems = useMemo<NavItem[]>(() => {
     // 路由切换会复用 Layout。等待新语言的菜单时，不能给旧菜单套用新语言前缀。
-    if (navigation?.locale !== locale) return []
-    return navigation.items.map(item => ({
+    const items = navigation?.locale === locale ? navigation.items : initialNavigation
+    if (!items) return []
+    return items.map(item => ({
       label: item.name,
       href: item.url,
       external: item.target === '_blank',
@@ -89,7 +92,7 @@ export default function Layout({
         external: child.target === '_blank'
       }))
     }))
-  }, [locale, navigation])
+  }, [locale, navigation, initialNavigation])
 
   const themeSettings = contextSettings || settings
   const activeTheme = getSettingsTheme(themeSettings)
