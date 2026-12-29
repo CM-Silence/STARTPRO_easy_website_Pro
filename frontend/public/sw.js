@@ -44,7 +44,7 @@ const staleWhileRevalidate = async (event, request) => {
     cache = await caches.open(CACHE_NAME)
     cached = await cache.match(request)
     hasCached = !!cached
-  } catch {
+  } catch (error) {
     // 缓存读取异常时忽略，直接走网络
   }
 
@@ -59,7 +59,7 @@ const staleWhileRevalidate = async (event, request) => {
         } else if (cache && response && hasCached && (status === 404 || status >= 400)) {
           await cache.delete(request)
         }
-      } catch {
+      } catch (error) {
         // 缓存写失败（配额/配额类型等）不影响把网络响应返回给页面
       }
       return response

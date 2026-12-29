@@ -2,12 +2,21 @@
   "name": "frontend",
   "version": "0.1.0",
   "private": true,
+  "browserslist": [
+    "Chrome >= 64",
+    "Edge >= 79",
+    "Firefox >= 68",
+    "Safari >= 12",
+    "iOS >= 12"
+  ],
   "scripts": {
     "dev": "next dev -H 0.0.0.0 -p 3001",
     "build": "next build",
     "start": "next start -p 3001",
     "lint": "next lint",
-    "test:themes": "node --test tests/themes.test.cjs"
+    "test:themes": "node --test tests/themes.test.cjs",
+    "test:browser-bundle": "node --test tests/browser-bundle.test.cjs",
+    "test:browser": "node --test --test-concurrency=1 tests/compatibility.browser.cjs tests/responsive.browser.cjs"
   },
   "dependencies": {
     "all": "^0.0.0",
@@ -47,8 +56,10 @@
     "@types/node": "20.19.11",
     "@types/react": "18.3.24",
     "@types/react-dom": "^18",
+    "acorn": "^8.17.0",
     "eslint": "^8",
     "eslint-config-next": "15.5.29",
+    "playwright-core": "^1.66.0",
     "raw-loader": "^4.0.2",
     "style-loader": "^3.3.3",
     "typescript": "5.9.2"
