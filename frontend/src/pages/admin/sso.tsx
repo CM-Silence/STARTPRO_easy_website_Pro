@@ -11,12 +11,14 @@ const SSO_ERROR_MESSAGES: Record<string, string> = {
   state_mismatch: '登录状态校验失败，请重新发起登录',
   token_exchange_failed: '单点登录凭证交换失败，请稍后重试',
   method_disabled: '该登录方式已被停用，请使用其他方式登录',
+  identity_conflict: '账号已有其他身份绑定或旧身份尚未完成迁移，请联系管理员核对登录方式和身份映射。',
+  email_unverified: '首次创建账号需要已验证的邮箱，请在 Keycloak 中完成邮箱验证后重试。',
   not_registered: '该账号尚未登记，请联系管理员开通'
 }
 
 export default function AdminSsoCallback() {
   const router = useRouter()
-  const [message, setMessage] = useState('正在完成登录...')
+  const [message, setMessage] = useState('')
   const exchangedRef = useRef(false) // 防止 React StrictMode 下 effect 双执行重复消费一次性 code
 
   useEffect(() => {
@@ -27,8 +29,7 @@ export default function AdminSsoCallback() {
 
     if (error) {
       setMessage(SSO_ERROR_MESSAGES[error] || '单点登录失败，请重试')
-      const timer = setTimeout(() => router.replace('/admin/login'), 1500)
-      return () => clearTimeout(timer)
+      return
     }
 
     if (code && !exchangedRef.current) {
@@ -46,8 +47,6 @@ export default function AdminSsoCallback() {
           router.replace('/admin/dashboard')
         } catch {
           setMessage('登录会话已失效，请重新发起登录')
-          const timer = setTimeout(() => router.replace('/admin/login'), 1500)
-          return () => clearTimeout(timer)
         }
       }
 
@@ -73,8 +72,17 @@ export default function AdminSsoCallback() {
           transition={{ duration: 0.5 }}
           className="relative z-10 bg-semantic-panel rounded-2xl border border-semantic-panelBorder shadow-xl p-10 max-w-md w-full text-center"
         >
-          <div className="mx-auto mb-6 h-12 w-12 rounded-full border-4 border-theme-divider border-t-theme-accent animate-spin"></div>
-          <p className="text-theme-text font-medium">{message}</p>
+          {message ? (
+            <>
+              <p role="alert" className="text-theme-text font-medium">{message}</p>
+              <a className="btn-primary mt-6 inline-flex px-5 py-2 rounded-lg" href="/admin/login">返回登录</a>
+            </>
+          ) : (
+            <>
+              <div className="mx-auto mb-6 h-12 w-12 rounded-full border-4 border-theme-divider border-t-theme-accent animate-spin" />
+              <p className="text-theme-text font-medium">正在完成登录…</p>
+            </>
+          )}
         </motion.div>
       </div>
     </>

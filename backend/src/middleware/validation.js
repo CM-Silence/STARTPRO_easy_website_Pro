@@ -30,7 +30,8 @@ const validate = (schema, property = 'body') => {
 const userSchemas = {
   login: Joi.object({
     username: Joi.string().pattern(/^[a-zA-Z0-9_@.-]+$/).min(3).max(50).required(),
-    password: Joi.string().min(6).max(100).required()
+    password: Joi.string().min(6).max(100).required(),
+    linkCode: Joi.string().pattern(/^[A-Za-z0-9_-]{43}$/).optional()
   }),
 
   updateProfile: Joi.object({

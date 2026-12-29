@@ -340,7 +340,7 @@ export default function AdminUsersPage() {
                 <div>
                   <label className="block text-sm font-medium text-theme-text mb-1">邮箱</label>
                   <input className={inputCls} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="name@example.com" />
-                  <p className="mt-1 text-xs text-theme-textMuted">Keycloak 登录按邮箱认领账号，修改邮箱会影响其 SSO 登录归属。</p>
+                  <p className="mt-1 text-xs text-theme-textMuted">邮箱用于首次认领本地账号。修改邮箱不会更换已绑定的 Keycloak 身份。</p>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-theme-text mb-1">角色</label>
@@ -350,7 +350,7 @@ export default function AdminUsersPage() {
                     <option value="viewer">访客</option>
                   </select>
                   {editing.auth_provider === 'keycloak' && (
-                    <p className="mt-1 text-xs text-theme-warning">该账号来自 Keycloak：若对应登录方法开启了「自动创建账号」，下次 SSO 登录会把角色重置为该方法的角色。</p>
+                    <p className="mt-1 text-xs text-theme-textMuted">该账号已关联 Keycloak。再次登录会保留这里设置的角色。</p>
                   )}
                 </div>
               </>

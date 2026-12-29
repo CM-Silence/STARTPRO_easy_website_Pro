@@ -161,8 +161,15 @@ class ApiClient {
 export const api = new ApiClient()
 
 // API方法
+export interface PendingSsoLink {
+  code: string
+  methodName: string
+  preferredUsername: string
+  email: string
+}
+
 export const authApi = {
-  login: (credentials: { username: string; password: string }) =>
+  login: (credentials: { username: string; password: string; linkCode?: string }) =>
     api.post('/auth/login', credentials),
 
   logout: () => api.post('/auth/logout'),
@@ -177,6 +184,7 @@ export const authApi = {
 
   // 登录方法（登录页用，公开：仅返回已启用且配置完整的方法）
   getMethods: () => api.get('/auth/keycloak/methods'),
+  pendingLink: () => api.get<PendingSsoLink | null>('/auth/keycloak/pending-link'),
 
   // Keycloak SSO：一次性 code 换取本地会话
   ssoExchange: (code: string) => api.post('/auth/sso-exchange', { code }),

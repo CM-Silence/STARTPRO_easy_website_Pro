@@ -5,6 +5,7 @@ const express = require('express')
 const router = express.Router()
 const db = require('../config/database')
 const kc = require('../utils/keycloakClient')
+const linking = require('../utils/keycloakLink')
 const authMethods = require('../utils/authMethods')
 
 // 项目未使用 cookie-parser，与 auth.js 一致地手工解析
@@ -53,6 +54,11 @@ router.get('/methods', async (req, res) => {
     console.error('获取登录方法失败:', error)
     res.status(500).json({ success: false, message: '获取登录方法失败' })
   }
+})
+
+router.get('/pending-link', (req, res) => {
+  res.set('Cache-Control', 'no-store')
+  res.json({ success: true, data: linking.details(parseCookies(req)) })
 })
 
 // 发起登录：302 到对应方法的 Keycloak 授权页
@@ -133,15 +139,13 @@ router.get('/:method/callback', async (req, res) => {
     })
 
     const claims = tokenSet.claims()
-    const resolved = await kc.resolveSsoUser({
-      claims,
-      methodKey,
-      autoCreate: methodConfig.autoCreate,
-      autoCreateRole: methodConfig.autoCreateRole,
-      req
-    })
+    const resolved = await kc.resolveSsoUser({ claims, method: methodConfig, req })
 
-    // 未开启自动建户且账号未登记
+    if (resolved?.pendingLink) {
+      linking.start(res, resolved.pendingLink)
+      return loginRedirect(res, 'link')
+    }
+    if (resolved?.error) return ssoRedirect(res, { error: resolved.error })
     if (!resolved) {
       return ssoRedirect(res, { error: 'not_registered' })
     }

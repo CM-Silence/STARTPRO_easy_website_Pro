@@ -332,7 +332,7 @@ export default function AdminAuthMethodsPage() {
                     <span className="block mt-0.5 text-xs text-theme-textSecondary">
                       {selected.type === 'local'
                         ? '开启后，管理员可在「用户管理」页新建/删除账号并分配角色；关闭后仅能查看与修改姓名等资料。'
-                        : '开启后，该 Keycloak 用户首次登录会自动创建账号；关闭时仅已登记的账号可登录。'}
+                        : '优先匹配已绑定身份或同邮箱的本地账号。开启后，未匹配且邮箱已验证的用户会自动创建账号。'}
                     </span>
                   </span>
                 </div>
@@ -351,7 +351,7 @@ export default function AdminAuthMethodsPage() {
                       ))}
                     </select>
                     <p className="mt-1 text-xs text-theme-textSecondary">
-                      所有通过此方法登录的用户在新建账号时会自动归类到所选角色组；已存在的账号不会被改变角色。
+                      仅新账号使用此角色。认领已有账号会保留原有权限，无需设置 Keycloak 分组。
                     </p>
                   </div>
                 )}

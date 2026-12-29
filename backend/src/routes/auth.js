@@ -16,6 +16,7 @@ const {
   validateSsoExchange
 } = require('../middleware/validation')
 const kc = require('../utils/keycloakClient')
+const linking = require('../utils/keycloakLink')
 
 const REFRESH_COOKIE_NAME = 'refresh-token'
 const REFRESH_TOKEN_DAYS = Number(process.env.REFRESH_TOKEN_EXPIRES_DAYS || 30)
@@ -115,6 +116,12 @@ router.post('/login', validateLogin, async (req, res) => {
       return res.status(401).json({
         success: false,
         message: '用户名或密码错误'
+      })
+    }
+
+    if (req.body.linkCode && !await linking.confirm(parseCookies(req), res, req.body.linkCode, user)) {
+      return res.status(409).json({
+        success: false, message: '本地账号不匹配、绑定已失效或账号已有绑定，请重新发起单点登录'
       })
     }
 

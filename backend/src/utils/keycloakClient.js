@@ -6,6 +6,7 @@ const { Issuer, generators } = require('openid-client')
 const bcrypt = require('bcryptjs')
 const crypto = require('crypto')
 const db = require('../config/database')
+const linking = require('./keycloakLink')
 
 const BREAKER_MS = 5 * 60 * 1000
 
@@ -65,10 +66,11 @@ const isMethodAvailable = (methodKey) => {
   return !entry || Date.now() >= entry.breakerUntil
 }
 
+const claimText = value => typeof value === 'string' ? value.trim() : ''
 const extractClaims = (claims) => ({
   sub: claims.sub,
-  preferredUsername: claims.preferred_username || claims.sub,
-  email: claims.email || null,
+  preferredUsername: claimText(claims.preferred_username) || claims.sub,
+  email: claimText(claims.email) || null,
   givenName: claims.given_name || '',
   familyName: claims.family_name || ''
 })
@@ -89,7 +91,7 @@ const findIdentity = async (connection, issuer, subject) => {
   return rows[0] || null
 }
 
-const resolveSsoUser = async ({ claims, autoCreate, autoCreateRole, req }) => {
+const resolveSsoUser = async ({ claims, method, req }) => {
   // callback() validated the issuer, audience, nonce, and signature before this point.
   const issuer = claims.iss
   const { sub, preferredUsername, email, givenName, familyName } = extractClaims(claims)
@@ -98,15 +100,34 @@ const resolveSsoUser = async ({ claims, autoCreate, autoCreateRole, req }) => {
 
   const existing = await findIdentity(db, issuer, sub)
   if (existing) return { user: existing, created: false, claimed: false }
-  if (!autoCreate || !email || claims.email_verified !== true) return null
-
-  // A colliding email is reserved for its owner. Linking a pre-existing or
-  // ambiguous legacy account requires an explicit administrator mapping.
+  // 已有账号优先于建户开关。用户名和分组都不能证明账号归属。
   const [reserved] = await db.execute(
-    `SELECT u.id FROM users u LEFT JOIN oidc_identities i ON i.user_id = u.id
-     WHERE u.email = ? OR (u.keycloak_id = ? AND i.user_id IS NULL) LIMIT 1`, [email, sub]
+    `SELECT u.id, u.email, u.auth_provider, u.keycloak_id, i.user_id AS mapped
+       FROM users u LEFT JOIN oidc_identities i ON i.user_id = u.id
+      WHERE u.email = ? OR (u.keycloak_id = ? AND i.user_id IS NULL) LIMIT 2`, [email, sub]
   )
-  if (reserved.length) return null
+  if (reserved.length) {
+    const candidate = reserved[0]
+    const legacy = candidate.keycloak_id === sub
+    const local = !candidate.keycloak_id && candidate.auth_provider === 'local' &&
+      email && candidate.email?.toLowerCase() === email.toLowerCase()
+    if (reserved.length === 1 && !candidate.mapped && (legacy || local)) {
+      const result = await linking.claim({
+        userId: candidate.id, email: candidate.email, issuer, subject: sub, legacy,
+        preferredUsername: claimText(claims.preferred_username) || email,
+        verified: claims.email_verified === true,
+        methodKey: method.key, methodName: method.displayName,
+        issuerUrl: method.config.issuer, clientId: method.config.clientId
+      })
+      if (result) return result
+    }
+    // 另一个回调可能刚好在两次查询之间完成认领。只能复用同一签发者下的同一身份。
+    const concurrent = await findIdentity(db, issuer, sub)
+    return concurrent ? { user: concurrent, created: false, claimed: false } : { error: 'identity_conflict' }
+  }
+  const { autoCreate, autoCreateRole } = method
+  if (!autoCreate) return null
+  if (!email || claims.email_verified !== true) return { error: 'email_unverified' }
 
   const role = ['admin', 'editor', 'viewer'].includes(autoCreateRole) ? autoCreateRole : 'viewer'
   const unusablePassword = await bcrypt.hash(crypto.randomBytes(48).toString('hex'), 12)
