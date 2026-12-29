@@ -19,32 +19,47 @@ export function formatLegacyBody(content: string): string {
 // presentation data after hydration. Theme updates must not restart old scripts.
 // Keep the frame bounded, with room for a full legacy page at 200% text size.
 const MAX_FRAME_HEIGHT = 64_000
-const frameBridge = `<script>(() => {
-  const sheets = new Set();
-  const root = document.documentElement;
-  let themeNames = [];
-  let themeClasses = [];
-  addEventListener('message', (event) => {
-    const theme = event.data?.pailinkBlockTheme;
+// srcDoc 内联脚本不会经过 Next 转译。即使没有 ResizeObserver 也要报告初始高度和后续变化。
+const frameBridge = `<script>(function () {
+  var sheets = [];
+  var root = document.documentElement;
+  var themeNames = [];
+  var themeClasses = [];
+  function reportHeight() {
+    parent.postMessage({pailinkBlockHeight: document.body.offsetHeight}, '*');
+  }
+  addEventListener('message', function (event) {
+    var theme = event.data && event.data.pailinkBlockTheme;
     if (event.source !== parent || !theme) return;
-    for (const href of theme.sheets) {
-      if (sheets.has(href)) continue;
-      sheets.add(href);
-      const link = document.createElement('link');
+    theme.sheets.forEach(function (href) {
+      if (sheets.indexOf(href) !== -1) return;
+      sheets.push(href);
+      var link = document.createElement('link');
       link.rel = 'stylesheet';
       link.href = href;
+      link.onload = reportHeight;
       document.head.insertBefore(link, document.head.querySelector('style'));
-    }
-    root.classList.remove(...themeClasses);
+    });
+    themeClasses.forEach(function (name) { root.classList.remove(name); });
     themeClasses = theme.classes;
-    root.classList.add(...themeClasses);
-    for (const name of themeNames) root.style.removeProperty(name);
+    themeClasses.forEach(function (name) { root.classList.add(name); });
+    themeNames.forEach(function (name) { root.style.removeProperty(name); });
     themeNames = Object.keys(theme.variables);
-    for (const name of themeNames) root.style.setProperty(name, theme.variables[name]);
+    themeNames.forEach(function (name) { root.style.setProperty(name, theme.variables[name]); });
     reportHeight();
   });
-  const reportHeight = () => parent.postMessage({pailinkBlockHeight: document.body.offsetHeight}, '*');
-  new ResizeObserver(reportHeight).observe(document.body);
+  if (typeof ResizeObserver === 'function') {
+    new ResizeObserver(reportHeight).observe(document.body);
+  } else {
+    addEventListener('resize', reportHeight);
+    addEventListener('load', reportHeight, true);
+    addEventListener('transitionend', reportHeight, true);
+    if (typeof MutationObserver === 'function') {
+      new MutationObserver(reportHeight).observe(document.body, {
+        subtree: true, attributes: true, childList: true, characterData: true
+      });
+    }
+  }
   reportHeight();
 })();</script>`
 
@@ -80,15 +95,15 @@ function IsolatedPageHtml({ html, className }: { html: string; className: string
       }
     }
     window.addEventListener('message', resize)
-    const observer = new MutationObserver(syncTheme)
+    const observer = typeof MutationObserver === 'function' ? new MutationObserver(syncTheme) : undefined
     for (let node = frame.current?.parentElement; node; node = node.parentElement) {
       if (node === document.documentElement || node.style.getPropertyValue('--color-background')) {
-        observer.observe(node, { attributes: true, attributeFilter: ['style'] })
+        observer?.observe(node, { attributes: true, attributeFilter: ['style'] })
       }
     }
     syncTheme()
     return () => {
-      observer.disconnect()
+      observer?.disconnect()
       window.removeEventListener('message', resize)
     }
   }, [syncTheme])

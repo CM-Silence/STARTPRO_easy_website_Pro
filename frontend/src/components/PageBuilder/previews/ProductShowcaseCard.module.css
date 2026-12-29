@@ -89,6 +89,16 @@
   mix-blend-mode: multiply;
 }
 
+@supports not (width: 1cqi) {
+  .card { --gutter: 1rem; word-break: break-word; }
+  .card > div:not(:empty) { margin-bottom: .75rem; }
+  .card .name { font-size: 1.375rem; }
+  .card .name[data-long] { font-size: 1.2rem; }
+  .centered .card p { margin: 0 auto; }
+  .button { padding: .6rem 1rem; margin: .25rem; }
+  .visual img { max-height: 24rem; }
+}
+
 /* 平板两列的末行只有一款产品时，文案与图片并排，保留与前一行相近的图幅。 */
 @container cards (29rem <= width < 44rem) {
   [data-card-columns]:not([data-card-columns="1"]) > .card:last-child:nth-child(odd) {

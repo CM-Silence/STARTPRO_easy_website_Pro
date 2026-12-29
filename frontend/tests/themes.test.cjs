@@ -141,10 +141,22 @@ test('adapts stored styles without changing scripts, text, links, icons or CSS v
 test('legacy inline headings shrink on narrow screens and leave small or fluid type unchanged', () => {
   const raw = '<p style="font-size: 48px; color:#222">Title</p><span style="font-size:14px">Body</span>'
   const themed = themeHtmlColors(raw)
+  assert.match(themed, /font-size: 1.9375rem;\s*font-size: clamp/)
   assert.match(themed, /font-size: clamp\(1.9375rem, 1rem \+ 5.00cqi, 3rem\)/)
   assert.match(themed, /font-size:14px/)
   assert.equal(themeHtmlColors('<p style="font-size:17px">Text</p>'), '<p style="font-size:1.0625rem">Text</p>')
   assert.equal(themeHtmlColors(themed), themed)
+})
+
+test('legacy SVG dimensions have a numeric fallback without rewriting ordinary SVG or script text', () => {
+  const size = 'clamp(20px, 1.2vw, 32px)'
+  const icon = `<svg width="${size}" height='${size}' style="fill:red"><path d="M0 0"/></svg>`
+  const adapted = themeHtmlColors(icon)
+  assert.equal(adapted, `<svg width="20" height='20' style="width:${size};height:${size};fill:red"><path d="M0 0"/></svg>`)
+  assert.equal(themeHtmlColors(adapted), adapted)
+  assert.equal(themeHtmlColors(`<svg width="${size}"></svg>`), `<svg style="width:${size};" width="20"></svg>`)
+  const untouched = `<script>const s = ` + JSON.stringify(icon) + `</script><svg data-width="${size}" width="22"></svg>`
+  assert.equal(themeHtmlColors(untouched), untouched)
 })
 
 test('language tags follow the requested content without changing URL codes', () => {

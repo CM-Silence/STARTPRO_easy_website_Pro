@@ -24,7 +24,9 @@ function fluidText(css: string) {
     const rem = size / 16
     if (size < 22) return separator + key + `${rem}rem`
     const minimum = Math.min(2, Math.max(1.0625, Math.round(size * 0.65) / 16))
-    return separator + key + `clamp(${minimum}rem, 1rem + ${((rem - 1) * 2.5).toFixed(2)}cqi, ${rem}rem)`
+    // 不支持容器单位的浏览器忽略第二条声明，仍保留标题层次。
+    const fluid = `clamp(${minimum}rem, 1rem + ${((rem - 1) * 2.5).toFixed(2)}cqi, ${rem}rem)`
+    return separator + key + minimum + 'rem;' + key + fluid
   })
 }
 
@@ -62,11 +64,32 @@ function themeDeclarations(css: string) {
   })
 }
 
-/** 仅处理 CSS 声明。保留脚本、SVG、文字、链接和资源地址，调用方仍须执行原有的消毒或隔离。 */
+// 一些旧内容将 CSS clamp() 直接写在 SVG 宽高属性里。属性用最小尺寸，弹性尺寸交给 CSS。
+function svgDimensions(svg: string) {
+  return svg.replace(/^<svg\b(?:[^<>"']|"[^"]*"|'[^']*')*>/i, opening => {
+    const sizes: string[] = []
+    const tag = opening.replace(
+      /\s(width|height)\s*=\s*(["'])(clamp\(\s*(\d+(?:\.\d+)?)px\s*,\s*[\d.]+(?:vw|vh|rem|em|%)\s*,\s*[\d.]+px\s*\))\2|"[^"]*"|'[^']*'/gi,
+      (attr, name, quote, value, min) => {
+        if (!name) return attr
+        sizes.push(name + ':' + value + ';')
+        return ` ${name}=${quote}${min}${quote}`
+      }
+    )
+    if (!sizes.length) return tag
+    const css = sizes.join('')
+    const styled = tag.replace(/(\sstyle\s*=\s*)("[^"]*"|'[^']*')|"[^"]*"|'[^']*'/gi,
+      (attr, prefix, quoted) => prefix ? prefix + quoted[0] + css + quoted.slice(1) : attr)
+    return styled === tag ? tag.replace(/^<svg/i, `<svg style="${css}"`) : styled
+  })
+}
+
+/** 适配旧内容的颜色、字号和图标尺寸，调用方仍须执行原有的消毒或隔离。 */
 export function themeHtmlColors(html: string) {
   return html.replace(
     /<!--[\s\S]*?-->|<(script|svg|style|textarea)\b[^>]*>[\s\S]*?<\/\1\s*>|<[a-z][\w:-]*(?:[^<>"']|"[^"]*"|'[^']*')*>/gi,
     (tag, type?: string) => {
+      if (type?.toLowerCase() === 'svg') return svgDimensions(tag)
       if (type?.toLowerCase() === 'style') {
         return tag.replace(/\{([^{}]*)\}/g, (_, css) => '{' + themeDeclarations(css) + '}')
       }

@@ -190,3 +190,73 @@
   .news-featured .news-card-image-container { position: relative; aspect-ratio: auto; min-height: 16rem; }
   .news-featured .news-card-image { position: absolute; inset: 0; }
 }
+
+/* 无容器查询的浏览器改用 CSS Grid 和视口断点。不要让含 cqi 的变量使整条声明失效。 */
+@supports not (width: 1cqi) {
+  .page-component, .rich-content, .card-deck, .docs-shell {
+    overflow-wrap: break-word;
+    word-break: break-word;
+  }
+  .rich-content img, .rich-content video, .rich-content iframe,
+  .rich-content figure, .rich-content pre, .rich-content table { max-width: 100%; }
+  .rich-content pre, .rich-content table, .doc-html table { display: block; overflow-x: auto; }
+  .rich-content pre, .doc-html pre { word-break: normal; }
+  .section-heading, .link-block__title { font-size: 1.75rem; }
+  .feature-grid-subtitle, .feature-grid-large-subtitle,
+  .faq-list, .timeline-content, .news-index, .image-text-copy,
+  .text-block-preview .text-block-content, .text-block-preview .text-block-title,
+  .feature-card p, .feature-large-card p { margin-left: auto; margin-right: auto; }
+  .card-deck { --card-gap: 1.25rem; }
+  .card-deck [data-card-columns] {
+    --columns: 1;
+    display: grid;
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+    grid-gap: var(--card-gap);
+  }
+  .link-block__inner, .table-block, .cyber-super-card-shell { padding: 1rem; }
+  .link-block__button { padding: .75rem 1rem; margin: .25rem; max-width: calc(100% - .5rem); }
+  .table-block__table th, .table-block__table td { min-width: 8em; padding: .75rem; }
+  .faq-question-number { margin-right: .75rem; }
+  .image-text-horizontal-preview > .flex > div + div { margin-top: 1rem; }
+  .news-index-pagination > div + div { margin-top: .75rem; }
+  .news-index-row > div + div { margin-top: .75rem; }
+  @media (min-width: 42rem) {
+    .card-deck [data-card-columns] { --columns: 2; }
+    .card-deck [data-card-columns="1"] { --columns: 1; }
+  }
+  @media (min-width: 64rem) {
+    .card-deck [data-card-columns="3"], .card-deck [data-card-columns="5"],
+    .card-deck [data-card-columns="6"] { --columns: 3; }
+    .news-featured { display: grid; grid-template-columns: 44% minmax(0, 1fr); }
+    .news-index-row { flex-direction: row; }
+    .news-index-image { width: 10rem; margin-right: 1rem; }
+    .news-index-row > div + div { margin-top: 0; }
+  }
+  @media (min-width: 76rem) {
+    .card-deck [data-card-columns="4"] { --columns: 4; }
+  }
+  @media (max-width: 42rem) {
+    .page-component { min-width: 90%; }
+    .card-deck { --card-gap: 1rem; }
+    .text-block-preview, .contact-form-preview, .call-to-action-preview,
+    .news-list-preview, .card-deck .feature-card, .card-deck .feature-large-card,
+    .card-deck .feature-multi-card, .pricing-card { padding: 1rem; }
+    .section-heading, .link-block__title { font-size: 1.5rem; }
+    .link-block__grid { display: grid; grid-template-columns: minmax(0, 1fr); }
+  }
+}
+
+@supports not (inset: 0) {
+  .layout-container .inset-0, .docs-shell .inset-0 { top: 0; right: 0; bottom: 0; left: 0; }
+  .back-to-top-button { right: 1.25rem; bottom: 1.25rem; }
+  .layout-container [data-background], .docs-shell [data-background] { display: none; }
+}
+@supports not (aspect-ratio: 16 / 9) {
+  .banner-slide-container .aspect-video, .news-card-image-container, .news-index-image {
+    min-height: 10rem;
+  }
+  @media (max-width: 767px) {
+    .banner-slide-container > div > .grid { min-height: 20rem; }
+  }
+  .banner-slide-container video { top: 0; left: 0; }
+}
