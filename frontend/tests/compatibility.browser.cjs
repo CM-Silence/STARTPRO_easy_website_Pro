@@ -33,6 +33,79 @@ test('旧浏览器及脚本加载失败时的官网浏览', { skip: !origin && '
     return page
   }
 
+  await t.test('手机浏览器切换系统和自动深色后，主题、产品图和页脚图标保持原色', async t => {
+    const page = await openPage(t, { isMobile: true, hasTouch: true, reducedMotion: 'reduce', colorScheme: 'light' })
+    const cdp = await page.context().newCDPSession(page)
+    await page.goto('/pages/home')
+    await page.locator(language).waitFor()
+    const product = page.locator('[class*="ProductShowcaseCard_visual"] img').first()
+    const social = page.locator('footer [class*="socialRow"]')
+    const capture = async target => {
+      await target.scrollIntoViewIfNeeded()
+      await target.evaluate(async el => {
+        const images = el.matches('img') ? [el] : Array.from(el.querySelectorAll('img'))
+        await Promise.all(images.map(img => img.decode()))
+        await document.fonts.ready
+      })
+      return target.screenshot({ animations: 'disabled' })
+    }
+    const baseline = [await capture(product), await capture(social)]
+    const theme = await page.locator('html').evaluate(el => getComputedStyle(el).colorScheme)
+    assert.ok(theme.includes('only'))
+    await page.emulateMedia({ colorScheme: 'dark' })
+    for (const enabled of [false, true]) {
+      await cdp.send('Emulation.setAutoDarkModeOverride', { enabled })
+      assert.equal(await page.locator('html').evaluate(el => getComputedStyle(el).colorScheme), theme)
+      assert.ok(baseline[0].equals(await capture(product)), '产品图被浏览器自动改色')
+      assert.ok(baseline[1].equals(await capture(social)), '页脚图标被浏览器自动改色')
+      const issues = await page.evaluate(() => {
+        const blended = Array.from(document.images).filter(img => getComputedStyle(img).mixBlendMode !== 'normal')
+        const repainted = document.querySelectorAll('footer a[aria-label][style*="background-color"]')
+        return [blended.length, repainted.length]
+      })
+      assert.deepEqual(issues, [0, 0])
+    }
+  })
+
+  await t.test('仅确认绑定时提交确认码，过期或身份冲突时可返回登录', async t => {
+    const page = await openPage(t, { isMobile: true, hasTouch: true, viewport: { width: 320, height: 568 } })
+    const code = 't'.repeat(43)
+    const attempts = []
+    // 所有认证请求都由本测试处理，绝不发送到站点。
+    await page.route('**/api/auth/**', route => {
+      const request = route.request()
+      const path = new URL(request.url()).pathname
+      if (path === '/api/auth/keycloak/pending-link') return route.fulfill({ json: {
+        success: true, data: { code, methodName: 'Keycloak', preferredUsername: 'fixture', email: 'x'.repeat(48) + '@example.org' }
+      } })
+      if (path === '/api/auth/keycloak/methods') return route.fulfill({ json: {
+        success: true, data: [{ key: 'local', type: 'local', displayName: '本地登录' }]
+      } })
+      if (path === '/api/auth/login') {
+        attempts.push(request.postDataJSON().linkCode)
+        return route.fulfill({ status: 409, json: { success: false, message: '测试绑定失效' } })
+      }
+      return route.fulfill({ status: 401, json: { success: false } })
+    })
+    await page.goto('/admin/login?sso=link')
+    await page.getByText('绑定已有后台账号').waitFor()
+    assert.equal(await page.locator('bdi').last().evaluate(el => el.getBoundingClientRect().right <= innerWidth), true)
+    const submit = async name => {
+      await page.locator('#username').fill('fixture')
+      await page.locator('#password').fill('test-local-only')
+      await page.getByRole('button', { name, exact: true }).click()
+    }
+    await submit('确认绑定并登录')
+    await page.getByText(/绑定已过期/).waitFor()
+    await page.getByText('返回选择登录方式').click()
+    await submit('登录')
+    await page.getByText('测试绑定失效').first().waitFor()
+    assert.deepEqual(attempts, [code, undefined])
+    await page.goto('/admin/sso?error=identity_conflict')
+    await page.getByRole('alert').filter({ hasText: '身份映射' }).waitFor()
+    await page.getByRole('link', { name: '返回登录' }).waitFor()
+  })
+
   await t.test('缺少观察器和转场接口、拒绝本地存储、仅有旧式媒体查询事件', async t => {
     const page = await openPage(t)
     await page.addInitScript(() => {
