@@ -90,7 +90,7 @@ export const LogoScrollPreview: React.FC<{ component: TemplateComponent }> = ({ 
                               sizes="160px"
                               src={logo.image}
                               alt={logo.alt || `Logo ${index + 1}`}
-                              className="logo-image mix-blend-multiply"
+                              className="logo-image"
                               onLoad={(e) => { e.currentTarget.style.visibility = 'visible' }}
                               onError={(e) => {
                                 console.error('Logo image failed to load:', logo.image)

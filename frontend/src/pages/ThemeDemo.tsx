@@ -72,7 +72,7 @@ export default function ThemeDemo() {
   }
 
   return (
-    <div className="relative isolate min-h-screen [color-scheme:var(--theme-scheme)] bg-theme-background text-theme-text" style={variables}>
+    <div className="relative isolate min-h-screen bg-theme-background text-theme-text" style={variables}>
       <BackgroundRenderer effect={background} />
       <ThemeAwareHeader siteName="主题演示" />
       <main className="relative mx-auto max-w-6xl px-[clamp(12px,4vw,2rem)] pb-16 pt-[clamp(2rem,6vw,6rem)] [overflow-wrap:anywhere]">

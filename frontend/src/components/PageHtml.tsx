@@ -110,7 +110,7 @@ function IsolatedPageHtml({ html, className }: { html: string; className: string
 
   const srcDoc = useMemo(() => `<!doctype html><html lang="${language}" style="${escapeHtml(initialStyle)}"><head>
     <meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="object-src 'none'; form-action 'none'">
-    <base target="_top"><style>html,body{margin:0;min-height:0;background:transparent;color:var(--color-text-primary);color-scheme:var(--theme-scheme)}body{display:flow-root;overflow-wrap:anywhere}</style>
+    <base target="_top"><style>html,body{margin:0;min-height:0;background:transparent;color:var(--color-text-primary);color-scheme:var(--theme-scheme)}body{display:flow-root;overflow-wrap:anywhere}@supports(color-scheme:only light){html,body{color-scheme:only var(--theme-scheme)}img,video,canvas,picture{color-scheme:only light}}</style>
     </head><body><div class="${escapeHtml(className)}">${html}</div>${frameBridge}</body></html>`, [html, className, initialStyle, language])
   return <iframe ref={frame} title="自定义页面内容" sandbox="allow-scripts allow-popups allow-top-navigation-by-user-activation"
     referrerPolicy="no-referrer" srcDoc={srcDoc} onLoad={syncTheme} style={{ display: 'block', width: '100%', border: 0, height }} />

@@ -86,7 +86,6 @@
   max-height: 30rem;
   aspect-ratio: 6 / 5;
   object-fit: contain;
-  mix-blend-mode: multiply;
 }
 
 @supports not (width: 1cqi) {

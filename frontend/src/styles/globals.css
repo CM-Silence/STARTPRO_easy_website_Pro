@@ -41,6 +41,12 @@
   accent-color: var(--color-primary);
 }
 
+/* 主题已经处理明暗，避免移动端自动深色再对页面和透明图片进行一次改色。 */
+@supports (color-scheme: only light) {
+  :root, :where([style*="--theme-scheme:"]) { color-scheme: only var(--theme-scheme); }
+  img, video, canvas, picture { color-scheme: only light; }
+}
+
 /* 切换时同一帧更新前景与背景，避免二者各自动画到中间灰。 */
 html[data-changing-theme] *, html[data-changing-theme] *::before, html[data-changing-theme] *::after {
   transition-duration: 0s !important;

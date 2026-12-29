@@ -491,6 +491,8 @@ export function applyTheme(theme: ColorTheme, overrides?: ThemeOverrides) {
     root.classList.add(className)
   }
   for (const [key, value] of changed) root.style.setProperty(key, value)
+  const scheme = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]')
+  if (scheme) scheme.content = variables['--theme-scheme'] === 'dark' ? 'dark' : 'only light'
   window.dispatchEvent(new CustomEvent('themeChanged', { detail: { themeId: theme.id } }))
 }
 

@@ -69,7 +69,7 @@ export const LogoWallPreview: React.FC<{ component: TemplateComponent }> = ({ co
                   sizes="auto, (min-width: 1024px) 16vw, (min-width: 768px) 32vw, 44vw"
                   src={logo.image}
                   alt={logo.alt || `Logo ${index + 1}`}
-                  className="w-full h-full object-contain mix-blend-multiply motion-safe:transition-transform duration-300 motion-safe:hover:scale-105"
+                  className="w-full h-full object-contain motion-safe:transition-transform duration-300 motion-safe:hover:scale-105"
                   onError={e => { e.currentTarget.style.display = 'none' }}
                 />
               ) : (
