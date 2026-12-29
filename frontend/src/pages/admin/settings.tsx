@@ -916,7 +916,7 @@ export default function AdminSettingsPage() {
                             onChange={event => handleSocialColorChange(index, event.target.value)}
                             className="h-10 w-16 rounded border border-theme-divider bg-transparent cursor-pointer"
                           />
-                          <ThemeAwareInput type="text" placeholder="默认跟随主题" {...register(`footer_social_links.${index}.color` as const)} className="flex-1" />
+                          <ThemeAwareInput type="text" placeholder="留空保留素材原色" {...register(`footer_social_links.${index}.color` as const)} className="flex-1" />
                           <button type="button" onClick={() => handleSocialColorChange(index, '')} className="px-3 py-2 text-xs rounded-lg border border-theme-divider text-theme-textSecondary hover:text-theme-text transition-colors">
                             清除颜色
                           </button>

@@ -127,6 +127,11 @@
   color: var(--color-primary);
 }
 
+/* 外部素材可能是透明底黑色线稿，使用与站点标志相同的画板。 */
+.social:has(> img) {
+  background: var(--color-logo-surface);
+}
+
 .social > span:not(.svgIcon, .maskIcon) {
   font-size: min(.875rem, 16px);
   line-height: 1;
@@ -150,7 +155,6 @@
 }
 
 .maskIcon {
-  background: currentColor;
   -webkit-mask: center / contain no-repeat;
   mask: center / contain no-repeat;
 }

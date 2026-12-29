@@ -39,7 +39,7 @@ export const sanitizeInlineSvg = (value: string, tint = false) => {
 export const getIconColorStyle = (props?: Record<string, any>) => {
   const color = normalizeColor(props?.iconColor, '')
   if (props?.iconColorMode === 'custom' && color) {
-    return { color: `color-mix(in srgb, var(--color-primary) 85%, ${color})` }
+    return { color }
   }
   return undefined
 }

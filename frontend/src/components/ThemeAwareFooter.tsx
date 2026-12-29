@@ -9,7 +9,7 @@ import { useLocale } from '@/i18n/LocaleProvider'
 import { documentLanguage } from '@/i18n/language'
 import { cleanSvg } from '@/components/PageHtml'
 import { getCurrentThemeId } from '@/styles/themes'
-import { getContrastColor, normalizeColor } from '@/styles/themeColors'
+import { normalizeColor } from '@/styles/themeColors'
 import type { ThemeAwareFooterProps } from '@/types/navigation'
 import type { FooterLayout, FooterSocialLink, FooterSection } from '@/types'
 import { getDefaultFooterLayout, getDefaultFooterSocialLinks } from '@/constants/footerDefaults'
@@ -33,11 +33,7 @@ const sanitizeSvg = (svgMarkup: string) =>
 const prepareSvgMarkup = (markup: string) => sanitizeSvg(markup)
   .replace(/\b(fill|stroke)\s*=\s*(["'])(?!none|transparent|url\()[^"']*\2/gi, '$1="currentColor"')
 
-const isSvgUrl = (value?: string) => {
-  if (!value) return false
-  const url = value.split('?')[0] || ''
-  return url.toLowerCase().endsWith('.svg')
-}
+const isSvgUrl = (value: string) => /\.svg(?:$|[?#])|^data:image\/svg\+xml/i.test(value)
 
 export default function ThemeAwareFooter({
   siteName = '科技公司',
@@ -169,7 +165,7 @@ export default function ThemeAwareFooter({
     })
   }
 
-  const renderSocialIcon = (link: FooterSocialLink) => {
+  const renderSocialIcon = (link: FooterSocialLink, custom: string) => {
     const icon = link.icon?.trim()
     if (!icon) {
       return <span className="text-sm font-semibold uppercase">{(link.label || link.id).slice(0, 2)}</span>
@@ -178,15 +174,17 @@ export default function ThemeAwareFooter({
       return (
         <span
           className={styles.svgIcon}
-          dangerouslySetInnerHTML={{ __html: cleanSvg(prepareSvgMarkup(icon)) }}
+          dangerouslySetInnerHTML={{ __html: cleanSvg(custom ? prepareSvgMarkup(icon) : icon) }}
         />
       )
     }
-    if (isSvgUrl(icon) && (!/^(?:https?:)?\/\//i.test(icon) || link.color)) {
+    // 只有明确配置了颜色的 SVG 才使用蒙版。其余素材保留原始填充和渐变。
+    if (custom && isSvgUrl(icon)) {
+      const mask = `url(${JSON.stringify(icon)})`
       return (
         <span
           className={styles.maskIcon}
-          style={{ WebkitMaskImage: `url("${icon}")`, maskImage: `url("${icon}")` }}
+          style={{ backgroundColor: custom, WebkitMaskImage: mask, maskImage: mask }}
         />
       )
     }
@@ -243,13 +241,13 @@ export default function ThemeAwareFooter({
                           rel="noopener noreferrer"
                           aria-label={link.label || link.id}
                           className={styles.social}
-                          style={custom ? { color: custom, backgroundColor: getContrastColor(custom) } : undefined}
+                          style={custom ? { color: custom } : undefined}
                           onMouseEnter={e => handleHover(link, e, true)}
                           onMouseLeave={e => handleHover(link, e, false)}
                           onFocus={e => handleHover(link, e, true)}
                           onBlur={e => handleHover(link, e, false)}
                         >
-                          {renderSocialIcon(link)}
+                          {renderSocialIcon(link, custom)}
                         </a>
                       )
                     })}
