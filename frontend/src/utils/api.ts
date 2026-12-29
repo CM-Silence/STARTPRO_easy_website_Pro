@@ -3,28 +3,26 @@ import toast from 'react-hot-toast'
 import { ApiResponse, PaginatedResponse, PageContent, Doc, News, NewsFormData } from '@/types'
 
 const ACCESS_TOKEN_KEY = 'access_token'
-let accessToken: string | null =
-  typeof window !== 'undefined' ? window.localStorage.getItem(ACCESS_TOKEN_KEY) : null
+let accessToken: string | null = null
+// 隐私模式和部分内嵌浏览器读取 localStorage 本身就会抛错，不能阻止公共页面启动。
+if (typeof window !== 'undefined') {
+  try {
+    accessToken = window.localStorage.getItem(ACCESS_TOKEN_KEY)
+  } catch { /* 存储被禁用，仅在内存中维护会话 */ }
+}
 
 export const setAccessToken = (token: string | null) => {
   accessToken = token
-  if (typeof window !== 'undefined') {
-    if (token) {
-      window.localStorage.setItem(ACCESS_TOKEN_KEY, token)
-    } else {
-      window.localStorage.removeItem(ACCESS_TOKEN_KEY)
-    }
-  }
+  if (typeof window === 'undefined') return
+  try {
+    if (token) window.localStorage.setItem(ACCESS_TOKEN_KEY, token)
+    else window.localStorage.removeItem(ACCESS_TOKEN_KEY)
+  } catch { /* 仍可使用本次会话 */ }
 }
 
 export const getAccessToken = () => accessToken
 
-export const clearAccessToken = () => {
-  accessToken = null
-  if (typeof window !== 'undefined') {
-    window.localStorage.removeItem(ACCESS_TOKEN_KEY)
-  }
-}
+export const clearAccessToken = () => setAccessToken(null)
 
 class ApiClient {
   private client: AxiosInstance

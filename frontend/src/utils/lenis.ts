@@ -36,8 +36,9 @@ export function scrollToTop() {
     instance.scrollTo(0)
     scheduleScroll()
   } else {
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    if (reduced || !('scrollBehavior' in document.documentElement.style)) window.scrollTo(0, 0)
+    else window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 }
 
@@ -49,7 +50,10 @@ export interface SmoothScrollOptions {
 /** 创建并挂载 Lenis（会自动销毁旧的，避免叠加） */
 export function createLenis(opts: SmoothScrollOptions = {}) {
   destroyLenis()
-  if (typeof window === 'undefined') return null
+  // Lenis 在构造时就会监听尺寸，在滚轮事件中依赖 composedPath 和对象式 scrollTo。
+  if (typeof window === 'undefined' || typeof ResizeObserver !== 'function' ||
+    !window.matchMedia || !window.requestAnimationFrame || !Event.prototype.composedPath ||
+    !('scrollBehavior' in document.documentElement.style)) return null
 
   instance = new Lenis({
     duration: opts.duration ?? 0.9,

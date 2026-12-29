@@ -20,7 +20,10 @@ function BackgroundRenderer({ effect, preview = false }: BackgroundRendererProps
     const node = canvas.current
     if (!node) return
     let visible = true
-    const sync = () => node.toggleAttribute('data-paused', document.hidden || !visible)
+    const sync = () => {
+      if (document.hidden || !visible) node.setAttribute('data-paused', '')
+      else node.removeAttribute('data-paused')
+    }
     const observer = preview && window.IntersectionObserver
       ? new IntersectionObserver(([entry]) => {
           visible = entry.isIntersecting

@@ -36,55 +36,52 @@ export function Cover({ enabled }: { enabled: boolean }) {
   const [mountedWithMotion, setMountedWithMotion] = useState(false)
 
   useEffect(() => {
-    setMountedWithMotion(!reduceMotion)
+    // 有些内核只有 animate，没有 getAnimations。整套转场可用时才接管链接。
+    setMountedWithMotion(!reduceMotion && typeof Element.prototype.animate === 'function'
+      && typeof Element.prototype.getAnimations === 'function' && typeof requestAnimationFrame === 'function')
   }, [reduceMotion])
 
-  // 命令式 WAAPI（合成器线程），无 React 中途渲染
-  const runEnter = () => {
+  // 部分 WebView 暴露了动画接口却不能执行。立即撤走遮罩，让链接按原有方式跳转。
+  const animateCurtain = (entering: boolean) => {
     const c = curtainRef.current
     const t = textRef.current
-    if (!c) return
-    const clear = (el: HTMLElement) => el.getAnimations().forEach((a) => a.cancel())
-    clear(c)
-    if (t) clear(t)
-    c.style.pointerEvents = 'auto'
-    if (typeof c.animate === 'function') {
-      c.animate([{ transform: 'translateY(100%)' }, { transform: 'translateY(0%)' }], {
+    if (!c) return false
+    try {
+      c.getAnimations().forEach(a => a.cancel())
+      c.animate([
+        { transform: entering ? 'translateY(100%)' : 'translateY(0%)' },
+        { transform: entering ? 'translateY(0%)' : 'translateY(-100%)' }
+      ], {
         duration: SLIDE,
         easing: CURTAIN_EASE,
         fill: 'forwards'
       })
-      t?.animate([{ opacity: 0 }, { opacity: 1 }], {
-        duration: TEXT_FADE,
-        easing: 'ease-out',
-        fill: 'forwards',
-        delay: TEXT_DELAY
-      })
-    } else {
-      c.style.transform = 'translateY(0%)'
+      if (entering && t) {
+        t.getAnimations().forEach(a => a.cancel())
+        t.animate([{ opacity: 0 }, { opacity: 1 }], {
+          duration: TEXT_FADE,
+          easing: 'ease-out',
+          fill: 'forwards',
+          delay: TEXT_DELAY
+        })
+      }
+      c.style.pointerEvents = entering ? 'auto' : 'none'
+      return true
+    } catch {
+      c.style.display = 'none'
+      armed.current = false
+      active.current = false
+      setMountedWithMotion(false)
+      return false
     }
-  }
-
-  const runExit = () => {
-    const c = curtainRef.current
-    if (!c) return
-    if (typeof c.animate === 'function') {
-      c.getAnimations().forEach((a) => a.cancel())
-      c.animate([{ transform: 'translateY(0%)' }, { transform: 'translateY(-100%)' }], {
-        duration: SLIDE,
-        easing: CURTAIN_EASE,
-        fill: 'forwards'
-      })
-    } else {
-      c.style.transform = 'translateY(-100%)'
-    }
-    c.style.pointerEvents = 'none'
   }
 
   // 开启一次切换：标记当时代际并盖上幕布
   const beginTransition = () => {
+    if (!animateCurtain(true)) return false
+    active.current = true
     navGen.current += 1
-    runEnter()
+    return true
   }
 
   // 上移（带代际 + 只播一次守卫，确保每次切换都真正显现上移动画、不跳变不漏播）
@@ -92,7 +89,7 @@ export function Cover({ enabled }: { enabled: boolean }) {
     if (navGen.current !== gen) return // 已不是最新导航，跳过旧上移
     if (revealedGen.current === gen) return // 本次已上移过，避免重复
     revealedGen.current = gen
-    runExit()
+    animateCurtain(false)
   }
 
   // 新页就绪后上移：图片解码最多等 0.6s + 保证画一帧；另设兜底超时，永不卡住/漏播
@@ -117,18 +114,16 @@ export function Cover({ enabled }: { enabled: boolean }) {
 
   // 首屏：不播动画，幕布藏在屏外；约 800ms 后永久启用幕布（避开启动期重定向）
   useEffect(() => {
-    if (!enabled || reduceMotion) return
-    const c = curtainRef.current
-    if (c) {
-      c.getAnimations().forEach((a) => a.cancel())
-      c.style.transform = 'translateY(-100%)'
-    }
+    if (!enabled || !mountedWithMotion) return
     const t = window.setTimeout(() => {
       armed.current = true
     }, 800)
-    return () => window.clearTimeout(t)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, reduceMotion])
+    return () => {
+      window.clearTimeout(t)
+      armed.current = false
+      active.current = false
+    }
+  }, [enabled, mountedWithMotion])
 
   const samePath = (url: string) => {
     const norm = (s: string) => String(s || '').split('?')[0].split('#')[0]
@@ -152,26 +147,21 @@ export function Cover({ enabled }: { enabled: boolean }) {
 
   // 拦截页面内导航：先上划盖满，再 push，加载完再上移
   useEffect(() => {
-    if (!enabled || !router?.events) return
+    if (!enabled || !mountedWithMotion || !router?.events) return
 
-    const fireNav = (href: string) => {
-      if (!armed.current || active.current) return
-      if (samePath(href)) return // 相同地址静默
-      active.current = true
-      beginTransition()
+    const fireNav = (href: string): boolean => {
+      if (!armed.current || active.current) return false
+      if (samePath(href)) return true
+      if (!beginTransition()) return false
       // 等滑块完全盖满后再发路由加载，避免与动画争抢主线程/合成器
       pushTimer.current = window.setTimeout(() => {
-        router.push(href).catch(() => {})
+        router.push(href).then(changed => { if (!changed) onDone() }, onDone)
       }, SLIDE + 40)
+      return true
     }
 
     // 供程序化导航（如语言切换器）复用同一套「先盖幕布→再导航」：就绪则接管并返回 true，否则返回 false 由调用方直接跳转
-    const unregisterNav = registerTransitionNavigator((href: string): boolean => {
-      if (!armed.current || active.current) return false
-      if (samePath(href)) return true
-      fireNav(href)
-      return true
-    })
+    const unregisterNav = registerTransitionNavigator(fireNav)
 
     const onDocClick = (e: MouseEvent) => {
       if (!armed.current || active.current) return // 首屏期间或已有切换进行中，走默认行为
@@ -180,9 +170,7 @@ export function Cover({ enabled }: { enabled: boolean }) {
       if (el.getAttribute('target') === '_blank' || el.hasAttribute('download')) return
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.defaultPrevented) return
       const href = toHref(el.getAttribute('href') || '')
-      if (!href) return
-      e.preventDefault()
-      fireNav(href)
+      if (href && fireNav(href)) e.preventDefault()
     }
 
     // 链接悬停即预取目标页数据：让后续点击 router.push 直接命中已备好的数据，
@@ -205,7 +193,6 @@ export function Cover({ enabled }: { enabled: boolean }) {
       if (!enabled) return
       if (active.current) return // 本次 push 已盖幕布
       if (!armed.current || samePath(url)) return
-      active.current = true
       beginTransition()
     }
     const onDone = () => {
@@ -230,7 +217,7 @@ export function Cover({ enabled }: { enabled: boolean }) {
       unregisterNav()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, router, reduceMotion, suffix])
+  }, [enabled, router, mountedWithMotion, suffix])
 
   const brand = useMemo(() => {
     const raw = ((settings as any)?.transition_main_title as string) || (settings?.site_name as string) || ''

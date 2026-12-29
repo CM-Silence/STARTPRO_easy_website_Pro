@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { ContentImage } from './ContentImage'
 import { TemplateComponent } from '@/types/templates'
 import { resolveLogoScrollHeight } from '@/lib/logoScroll'
+import { observeSize } from '@/utils/browser'
 
 export const LogoScrollPreview: React.FC<{ component: TemplateComponent }> = ({ component }) => {
   const {
@@ -44,11 +45,7 @@ export const LogoScrollPreview: React.FC<{ component: TemplateComponent }> = ({ 
         : { copies, distance })
     }
 
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(viewport)
-    observer.observe(sequence)
-    return () => observer.disconnect()
+    return observeSize([viewport, sequence], measure)
   }, [displayLogos.length, logoHeight])
 
   // Keep a constant pixel speed as the number of logos (and track length) changes.

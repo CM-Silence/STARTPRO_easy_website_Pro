@@ -29,7 +29,7 @@ export function Reveal({
 
   useEffect(() => {
     const node = ref.current
-    if (!enabled || !node?.animate || !window.IntersectionObserver) return
+    if (!enabled || !node?.animate || !window.IntersectionObserver || !window.matchMedia) return
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
     if (reduced.matches) return
     let initial = true
