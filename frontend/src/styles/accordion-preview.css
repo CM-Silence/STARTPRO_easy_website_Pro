@@ -13,25 +13,19 @@
   width: 100%;
 }
 
-/* 高度始终跟随排版。展开后换语言、加载图片或横竖屏切换时无需再测量。 */
-.pa-job-card .pa-job-body {
-  display: grid;
-  grid-template-rows: 1fr;
-  opacity: 1;
-  transition: grid-template-rows .32s ease, opacity .25s ease, visibility .32s;
-}
-.pa-job-card.pa-collapsed .pa-job-body {
-  grid-template-rows: 0fr;
-  opacity: 0;
-  visibility: hidden;
-}
-.pa-job-clip {
-  min-height: 0;
-  min-width: 0;
-  overflow: hidden;
-}
-@media (prefers-reduced-motion: reduce) {
-  .pa-job-card .pa-job-body { transition: none; }
+/* 展开和键盘操作由原生 details 负责，支持内容高度动画时再添加过渡。 */
+.pa-job-header::-webkit-details-marker { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  @supports (interpolate-size: allow-keywords) {
+    .pa-job-card::details-content {
+      interpolate-size: allow-keywords;
+      height: 0;
+      overflow: hidden;
+      opacity: 0;
+      transition: height .32s ease, opacity .25s ease, content-visibility .32s allow-discrete;
+    }
+    .pa-job-card[open]::details-content { height: auto; opacity: 1; }
+  }
 }
 .pa-job-body .pa-job-body-inner {
   padding: 0 40px 36px;
@@ -120,7 +114,7 @@
   color: var(--semantic-tag-text);
   margin-top: 4px;
 }
-.pa-job-card:not(.pa-collapsed) .pa-job-header-arrow {
+.pa-job-card[open] .pa-job-header-arrow {
   background: var(--color-primary);
   color: var(--color-primary-contrast);
 }
@@ -130,7 +124,7 @@
   color: inherit;
   transition: transform 0.4s ease;
 }
-.pa-job-card:not(.pa-collapsed) .pa-job-header-arrow svg {
+.pa-job-card[open] .pa-job-header-arrow svg {
   transform: rotate(180deg);
 }
 

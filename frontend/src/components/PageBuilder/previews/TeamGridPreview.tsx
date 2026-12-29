@@ -1,12 +1,14 @@
 import React from 'react'
 import { TemplateComponent } from '@/types/templates'
 import { motion } from 'framer-motion'
+import { useHydrated } from '@/hooks/useHydrated'
 import { HoverFX } from '@/components/motion'
 import { grabMotionSettings } from '@/styles/motion-presets'
 
 export const TeamGridPreview: React.FC<{ component: TemplateComponent }> = ({ component }) => {
   const {title, subtitle, members = [], widthOption = 'full', backgroundColorOption = 'default'} = component.props
   const motionSettings = grabMotionSettings(component.props)
+  const interactive = useHydrated()
   const hover = motionSettings.hover
   const hoverEnabled = hover !== 'none'
   const hoverDuration = motionSettings.hoverDuration
@@ -20,7 +22,7 @@ export const TeamGridPreview: React.FC<{ component: TemplateComponent }> = ({ co
       {title && (
         <motion.div
           className="team-grid-header text-center mb-16"
-          initial={{ opacity: 0, y: 20 }}
+          initial={interactive && { opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
         >

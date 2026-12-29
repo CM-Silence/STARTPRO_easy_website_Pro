@@ -1,6 +1,7 @@
 import React from 'react'
 import { TemplateComponent } from '@/types/templates'
 import { motion } from 'framer-motion'
+import { useHydrated } from '@/hooks/useHydrated'
 import { useContentInk } from './useContentInk'
 import { renderIconVisual, getIconColorStyle } from './common'
 
@@ -12,6 +13,7 @@ export const StatsSectionPreview: React.FC<{ component: TemplateComponent }> = (
   const containerClass = `${widthOption === 'standard' ? 'max-w-screen-2xl mx-auto' : 'w-full'}`
 
   const ink = useContentInk()
+  const interactive = useHydrated()
   const valueStyle = textColorMode === 'solid' ? { color: ink.text(textColor) } : undefined
   const valueClass = `stat-value text-3xl md:text-5xl font-bold mb-2 tabular-nums ${textColorMode === 'solid' ? 'text-primary' : 'text-gradient'}`
 
@@ -27,7 +29,7 @@ export const StatsSectionPreview: React.FC<{ component: TemplateComponent }> = (
           {title && (
             <motion.div
               className="stats-section-header text-center mb-16"
-              initial={{ opacity: 0, y: 20 }}
+              initial={interactive && { opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6 }}
             >
@@ -45,7 +47,7 @@ export const StatsSectionPreview: React.FC<{ component: TemplateComponent }> = (
               <motion.div
                 key={index}
                 className="stat-item text-center group"
-                initial={{ opacity: 0, scale: 0.8 }}
+                initial={interactive && { opacity: 0, scale: 0.8 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ delay: index * 0.1, duration: 0.6 }}
               >
@@ -63,7 +65,7 @@ export const StatsSectionPreview: React.FC<{ component: TemplateComponent }> = (
                 <motion.div
                   className={valueClass}
                   style={valueStyle}
-                  initial={{ opacity: 0 }}
+                  initial={interactive && { opacity: 0 }}
                   animate={{ opacity: 1 }}
                   transition={{ delay: index * 0.1 + 0.3, duration: 0.8 }}
                 >

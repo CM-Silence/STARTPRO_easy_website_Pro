@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from "react"
 import { TemplateComponent } from "@/types/templates"
 import { resolveBannerHeight } from "@/lib/bannerHeight"
+import { useHydrated } from '@/hooks/useHydrated'
 
 import { useBannerImages } from './useBannerImages'
 import { BannerCaption, type OverlayPosition } from './BannerCaption'
@@ -50,6 +51,7 @@ export const BannerCarouselPreview: React.FC<{ component: TemplateComponent }> =
     customButtonColor = ''
   } = component.props
   const ink = useContentInk()
+  const interactive = useHydrated()
   const slides: BannerSlide[] = configuredSlides
   const height = imageHeightMode === 'custom' ? resolveBannerHeight(component.props.bannerHeight) : undefined
 
@@ -91,11 +93,19 @@ export const BannerCarouselPreview: React.FC<{ component: TemplateComponent }> =
     if (!currentVideoUrl || !video) return
     let active = true
     video.muted = true
-    video.play().catch(() => {
+    const blocked = () => {
       if (active && activeVideoRef.current === video && video.paused) {
         setVideoResult({ index: activeIndex, url: currentVideoUrl, failed: Boolean(video.error) })
       }
-    })
+    }
+    try {
+      // 旧版 WebView 的 play() 可能返回 void，或直接抛出自动播放限制错误。
+      const playback = video.play()
+      if (playback) playback.catch(blocked)
+      else blocked()
+    } catch {
+      blocked()
+    }
 
     return () => {
       active = false
@@ -132,15 +142,12 @@ export const BannerCarouselPreview: React.FC<{ component: TemplateComponent }> =
     )
   }
 
-  // 控件亮暗色：跟随当前幻灯片的 overlayTheme（亮=深色控件，暗=浅色控件）
-  const overlayTheme = currentSlide?.overlayTheme === 'dark' ? 'dark' : 'light'
-  const arrowCls =
-    overlayTheme === 'dark'
-      ? 'bg-black/40 text-white hover:bg-white hover:text-[var(--color-text-primary)]'
-      : 'bg-color-surface/70 text-text-primary hover:bg-text-primary hover:text-white'
-  const dotCls =
-    overlayTheme === 'dark' ? 'bg-white/60 hover:bg-white' : 'bg-text-primary/50 hover:bg-text-primary/70'
-  const dotActiveCls = overlayTheme === 'dark' ? 'bg-white' : 'bg-text-primary'
+  // 使用带 RGB 通道的主题色。普通 CSS 变量无法生成 Tailwind 的半透明底色。
+  const dark = currentSlide?.overlayTheme === 'dark'
+  const arrowCls = dark ? styles.darkArrow
+    : 'bg-theme-surface/90 text-theme-textPrimary hover:bg-theme-textPrimary hover:text-theme-surface'
+  const dotCls = dark ? styles.darkDot : 'bg-theme-textPrimary/50 hover:bg-theme-textPrimary/70'
+  const dotActiveCls = dark ? styles.darkDot : 'bg-theme-textPrimary'
 
   return (
     <div className={containerClass}>
@@ -215,7 +222,7 @@ export const BannerCarouselPreview: React.FC<{ component: TemplateComponent }> =
         </div>
 
         <div className={isVideoSlide ? 'contents' : styles.mediaBounds}>
-          {showIndicators && slideCount > 1 && (
+          {interactive && showIndicators && slideCount > 1 && (
             <div
               aria-hidden={isVideoSlide}
               className={`absolute bottom-4 left-1/2 transform -translate-x-1/2 flex space-x-2 z-20 banner-indicators transition-opacity duration-300 motion-reduce:transition-none ${
@@ -228,7 +235,7 @@ export const BannerCarouselPreview: React.FC<{ component: TemplateComponent }> =
                   type="button"
                   onClick={() => goTo(index)}
                   disabled={isVideoSlide}
-                  className={`w-3 h-3 rounded-full transition-all duration-300 ${
+                  className={`w-3 h-3 rounded-full border border-theme-surface/80 transition-all duration-300 ${
                     index === activeIndex ? `${dotActiveCls} w-6` : dotCls
                   }`}
                   aria-label={`切换到第${index + 1}张幻灯片`}
@@ -238,7 +245,7 @@ export const BannerCarouselPreview: React.FC<{ component: TemplateComponent }> =
             </div>
           )}
 
-          {showArrows && slideCount > 1 && (
+          {interactive && showArrows && slideCount > 1 && (
             <>
               <button
                 type="button"

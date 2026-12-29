@@ -104,6 +104,7 @@ const zh = {
   },
   // 联系表单
   contact: {
+    requiresScript: '请启用 JavaScript 或使用较新的浏览器发送留言。',
     placeholder: '请输入{{label}}',
     select: '请选择',
     submit: '发送信息',

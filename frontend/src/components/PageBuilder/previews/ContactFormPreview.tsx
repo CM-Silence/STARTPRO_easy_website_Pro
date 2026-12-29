@@ -2,9 +2,13 @@ import React, { useId, useMemo, useState } from 'react'
 import { TemplateComponent } from '@/types/templates'
 import toast from 'react-hot-toast'
 import { useTranslation } from 'react-i18next'
+import { useSettings } from '@/contexts/SettingsContext'
+import { useHydrated } from '@/hooks/useHydrated'
 
 export const ContactFormPreview: React.FC<{ component: TemplateComponent }> = ({ component }) => {
   const { t } = useTranslation('common')
+  const { settings } = useSettings()
+  const interactive = useHydrated()
   const formId = useId()
   const { title, subtitle, fields = [], widthOption = 'full', backgroundColorOption = 'default' } = component.props
 
@@ -89,7 +93,13 @@ export const ContactFormPreview: React.FC<{ component: TemplateComponent }> = ({
           </div>
         )}
         <div className="contact-form-container w-full">
-          <form className="contact-form space-y-4" onSubmit={handleSubmit}>
+          {!interactive ? (
+            <div className="text-center space-y-2">
+              {settings?.contact_email && <a className="block underline" href={`mailto:${settings.contact_email}`}>{settings.contact_email}</a>}
+              {settings?.contact_phone && <a className="block underline" href={`tel:${settings.contact_phone}`}>{settings.contact_phone}</a>}
+              {!settings?.contact_email && !settings?.contact_phone && <p>{t('contact.requiresScript')}</p>}
+            </div>
+          ) : <form className="contact-form space-y-4" onSubmit={handleSubmit}>
             <input type="text" name="hp" className="hidden" autoComplete="off" />
             {fields.map((field: any, index: number) => (
               <div key={index} className="contact-form-field">
@@ -143,7 +153,7 @@ export const ContactFormPreview: React.FC<{ component: TemplateComponent }> = ({
                 {isSubmitting ? t('contact.submitting') : t('contact.submit')}
               </button>
             </div>
-          </form>
+          </form>}
         </div>
       </div>
     </div>

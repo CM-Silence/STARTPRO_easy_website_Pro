@@ -1,6 +1,7 @@
 import React from 'react'
 import { TemplateComponent } from '@/types/templates'
 import { motion } from 'framer-motion'
+import { useHydrated } from '@/hooks/useHydrated'
 import { HoverFX } from '@/components/motion'
 import { grabMotionSettings, getHoverTransition } from '@/styles/motion-presets'
 
@@ -14,6 +15,7 @@ export const PricingCardsPreview: React.FC<{ component: TemplateComponent }> = (
     cardsPerRow = 3
   } = component.props
   const hover = grabMotionSettings(component.props).hover
+  const interactive = useHydrated()
 
   const parsedPerRow = Number.isFinite(Number(cardsPerRow)) ? Math.max(1, Math.min(6, Number(cardsPerRow))) : 3
 
@@ -29,7 +31,7 @@ export const PricingCardsPreview: React.FC<{ component: TemplateComponent }> = (
         {title && (
           <motion.div
             className="pricing-cards-header text-center mb-16"
-            initial={{ opacity: 0, y: 20 }}
+            initial={interactive && { opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
           >
@@ -57,14 +59,14 @@ export const PricingCardsPreview: React.FC<{ component: TemplateComponent }> = (
                       ? 'border-theme-primary bg-theme-surface'
                       : 'border-theme-border hover:border-theme-primary bg-theme-surface'
                   }`}
-                  initial={{ opacity: 0, y: 30 }}
+                  initial={interactive && { opacity: 0, y: 30 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: index * 0.1, duration: 0.6 }}
                 >
                 {recommended && (
                   <motion.div
                     className="relative z-10 mb-4 text-center"
-                    initial={{ scale: 0, rotate: -12 }}
+                    initial={interactive && { scale: 0, rotate: -12 }}
                     animate={{ scale: 1, rotate: 0 }}
                     transition={{ delay: index * 0.1 + 0.5, type: 'spring', stiffness: 200 }}
                   >
@@ -97,7 +99,7 @@ export const PricingCardsPreview: React.FC<{ component: TemplateComponent }> = (
                       <motion.li
                         key={featureIndex}
                         className="pricing-card-feature flex items-center text-text-secondary"
-                        initial={{ opacity: 0, x: -20 }}
+                        initial={interactive && { opacity: 0, x: -20 }}
                         animate={{ opacity: 1, x: 0 }}
                         transition={{ delay: index * 0.1 + featureIndex * 0.1 + 0.3 }}
                       >

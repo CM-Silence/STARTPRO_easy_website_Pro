@@ -1,6 +1,5 @@
-import React, { useMemo, useState } from 'react'
+import React, { useMemo } from 'react'
 import { TemplateComponent } from '@/types/templates'
-import { motion } from 'framer-motion'
 import DOMPurify from 'isomorphic-dompurify'
 import { PageHtml } from '@/components/PageHtml'
 import { isAssetUrl, sanitizeInlineSvg, getIconColorStyle } from './common'
@@ -51,8 +50,6 @@ const renderSmallIcon = (icon: string, customColor?: string) => {
 }
 
 const AccordionItemView: React.FC<{ item: any; customIconColor?: string }> = ({ item, customIconColor }) => {
-  const [open, setOpen] = useState(false)
-
   const sanitizedContent = useMemo(
     () => DOMPurify.sanitize(typeof item?.content === 'string' ? item.content : ''),
     [item?.content]
@@ -61,19 +58,8 @@ const AccordionItemView: React.FC<{ item: any; customIconColor?: string }> = ({ 
   const meta: any[] = Array.isArray(item?.meta) ? item.meta : []
 
   return (
-    <div className={`pa-job-card ${open ? '' : 'pa-collapsed'}`}>
-      <div
-        className="pa-job-header"
-        role="button"
-        tabIndex={0}
-        aria-expanded={open}
-        onClick={() => setOpen((prev) => !prev)}
-        onKeyDown={event => {
-          if (event.key !== 'Enter' && event.key !== ' ') return
-          event.preventDefault()
-          setOpen(prev => !prev)
-        }}
-      >
+    <details className="pa-job-card">
+      <summary className="pa-job-header">
         <div className="pa-job-header-left">
           <h2 className="pa-job-title">
             {item.icon && (
@@ -104,13 +90,11 @@ const AccordionItemView: React.FC<{ item: any; customIconColor?: string }> = ({ 
         <div className="pa-job-header-arrow">
           <ChevronDownIcon />
         </div>
+      </summary>
+      <div className="pa-job-body">
+        <PageHtml className="pa-job-body-inner prose" html={sanitizedContent} />
       </div>
-      <div className="pa-job-body" aria-hidden={!open}>
-        <div className="pa-job-clip">
-          <PageHtml className="pa-job-body-inner prose" html={sanitizedContent} />
-        </div>
-      </div>
-    </div>
+    </details>
   )
 }
 
@@ -122,12 +106,7 @@ export const AccordionPreview: React.FC<{ component: TemplateComponent }> = ({ c
   return (
     <div className="w-full">
       {title && (
-        <motion.div
-          className="text-center mb-10"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-        >
+        <div className="text-center mb-10">
           <h2 className="section-heading font-bold mb-4 text-text-primary">
             {title}
           </h2>
@@ -136,7 +115,7 @@ export const AccordionPreview: React.FC<{ component: TemplateComponent }> = ({ c
               {subtitle}
             </p>
           )}
-        </motion.div>
+        </div>
       )}
 
       <div>

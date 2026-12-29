@@ -104,6 +104,7 @@ const en = {
   },
   // Contact form
   contact: {
+    requiresScript: 'Enable JavaScript or use a newer browser to send a message.',
     placeholder: 'Enter {{label}}',
     select: 'Please select',
     submit: 'Send Message',

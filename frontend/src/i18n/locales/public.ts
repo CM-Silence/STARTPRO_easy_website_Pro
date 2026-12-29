@@ -31,6 +31,7 @@ export const de = {
     }
   },
   contact: {
+    requiresScript: 'Aktivieren Sie JavaScript oder verwenden Sie einen neueren Browser, um eine Nachricht zu senden.',
     placeholder: 'Bitte {{label}} eingeben', select: 'Bitte auswählen', submit: 'Nachricht senden', submitting: 'Wird gesendet…',
     required: 'Bitte ausfüllen – {{labels}}', toastSuccess: 'Nachricht gesendet', toastFail: 'Senden fehlgeschlagen',
     toastFailRetry: 'Bitte versuchen Sie es später erneut.'
@@ -70,6 +71,7 @@ export const fr = {
     }
   },
   contact: {
+    requiresScript: 'Activez JavaScript ou utilisez un navigateur plus récent pour envoyer un message.',
     placeholder: 'Saisissez {{label}}', select: 'Sélectionner', submit: 'Envoyer le message', submitting: 'Envoi en cours…',
     required: 'Champs obligatoires – {{labels}}', toastSuccess: 'Message envoyé', toastFail: 'Échec de l’envoi',
     toastFailRetry: 'Veuillez réessayer plus tard.'
@@ -109,6 +111,7 @@ export const ja = {
     }
   },
   contact: {
+    requiresScript: 'メッセージを送信するには、JavaScript を有効にするか、新しいブラウザーをご利用ください。',
     placeholder: '{{label}}を入力', select: '選択してください', submit: 'メッセージを送信', submitting: '送信中…',
     required: '{{labels}}を入力してください。', toastSuccess: '送信しました', toastFail: '送信できませんでした',
     toastFailRetry: 'しばらくしてからもう一度お試しください。'

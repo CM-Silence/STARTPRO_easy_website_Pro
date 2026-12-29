@@ -1,12 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { ContentImage } from './ContentImage'
 import { TemplateComponent } from '@/types/templates'
+import { useHydrated } from '@/hooks/useHydrated'
 
 export const LogoWallPreview: React.FC<{ component: TemplateComponent }> = ({ component }) => {
   const {title = '合作伙伴', subtitle = '值得信赖的合作伙伴网络', logos = [], shape = 'rounded', widthOption = 'full', backgroundColorOption = 'default'} = component.props || {}
 
   // 一面墙可能包含几十张图片，整组接近视口再请求。固定尺寸的格子提前占位。
   const wall = useRef<HTMLDivElement>(null)
+  const interactive = useHydrated()
   const [nearby, setNearby] = useState(false)
   useEffect(() => {
     if (!wall.current || !window.IntersectionObserver) {
@@ -52,7 +54,16 @@ export const LogoWallPreview: React.FC<{ component: TemplateComponent }> = ({ co
               className={`isolate overflow-hidden flex items-center justify-center h-24 md:h-32 w-[calc(50%-0.55rem)] md:w-[calc(33.333%-0.7rem)] lg:w-[calc(16.666%-0.85rem)] p-3 md:p-4 border border-theme-divider ${shapeClass} ${logo.image ? 'bg-[var(--color-logo-surface)]' : 'bg-theme-surfaceAlt'}`}
             >
               {logo.image && !nearby ? (
-                <noscript><img src={logo.image} alt={logo.alt || `Logo ${index + 1}`} className="w-full h-full object-contain" /></noscript>
+                // 脚本下载失败时 noscript 不生效。先保留名称和原图入口，不提前下载整组图片。
+                !interactive && <a
+                  href={/^(?:https?:\/\/|\/)/i.test(logo.image) ? logo.image : undefined}
+                  target="_blank" rel="noopener noreferrer"
+                  className="logo-wall-link w-full text-center text-sm underline"
+                  style={{ color: '#1e293b' }}
+                >
+                  <noscript><img src={logo.image} alt="" className="w-full h-10 object-contain" /></noscript>
+                  <span className="block truncate">{logo.alt || `Logo ${index + 1}`}</span>
+                </a>
               ) : logo.image ? (
                 <ContentImage
                   sizes="auto, (min-width: 1024px) 16vw, (min-width: 768px) 32vw, 44vw"
