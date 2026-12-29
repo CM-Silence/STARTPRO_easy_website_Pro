@@ -20,13 +20,13 @@ jobs:
       - name: Trust the Forgejo certificate
         shell: bash
         env:
-          FORGEJO_CA_PEM: ${{ secrets.FORGEJO_CA_PEM }}
+          PBT_CA_PEM: ${{ secrets.PBT_CA_PEM }}
         run: |
           set -eu
           test -z "${GIT_SSL_NO_VERIFY:-}"
           bundle=$(mktemp)
           cat /etc/ssl/certs/ca-certificates.crt > "$bundle"
-          printf '\n%s\n' "${FORGEJO_CA_PEM:-}" >> "$bundle"
+          printf '\n%s\n' "${PBT_CA_PEM:-}" >> "$bundle"
           curl --proto '=https' --cacert "$bundle" --max-time 15 -sS -I -o /dev/null "$GITHUB_SERVER_URL"
           echo "GIT_SSL_CAINFO=$bundle" >> "$GITHUB_ENV"
           echo "NODE_EXTRA_CA_CERTS=$bundle" >> "$GITHUB_ENV"
